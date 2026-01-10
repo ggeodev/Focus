@@ -203,6 +203,28 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
     onUpdateBlocks(updatedBlocks);
   };
 
+  const handleBlockTimeChange = (blockId: string, newTime: string) => {
+    // 1. Update the specific block
+    let updatedBlocks = studyBlocks.map(b => 
+      b.id === blockId ? { ...b, startTime: newTime } : b
+    );
+
+    // 2. Sort blocks by time (blocks with time come first, sorted ascending)
+    updatedBlocks.sort((a, b) => {
+      if (a.startTime && b.startTime) {
+        return a.startTime.localeCompare(b.startTime);
+      }
+      // If a has time and b doesn't, a comes first
+      if (a.startTime && !b.startTime) return -1;
+      // If b has time and a doesn't, b comes first
+      if (!a.startTime && b.startTime) return 1;
+      // Keep original order if neither has time (or use ID as tiebreaker)
+      return 0;
+    });
+
+    onUpdateBlocks(updatedBlocks);
+  };
+
   const handleStartStop = () => {
     if (!selectedSubject) return;
     if (isPomo) {
@@ -365,9 +387,25 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                     }`}>
                       {index + 1}
                     </div>
-                    <span className={`font-black text-lg ${isActive ? 'text-white' : (isLight ? 'text-slate-800' : 'text-zinc-200')}`}>
-                      {block.subject}
-                    </span>
+                    <div className="flex flex-col">
+                      <span className={`font-black text-lg ${isActive ? 'text-white' : (isLight ? 'text-slate-800' : 'text-zinc-200')}`}>
+                        {block.subject}
+                      </span>
+                      {/* INPUT DE HORA */}
+                      <div className="flex items-center gap-2 mt-1" onClick={(e) => e.stopPropagation()}>
+                        <Clock size={12} className={isActive ? 'text-indigo-200' : 'text-zinc-500'} />
+                        <input 
+                          type="time" 
+                          value={block.startTime || ''}
+                          onChange={(e) => handleBlockTimeChange(block.id, e.target.value)}
+                          className={`bg-transparent text-xs font-bold outline-none w-20 p-0 m-0 ${
+                            isActive 
+                              ? 'text-indigo-100 placeholder:text-indigo-300' 
+                              : (isLight ? 'text-zinc-500 placeholder:text-zinc-400' : 'text-zinc-400 placeholder:text-zinc-600')
+                          }`}
+                        />
+                      </div>
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {isActive && <div className="flex items-center gap-1 px-3 py-1 bg-white/20 rounded-full text-[10px] font-black uppercase tracking-widest text-white"><Link size={12} /> Vinculado</div>}

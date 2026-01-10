@@ -55,6 +55,7 @@ export interface StudyBlockTask {
 export interface StudyBlock {
   id: string;
   subject: string;
+  startTime?: string; // HH:MM
   status: 'open' | 'completed';
   tasks: StudyBlockTask[];
 }

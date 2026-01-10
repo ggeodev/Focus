@@ -28,6 +28,10 @@ const COLOR_PALETTE = [
   '#8b5cf6', '#f97316', '#84cc16', '#ec4899', '#64748b'
 ];
 
+// Matérias que devem ser ocultadas da listagem de gerenciamento,
+// mas mantidas no sistema para contagem de horas/estatísticas.
+const HIDDEN_SUBJECTS = ['Faculdade', 'Banco de Dados', 'Banco de dados', 'Programação', 'Inglês'];
+
 const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({ 
   subjects, 
   topics, 
@@ -62,6 +66,9 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   const [colorPickerOpen, setColorPickerOpen] = useState<string | null>(null);
 
   const isLight = theme === 'light';
+
+  // Filtra as disciplinas visíveis
+  const visibleSubjects = subjects.filter(s => !HIDDEN_SUBJECTS.includes(s));
 
   const handleAddSubject = () => {
     if (newSub.trim()) {
@@ -147,7 +154,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
       </div>
 
       <div className="space-y-4">
-        {subjects.map(s => {
+        {visibleSubjects.map(s => {
           const isExpanded = expandedSubjects.has(s);
           const subTopics = topics[s] || [];
           const subjectColor = subjectColors[s] || '#6366f1';
@@ -276,7 +283,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
           );
         })}
         
-        {subjects.length === 0 && (
+        {visibleSubjects.length === 0 && (
           <div className={`text-center py-16 rounded-[2rem] border-2 border-dashed ${isLight ? 'border-slate-200 text-slate-400' : 'border-zinc-800 text-zinc-600'}`}>
             <p className="text-xs font-black uppercase tracking-[0.2em]">Comece adicionando uma disciplina acima.</p>
           </div>
