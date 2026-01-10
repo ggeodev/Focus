@@ -26,6 +26,7 @@ export interface QuestionLog {
   id: number;
   date: string;
   subject: string;
+  topic?: string;
   correct: number;
   incorrect: number;
 }
