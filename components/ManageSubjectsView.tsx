@@ -1,0 +1,327 @@
+
+import React, { useState } from 'react';
+import { Plus, Trash2, Edit3, Check, BookOpen, ChevronDown, ChevronUp, ListFilter, Palette, Settings, Save, X } from 'lucide-react';
+import { QuestionData, QuestionLog, TopicMetadata } from '../types';
+
+interface ManageSubjectsViewProps {
+  subjects: string[];
+  topics: Record<string, string[]>;
+  subjectColors: Record<string, string>;
+  questions: Record<string, QuestionData>;
+  questionLogs: QuestionLog[];
+  topicMetadata: Record<string, Record<string, TopicMetadata>>;
+  onAddSubject: (name: string) => void;
+  onDeleteSubject: (name: string) => void;
+  onRenameSubject: (oldName: string, newName: string) => void;
+  onSetColor: (subject: string, color: string) => void;
+  onAddTopic: (subject: string, topicName: string) => void;
+  onDeleteTopic: (subject: string, topicName: string) => void;
+  onRenameTopic: (subject: string, oldName: string, newName: string) => void;
+  onUpdateQuestion: (subject: string, data: QuestionData, logChange: { correct: number, incorrect: number }) => void;
+  onUpdateTopicMetadata: (subject: string, topic: string, meta: TopicMetadata) => void;
+  theme?: 'dark' | 'light';
+  t: any;
+}
+
+const COLOR_PALETTE = [
+  '#6366f1', '#10b981', '#f43f5e', '#f59e0b', '#0ea5e9', 
+  '#8b5cf6', '#f97316', '#84cc16', '#ec4899', '#64748b'
+];
+
+const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({ 
+  subjects, 
+  topics, 
+  subjectColors,
+  questions,
+  questionLogs,
+  topicMetadata,
+  onAddSubject, 
+  onDeleteSubject, 
+  onRenameSubject,
+  onSetColor,
+  onAddTopic,
+  onDeleteTopic,
+  onRenameTopic,
+  onUpdateQuestion,
+  onUpdateTopicMetadata,
+  theme = 'dark', 
+  t 
+}) => {
+  const [newSub, setNewSub] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState('');
+  
+  const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
+  const [newTopicValues, setNewTopicValues] = useState<Record<string, string>>({});
+  
+  // Topic Edit Modal
+  const [editingTopicId, setEditingTopicId] = useState<{sub: string, topic: string} | null>(null);
+  const [editTopicValue, setEditTopicValue] = useState('');
+  const [topicNotes, setTopicNotes] = useState('');
+  
+  const [colorPickerOpen, setColorPickerOpen] = useState<string | null>(null);
+
+  const isLight = theme === 'light';
+
+  const handleAddSubject = () => {
+    if (newSub.trim()) {
+      onAddSubject(newSub.trim());
+      setNewSub('');
+    }
+  };
+
+  const toggleExpand = (s: string) => {
+    const next = new Set(expandedSubjects);
+    if (next.has(s)) next.delete(s);
+    else next.add(s);
+    setExpandedSubjects(next);
+  };
+
+  const handleAddTopic = (s: string) => {
+    const val = newTopicValues[s]?.trim();
+    if (val) {
+      onAddTopic(s, val);
+      setNewTopicValues({ ...newTopicValues, [s]: '' });
+    }
+  };
+
+  const openTopicSettings = (sub: string, topic: string) => {
+    setEditingTopicId({ sub, topic });
+    setEditTopicValue(topic);
+    setTopicNotes(topicMetadata[sub]?.[topic]?.notes || '');
+  };
+
+  const saveTopicSettings = () => {
+    if (editingTopicId && editTopicValue.trim()) {
+      onUpdateTopicMetadata(editingTopicId.sub, editingTopicId.topic, { notes: topicNotes });
+      if (editTopicValue.trim() !== editingTopicId.topic) {
+        onRenameTopic(editingTopicId.sub, editingTopicId.topic, editTopicValue.trim());
+      }
+      setEditingTopicId(null);
+    }
+  };
+
+  const handleUpdateQuestion = (subject: string, topicName: string, type: 'correct' | 'incorrect', delta: number) => {
+    const current = questions[subject] || { correct: 0, incorrect: 0 };
+    const newValue = Math.max(0, current[type] + delta);
+    const logChange = {
+      correct: type === 'correct' ? delta : 0,
+      incorrect: type === 'incorrect' ? delta : 0,
+      topic: topicName
+    };
+    onUpdateQuestion(subject, { ...current, [type]: newValue }, logChange);
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-10 animate-fade-in pb-20">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+            <BookOpen size={24} />
+          </div>
+          <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Disciplinas & Questões</h1>
+        </div>
+        <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Gerencie suas matérias, tópicos e desempenho.</p>
+      </div>
+
+      <div className="flex gap-4 items-center mb-8">
+        <input 
+          value={newSub}
+          onChange={(e) => setNewSub(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleAddSubject()}
+          type="text" 
+          placeholder="Adicionar nova disciplina..." 
+          className={`flex-1 border rounded-[1.2rem] px-5 py-4 text-base font-bold outline-none transition-all shadow-sm ${
+            isLight 
+              ? 'bg-white border-zinc-200 text-slate-900 focus:border-indigo-500' 
+              : 'bg-zinc-900 border-zinc-800 text-white focus:border-indigo-500'
+          }`}
+        />
+        <button 
+          onClick={handleAddSubject}
+          disabled={!newSub.trim()}
+          className={`bg-indigo-600 w-14 h-14 rounded-[1.2rem] flex items-center justify-center hover:bg-indigo-500 transition-all text-white shadow-xl shadow-indigo-600/30 active:scale-90 shrink-0 ${!newSub.trim() ? 'opacity-40 cursor-not-allowed' : 'animate-shine'}`}
+        >
+          <Plus size={28} strokeWidth={3} />
+        </button>
+      </div>
+
+      <div className="space-y-4">
+        {subjects.map(s => {
+          const isExpanded = expandedSubjects.has(s);
+          const subTopics = topics[s] || [];
+          const subjectColor = subjectColors[s] || '#6366f1';
+          const qData = questions[s] || { correct: 0, incorrect: 0 };
+          const qTotal = qData.correct + qData.incorrect;
+          const qPercent = qTotal > 0 ? (qData.correct / qTotal) * 100 : 0;
+
+          return (
+            <div key={s} className={`border rounded-[2rem] transition-all overflow-hidden ${
+              isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'
+            }`}>
+              <div className={`flex items-center justify-between p-6 transition-colors ${
+                isLight ? 'hover:bg-slate-50' : 'hover:bg-zinc-900/50'
+              }`}>
+                {editingId === s ? (
+                  <div className="flex-1 flex items-center gap-3">
+                    <input 
+                      autoFocus
+                      value={editValue}
+                      onChange={(e) => setEditValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          if (editValue.trim() && editValue.trim() !== s) onRenameSubject(s, editValue.trim());
+                          setEditingId(null);
+                        }
+                        if (e.key === 'Escape') setEditingId(null);
+                      }}
+                      className={`flex-1 px-4 py-2 rounded-xl border text-base font-bold outline-none ${
+                        isLight ? 'bg-white border-indigo-500 text-slate-900' : 'bg-zinc-950 border-indigo-500 text-white'
+                      }`}
+                    />
+                    <button onClick={() => { if (editValue.trim() && editValue.trim() !== s) onRenameSubject(s, editValue.trim()); setEditingId(null); }} className="p-3 bg-emerald-600 text-white rounded-xl"><Check size={18} /></button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-4 flex-1 cursor-pointer" onClick={() => toggleExpand(s)}>
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center transition-all shrink-0 bg-indigo-500/10 text-indigo-500">
+                        {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                      </div>
+                      <div className="flex flex-col">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full shadow-sm" style={{ backgroundColor: subjectColor }} />
+                          <h3 className={`text-lg font-bold truncate ${isLight ? 'text-slate-800' : 'text-zinc-100'}`}>{s}</h3>
+                        </div>
+                        <span className={`text-[10px] font-bold uppercase tracking-widest mt-1 ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>
+                          {qPercent.toFixed(0)}% Acertos • {subTopics.length} Tópicos
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-2 shrink-0">
+                      <button onClick={() => setColorPickerOpen(colorPickerOpen === s ? null : s)} className={`p-2 rounded-xl transition-all ${isLight ? 'hover:bg-slate-100 text-slate-400' : 'hover:bg-zinc-800 text-zinc-500'}`}><Palette size={18} /></button>
+                      <button onClick={() => { setEditingId(s); setEditValue(s); }} className={`p-2 rounded-xl transition-all ${isLight ? 'hover:bg-slate-100 text-slate-400' : 'hover:bg-zinc-800 text-zinc-500'}`}><Edit3 size={18} /></button>
+                      <button onClick={() => onDeleteSubject(s)} className={`p-2 rounded-xl transition-all ${isLight ? 'hover:bg-red-50 text-red-400' : 'hover:bg-red-900/20 text-red-500'}`}><Trash2 size={18} /></button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Color Picker */}
+              {colorPickerOpen === s && (
+                <div className={`p-4 border-t border-b flex flex-wrap gap-2 justify-center ${isLight ? 'bg-slate-50 border-zinc-100' : 'bg-zinc-900/50 border-zinc-800'}`}>
+                  {COLOR_PALETTE.map(color => (
+                    <button key={color} onClick={() => { onSetColor(s, color); setColorPickerOpen(null); }} className={`w-8 h-8 rounded-full border-2 transition-transform hover:scale-110 ${subjectColor === color ? 'border-white scale-110 shadow-lg' : 'border-transparent'}`} style={{ backgroundColor: color }} />
+                  ))}
+                </div>
+              )}
+
+              {/* Tópicos */}
+              {isExpanded && (
+                <div className={`p-6 border-t ${isLight ? 'bg-slate-50/50 border-zinc-100' : 'bg-zinc-900/20 border-zinc-800'}`}>
+                  <div className="grid grid-cols-1 gap-3">
+                    {subTopics.length > 0 ? subTopics.map(topic => {
+                       // Calcular stats do tópico
+                       const tLogs = questionLogs.filter(l => l.subject === s && l.topic === topic);
+                       const tCorrect = tLogs.reduce((a, b) => a + b.correct, 0);
+                       const tIncorrect = tLogs.reduce((a, b) => a + b.incorrect, 0);
+                       const tTotal = tCorrect + tIncorrect;
+                       const tPct = tTotal > 0 ? (tCorrect/tTotal)*100 : 0;
+
+                       return (
+                        <div key={topic} className={`flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl border gap-4 ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className={`text-sm font-bold truncate ${isLight ? 'text-slate-700' : 'text-zinc-200'}`}>{topic}</span>
+                              <button onClick={() => openTopicSettings(s, topic)} className={`p-1 rounded hover:bg-zinc-500/10 text-zinc-400`}><Settings size={12} /></button>
+                            </div>
+                            <div className="flex items-center gap-2 text-[10px] font-black uppercase text-zinc-500">
+                              <div className={`w-16 h-1.5 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
+                                <div className="h-full bg-indigo-500" style={{ width: `${tPct}%` }} />
+                              </div>
+                              {tPct.toFixed(0)}% ({tTotal} Q)
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-center gap-3">
+                             <div className="flex items-center bg-zinc-500/5 rounded-lg p-1">
+                               <button onClick={() => handleUpdateQuestion(s, topic, 'correct', 1)} className="px-3 py-1.5 rounded-md text-[10px] font-black uppercase text-emerald-500 hover:bg-emerald-500/10 transition-colors flex items-center gap-1">+ <Check size={10} /></button>
+                               <div className="w-px h-4 bg-zinc-500/20 mx-1"></div>
+                               <button onClick={() => handleUpdateQuestion(s, topic, 'incorrect', 1)} className="px-3 py-1.5 rounded-md text-[10px] font-black uppercase text-rose-500 hover:bg-rose-500/10 transition-colors flex items-center gap-1">+ <X size={10} /></button>
+                             </div>
+                             <button onClick={() => onDeleteTopic(s, topic)} className="p-2 text-zinc-400 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
+                          </div>
+                        </div>
+                       );
+                    }) : (
+                      <p className="text-center text-xs font-bold text-zinc-500 py-4 uppercase tracking-widest">Nenhum tópico criado</p>
+                    )}
+                  </div>
+
+                  <div className="flex gap-3 mt-6">
+                    <input 
+                      value={newTopicValues[s] || ''}
+                      onChange={(e) => setNewTopicValues({ ...newTopicValues, [s]: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAddTopic(s)}
+                      placeholder="Novo tópico..."
+                      className={`flex-1 px-4 py-3 rounded-xl border text-sm font-bold outline-none transition-all ${
+                        isLight ? 'bg-white border-zinc-200 focus:border-indigo-500' : 'bg-zinc-950 border-zinc-800 focus:border-indigo-500'
+                      }`}
+                    />
+                    <button onClick={() => handleAddTopic(s)} className="bg-indigo-600 px-4 rounded-xl text-white hover:bg-indigo-500 transition-all"><Plus size={18} /></button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        
+        {subjects.length === 0 && (
+          <div className={`text-center py-16 rounded-[2rem] border-2 border-dashed ${isLight ? 'border-slate-200 text-slate-400' : 'border-zinc-800 text-zinc-600'}`}>
+            <p className="text-xs font-black uppercase tracking-[0.2em]">Comece adicionando uma disciplina acima.</p>
+          </div>
+        )}
+      </div>
+
+      {/* Modal de Edição de Tópico */}
+      {editingTopicId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in bg-black/60 backdrop-blur-sm">
+          <div className={`w-full max-w-lg rounded-[2rem] p-8 shadow-2xl border flex flex-col gap-6 animate-slide-in ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+            <div className="flex justify-between items-center">
+              <h3 className={`text-xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Configurar Tópico</h3>
+              <button onClick={() => setEditingTopicId(null)} className={`p-2 rounded-full hover:bg-zinc-800 transition-colors ${isLight ? 'text-zinc-400 hover:bg-zinc-100' : 'text-zinc-500'}`}><X size={20} /></button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className={`text-[10px] font-black uppercase tracking-widest mb-1.5 block ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Nome</label>
+                <input 
+                  value={editTopicValue}
+                  onChange={(e) => setEditTopicValue(e.target.value)}
+                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500 text-zinc-800' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500 text-white'}`}
+                />
+              </div>
+
+              <div>
+                <label className={`text-[10px] font-black uppercase tracking-widest mb-1.5 block ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Anotações</label>
+                <textarea 
+                  value={topicNotes}
+                  onChange={(e) => setTopicNotes(e.target.value)}
+                  placeholder="Fórmulas, conceitos chave..."
+                  className={`w-full p-4 h-40 rounded-xl font-medium outline-none border resize-none ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500 text-zinc-700' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500 text-zinc-300'}`}
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-4">
+              <button onClick={() => setEditingTopicId(null)} className={`flex-1 py-4 rounded-xl font-bold border transition-all ${isLight ? 'border-zinc-200 text-zinc-500 hover:bg-zinc-50' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900'}`}>Cancelar</button>
+              <button onClick={saveTopicSettings} className="flex-1 py-4 bg-indigo-600 text-white rounded-xl font-bold shadow-lg hover:bg-indigo-500 transition-all flex items-center justify-center gap-2"><Save size={18} /> Salvar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ManageSubjectsView;

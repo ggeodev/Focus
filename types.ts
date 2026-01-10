@@ -1,0 +1,158 @@
+
+export type Tab = 
+  | 'dashboard' | 'focus' | 'resumo' | 'weekly' | 'stats' 
+  | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
+  | 'share' | 'ajuda' | 'provas' | 'subjects_manage' | 'aitutor'
+  | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros';
+
+export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
+
+// --- SISTEMA DE ESTUDO ---
+export interface StudyLog {
+  id: number;
+  date: string;
+  subject: string;
+  topic?: string;
+  duration: number; // segundos
+  type: 'Pomodoro' | 'Cronômetro';
+}
+
+export interface QuestionData {
+  correct: number;
+  incorrect: number;
+}
+
+export interface QuestionLog {
+  id: number;
+  date: string;
+  subject: string;
+  correct: number;
+  incorrect: number;
+}
+
+export interface TopicMetadata {
+  notes: string;
+}
+
+// --- NOVOS MÓDULOS ---
+export interface MetaTarefa {
+  id: string;
+  texto: string;
+  concluido: boolean;
+}
+
+export interface CronogramaDia {
+  materias: { nome: string; blocos: number }[];
+}
+
+export interface StudyBlockTask {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface StudyBlock {
+  id: string;
+  subject: string;
+  status: 'open' | 'completed';
+  tasks: StudyBlockTask[];
+}
+
+export interface RevisaoItem {
+  id: string;
+  materia: string;
+  assunto: string;
+  dataUltima: string;
+  dataProxima: string;
+  intervaloDias: number;
+  historicoAcertos: number[]; // % de acertos nas últimas revisões
+}
+
+export interface ProjetoTarefa {
+  id: string;
+  texto: string;
+  status: 'todo' | 'doing' | 'done';
+}
+
+export interface Projeto {
+  id: string;
+  titulo: string;
+  descricao: string;
+  tags: string[];
+  capaUrl?: string;
+  githubUrl?: string;
+  tarefas: ProjetoTarefa[];
+}
+
+export interface RoteiroTarefa {
+  id: string;
+  titulo: string;
+  concluido: boolean;
+}
+
+export interface RoteiroModulo {
+  id: string;
+  titulo: string;
+  tarefas: RoteiroTarefa[];
+}
+
+export interface Roteiro {
+  id: string;
+  titulo: string;
+  modulos: RoteiroModulo[];
+}
+
+export interface BibliotecaItem {
+  id: string;
+  titulo: string;
+  url: string;
+  tags: string[];
+}
+
+// --- ESTADO GLOBAL ---
+export interface AppState {
+  subjects: string[];
+  subjectColors: Record<string, string>;
+  topics: Record<string, string[]>;
+  topicMetadata?: Record<string, Record<string, TopicMetadata>>; // Matéria -> Tópico -> Dados
+  logs: StudyLog[];
+  goals: Record<string, number>;
+  questions: Record<string, QuestionData>;
+  questionLogs: QuestionLog[];
+  unlockedAchievements?: string[];
+  viewedAchievements?: string[];
+  selectedAchievementId?: string;
+  settings: UserSettings;
+  examDate?: string;
+  examName?: string;
+  
+  // Novos dados
+  metasSemanais: MetaTarefa[];
+  cronograma: Record<number, CronogramaDia>; // 0-6
+  studyBlocks?: StudyBlock[]; // Blocos do dia atual
+  lastLoginDate?: string; // Para resetar os blocos
+  revisoes: RevisaoItem[];
+  projetos: Projeto[];
+  roteiros: Roteiro[];
+  biblioteca: BibliotecaItem[];
+  lastResetDate?: string;
+}
+
+export interface UserSettings {
+  theme: 'dark' | 'light';
+  username: string;
+  language: Language;
+  isTestMode?: boolean;
+  isEpicMode?: boolean;
+}
+
+export type TimerMode = 'pomodoro' | 'stopwatch';
+export type PomoState = 'work' | 'break';
+
+export interface AIAnalysis {
+  status: string;
+  weakness: string;
+  strength: string;
+  strategy: string;
+  quote: string;
+}

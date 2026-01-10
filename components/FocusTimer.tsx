@@ -1,0 +1,424 @@
+
+import React, { useState, useEffect, useRef } from 'react';
+import { Save, Check, X, Target, ListFilter, Clock, Coffee, BookOpen, Layers, CheckCircle2, Circle, MoreHorizontal, ArrowRight, Link } from 'lucide-react';
+import { TimerMode, PomoState, StudyBlock } from '../types';
+import { formatTime } from '../utils';
+
+interface FocusTimerProps {
+  subjects: string[];
+  topics: Record<string, string[]>;
+  studyBlocks: StudyBlock[];
+  onUpdateBlocks: (blocks: StudyBlock[]) => void;
+  theme?: 'dark' | 'light';
+  t: any;
+  mode: TimerMode;
+  setMode: (mode: TimerMode) => void;
+  
+  // Pomodoro
+  pomoTimeLeft: number;
+  setPomoTimeLeft: (time: number | ((prev: number) => number)) => void;
+  pomoActive: boolean;
+  setPomoActive: (active: boolean) => void;
+  pomoPreset: number;
+  setPomoPreset: (preset: number) => void;
+  pomoState: PomoState;
+  setPomoState: (state: PomoState) => void;
+
+  // Cronômetro
+  stopwatchTimeLeft: number;
+  stopwatchActive: boolean;
+  setStopwatchActive: (active: boolean) => void;
+
+  // Comuns
+  breakPreset: number;
+  setBreakPreset: (preset: number) => void;
+  selectedSubject: string;
+  setSelectedSubject: (subject: string) => void;
+  selectedTopic: string;
+  setSelectedTopic: (topic: string) => void;
+  sessionCorrect: number | string;
+  setSessionCorrect: (val: number | string) => void;
+  sessionIncorrect: number | string;
+  setSessionIncorrect: (val: number | string) => void;
+  onSaveSession: () => void;
+  onStartBreak: () => void;
+}
+
+const FocusTimer: React.FC<FocusTimerProps> = ({ 
+  subjects, 
+  topics, 
+  studyBlocks,
+  onUpdateBlocks,
+  theme = 'dark', 
+  t,
+  mode,
+  setMode,
+  pomoTimeLeft,
+  setPomoTimeLeft,
+  pomoActive,
+  setPomoActive,
+  pomoPreset,
+  setPomoPreset,
+  pomoState,
+  setPomoState,
+  stopwatchTimeLeft,
+  stopwatchActive,
+  setStopwatchActive,
+  breakPreset,
+  setBreakPreset,
+  selectedSubject,
+  setSelectedSubject,
+  selectedTopic,
+  setSelectedTopic,
+  sessionCorrect,
+  setSessionCorrect,
+  sessionIncorrect,
+  setSessionIncorrect,
+  onSaveSession,
+  onStartBreak
+}) => {
+  const isLight = theme === 'light';
+  const isPomo = mode === 'pomodoro';
+  const isBreak = pomoState === 'break';
+  const subjectTopics = topics[selectedSubject] || [];
+
+  // State for Block Management
+  const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
+  const [quickInputText, setQuickInputText] = useState('');
+  
+  // Ref para evitar loops infinitos no useEffect de timer completion
+  const processingCompletion = useRef(false);
+
+  // Sincronizar o timer com o bloco ativo manualmente escolhido
+  useEffect(() => {
+    if (activeBlockId) {
+      const block = studyBlocks.find(b => b.id === activeBlockId);
+      if (block) {
+        setSelectedSubject(block.subject);
+      }
+    }
+  }, [activeBlockId, studyBlocks, setSelectedSubject]);
+
+  // Lógica de Automação do Timer (Fim do Foco -> Check -> Pausa Auto)
+  useEffect(() => {
+    if (isPomo && pomoTimeLeft === 0 && pomoActive && !processingCompletion.current) {
+      processingCompletion.current = true;
+      handleTimerComplete();
+    }
+  }, [pomoTimeLeft, isPomo, pomoActive]);
+
+  // Reset do lock de processamento quando o timer é resetado
+  useEffect(() => {
+    if (pomoTimeLeft > 0) processingCompletion.current = false;
+  }, [pomoTimeLeft]);
+
+  const handleTimerComplete = () => {
+    const audio = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock_ringing_short.ogg');
+    audio.play().catch(() => {});
+
+    if (pomoState === 'work') {
+      // 1. Lógica do Bloco (se vinculado)
+      if (activeBlockId) {
+        completeCurrentBlockAndAdvance();
+      } else {
+        // Se não tiver bloco vinculado, só salva e vai para pausa
+        onSaveSession(); // Salva a sessão atual automaticamente
+        setPomoState('break');
+        setPomoTimeLeft(breakPreset * 60);
+        setPomoActive(true); // Auto-start Break
+      }
+    } else {
+      // Fim da Pausa -> Volta para Trabalho (Pausado para usuário iniciar)
+      setPomoState('work');
+      setPomoTimeLeft(pomoPreset * 60);
+      setPomoActive(false); // Espera o usuário dar play no próximo
+    }
+  };
+
+  const completeCurrentBlockAndAdvance = () => {
+    // Atualiza blocos: Marca atual como completado e todas as tarefas como feitas
+    const currentBlockIndex = studyBlocks.findIndex(b => b.id === activeBlockId);
+    if (currentBlockIndex === -1) return;
+
+    const updatedBlocks = [...studyBlocks];
+    
+    // Check Geral no Bloco Atual
+    updatedBlocks[currentBlockIndex] = {
+      ...updatedBlocks[currentBlockIndex],
+      status: 'completed',
+      tasks: updatedBlocks[currentBlockIndex].tasks.map(t => ({ ...t, done: true }))
+    };
+
+    onUpdateBlocks(updatedBlocks);
+    onSaveSession(); // Salva os dados estatísticos
+
+    // Avança para o próximo bloco (se existir)
+    const nextBlock = updatedBlocks.find((b, idx) => idx > currentBlockIndex && b.status === 'open');
+    
+    if (nextBlock) {
+      setActiveBlockId(nextBlock.id);
+      setSelectedSubject(nextBlock.subject);
+    } else {
+      setActiveBlockId(null);
+    }
+
+    // Inicia a Pausa Automaticamente
+    setPomoState('break');
+    setPomoTimeLeft(breakPreset * 60);
+    // Pequeno timeout para garantir que o estado atualizou antes de ativar
+    setTimeout(() => setPomoActive(true), 100);
+  };
+
+  const handleQuickInput = (blockId: string, text: string) => {
+    const lines = text.split('\n');
+    const newTasks = lines
+      .map(line => line.trim())
+      .filter(line => line.length > 0)
+      .map(line => ({
+        id: Date.now().toString() + Math.random(),
+        text: line,
+        done: false
+      }));
+
+    if (newTasks.length > 0) {
+      const updatedBlocks = studyBlocks.map(b => {
+        if (b.id === blockId) {
+          return { ...b, tasks: [...b.tasks, ...newTasks] };
+        }
+        return b;
+      });
+      onUpdateBlocks(updatedBlocks);
+      setQuickInputText('');
+    }
+  };
+
+  const toggleTask = (blockId: string, taskId: string) => {
+    const updatedBlocks = studyBlocks.map(b => {
+      if (b.id !== blockId) return b;
+      return {
+        ...b,
+        tasks: b.tasks.map(t => t.id === taskId ? { ...t, done: !t.done } : t)
+      };
+    });
+    onUpdateBlocks(updatedBlocks);
+  };
+
+  const handleStartStop = () => {
+    if (!selectedSubject) return;
+    if (isPomo) {
+      setPomoActive(!pomoActive);
+    } else {
+      setStopwatchActive(!stopwatchActive);
+    }
+  };
+
+  const currentTime = isPomo ? pomoTimeLeft : stopwatchTimeLeft;
+  const isTimerActive = isPomo ? pomoActive : stopwatchActive;
+  const workTime = pomoPreset * 60;
+  const breakTimeTotal = breakPreset * 60;
+  const isLongTime = currentTime >= 3600;
+  const timerFontSizeClass = isLongTime ? 'text-6xl md:text-8xl' : 'text-8xl md:text-9xl';
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-7xl mx-auto min-h-[80vh] items-start animate-slide-in pb-10 px-4">
+      
+      {/* COLUNA DA ESQUERDA: TIMER */}
+      <div className="flex flex-col items-center w-full">
+        {/* Container de Seleção (Manual - Fallback) */}
+        <div className={`w-full max-w-md mb-10 space-y-4 transition-all duration-500 ${activeBlockId ? 'opacity-50 pointer-events-none scale-95' : 'opacity-100'}`}>
+            <div className="relative group">
+              <select 
+                disabled={isTimerActive || isBreak || !!activeBlockId}
+                value={selectedSubject}
+                onChange={(e) => {
+                  setSelectedSubject(e.target.value);
+                  setSelectedTopic('');
+                }}
+                className={`w-full border-2 p-4 pl-14 rounded-2xl outline-none cursor-pointer transition-all font-black text-sm appearance-none shadow-xl ${
+                  isLight 
+                    ? 'bg-white border-zinc-200 text-zinc-900 focus:border-indigo-500' 
+                    : 'bg-[#0c0c0e] border-indigo-500/40 text-white focus:border-indigo-500 shadow-indigo-500/5'
+                } ${isBreak || isTimerActive ? 'opacity-50 cursor-not-allowed' : 'hover:border-indigo-500/60'}`}
+              >
+                <option value="" className="bg-[#18181b]">-- Escolha a Matéria --</option>
+                {subjects.map(s => <option key={s} value={s} className="bg-[#18181b]">{s}</option>)}
+              </select>
+              <div className={`absolute left-5 top-1/2 -translate-y-1/2 transition-colors ${isLight ? 'text-zinc-400' : 'text-zinc-500 group-hover:text-indigo-400'}`}>
+                <ListFilter size={20} />
+              </div>
+            </div>
+        </div>
+
+        {/* Timer Card */}
+        <div className={`p-10 md:p-14 rounded-[3.5rem] text-center w-full max-w-lg shadow-2xl relative overflow-hidden transition-all duration-500 border ${
+          isLight ? 'bg-white border-zinc-300 shadow-zinc-400/20' : 'glass-panel bg-[#0c0c0e]/90'
+        }`}>
+          <div 
+            className={`absolute inset-x-0 bottom-0 transition-all duration-1000 ${isBreak ? 'bg-emerald-600/5' : 'bg-indigo-600/5'}`}
+            style={{ height: `${isPomo ? (1 - pomoTimeLeft/ (isBreak ? breakTimeTotal : workTime)) * 100 : 0}%` }}
+          />
+          
+          <div className="relative z-10 flex flex-col items-center">
+            {activeBlockId && (
+              <div className="mb-8 px-6 py-3 rounded-2xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-500 font-black text-xs uppercase tracking-widest flex items-center gap-2 shadow-lg animate-pulse">
+                <Link size={14} /> Vinculado: {selectedSubject}
+              </div>
+            )}
+
+            <div className={`flex gap-2 justify-center p-1 rounded-full mb-10 ${isLight ? 'bg-zinc-100' : 'bg-zinc-900/60'}`}>
+              <button disabled={isBreak} onClick={() => setMode('pomodoro')} className={`px-8 py-2.5 rounded-full text-sm font-black transition-all ${mode === 'pomodoro' ? 'bg-indigo-600 text-white shadow-lg' : isLight ? 'text-zinc-500 hover:text-zinc-700' : 'text-zinc-500 hover:text-zinc-300'} ${isBreak ? 'opacity-50 cursor-not-allowed' : ''}`}>{t.pomodoro}</button>
+              <button disabled={isBreak} onClick={() => setMode('stopwatch')} className={`px-8 py-2.5 rounded-full text-sm font-black transition-all ${mode === 'stopwatch' ? 'bg-indigo-600 text-white shadow-lg' : isLight ? 'text-zinc-500 hover:text-zinc-700' : 'text-zinc-500 hover:text-zinc-300'} ${isBreak ? 'opacity-50 cursor-not-allowed' : ''}`}>{t.stopwatch}</button>
+            </div>
+
+            {isPomo && !isBreak && (
+              <div className="flex flex-row gap-8 items-center mb-10">
+                <div className="flex flex-col items-center gap-2">
+                   <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>{t.workLabel}</span>
+                   <div className="flex flex-col gap-2">
+                      <div className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl border ${isLight ? 'bg-zinc-50 border-zinc-300' : 'bg-zinc-950/60 border-zinc-800'}`}>
+                        <Clock size={16} className="text-indigo-500" />
+                        <input type="number" disabled={isTimerActive} value={pomoPreset} onChange={(e) => setPomoPreset(parseInt(e.target.value) || 25)} className={`w-10 bg-transparent outline-none text-center font-black text-sm ${isLight ? 'text-zinc-900' : 'text-white'}`} />
+                      </div>
+                   </div>
+                </div>
+                <div className="flex flex-col items-center gap-2">
+                   <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>{t.breakLabel}</span>
+                   <div className="flex flex-col gap-2">
+                      <div className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl border ${isLight ? 'bg-zinc-50 border-zinc-300' : 'bg-zinc-950/60 border-zinc-800'}`}>
+                        <Coffee size={16} className="text-emerald-500" />
+                        <input type="number" value={breakPreset} onChange={(e) => setBreakPreset(parseInt(e.target.value) || 10)} className={`w-10 bg-transparent outline-none text-center font-black text-sm ${isLight ? 'text-zinc-900' : 'text-white'}`} />
+                      </div>
+                   </div>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col items-center w-full">
+              <span className={`text-xs uppercase tracking-[0.4em] font-black mb-6 ${isBreak ? 'text-emerald-500' : 'text-indigo-500'}`}>
+                {isBreak ? (t.pomoBreak.toUpperCase()) : (t.pomoWork.toUpperCase())}
+              </span>
+              <h2 className={`${timerFontSizeClass} font-mono font-black mb-12 tracking-tight transition-all duration-500 ${isBreak ? 'text-emerald-500' : (isLight ? 'text-zinc-900' : 'text-white')}`}>
+                {formatTime(currentTime)}
+              </h2>
+            </div>
+
+            <div className="flex gap-5 justify-center mb-8">
+              <div className="flex items-center gap-4">
+                <button onClick={handleStartStop} className={`w-40 md:w-48 h-16 rounded-2xl font-black text-base md:text-lg transition-all text-white shadow-2xl active:scale-95 uppercase tracking-widest ${isBreak ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30' : 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30'}`}>
+                  {isTimerActive ? t.timerPause : t.timerStart}
+                </button>
+                <button onClick={() => onSaveSession()} className={`w-16 h-16 rounded-2xl flex items-center justify-center transition-all border shadow-lg active:scale-95 ${isLight ? 'bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50' : 'bg-zinc-800/80 border-zinc-700 text-zinc-300 hover:bg-zinc-700'}`} title={t.saveSession}>
+                  <Save size={28} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* COLUNA DA DIREITA: BLOCOS DE ESTUDO */}
+      <div className="w-full flex flex-col gap-6">
+        <div className="flex items-center gap-3">
+          <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+            <Layers size={24} />
+          </div>
+          <div>
+            <h2 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Blocos de Hoje</h2>
+            <p className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Piloto Automático Ativo</p>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          {studyBlocks.length === 0 && (
+            <div className={`p-8 rounded-[2rem] border border-dashed text-center opacity-50 ${isLight ? 'border-zinc-300' : 'border-zinc-800'}`}>
+              <p className="text-sm font-bold">Nenhum bloco agendado para hoje.</p>
+              <p className="text-xs mt-2">Configure seu Cronograma.</p>
+            </div>
+          )}
+
+          {studyBlocks.map((block, index) => {
+            const isActive = activeBlockId === block.id;
+            const isCompleted = block.status === 'completed';
+
+            return (
+              <div 
+                key={block.id} 
+                onClick={() => {
+                  if (!isCompleted) {
+                    setActiveBlockId(isActive ? null : block.id);
+                    if (!isActive) setSelectedSubject(block.subject);
+                  }
+                }}
+                className={`relative overflow-hidden rounded-[2rem] border transition-all duration-300 group cursor-pointer ${
+                  isActive 
+                    ? (isLight ? 'bg-white border-indigo-500 ring-2 ring-indigo-500/20 shadow-xl' : 'bg-[#0c0c0e] border-indigo-500 ring-2 ring-indigo-500/20 shadow-xl')
+                    : isCompleted 
+                      ? (isLight ? 'bg-zinc-100 border-zinc-200 opacity-60' : 'bg-zinc-900/20 border-zinc-800 opacity-60')
+                      : (isLight ? 'bg-white border-zinc-200 hover:border-indigo-300' : 'bg-zinc-900/40 border-zinc-800 hover:border-indigo-500/40')
+                }`}
+              >
+                {/* Header do Bloco */}
+                <div className={`p-6 flex items-center justify-between ${isActive ? 'bg-indigo-600 text-white' : ''}`}>
+                  <div className="flex items-center gap-4">
+                    <div className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-black ${
+                      isActive ? 'bg-white text-indigo-600' : (isCompleted ? 'bg-emerald-500 text-white' : (isLight ? 'bg-zinc-200 text-zinc-500' : 'bg-zinc-800 text-zinc-400'))
+                    }`}>
+                      {index + 1}
+                    </div>
+                    <span className={`font-black text-lg ${isActive ? 'text-white' : (isLight ? 'text-slate-800' : 'text-zinc-200')}`}>
+                      {block.subject}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {isActive && <div className="flex items-center gap-1 px-3 py-1 bg-white/20 rounded-full text-[10px] font-black uppercase tracking-widest text-white"><Link size={12} /> Vinculado</div>}
+                    {isCompleted ? <CheckCircle2 size={24} className="text-emerald-500" /> : <div className="w-6" />}
+                  </div>
+                </div>
+
+                {/* Conteúdo do Bloco */}
+                {(isActive || block.tasks.length > 0) && (
+                  <div className={`p-6 space-y-4 ${isActive && !isLight ? 'bg-[#0c0c0e]' : ''}`}>
+                    {/* Lista de Tarefas */}
+                    <div className="space-y-2">
+                      {block.tasks.map(task => (
+                        <div key={task.id} className="flex items-start gap-3 group/task" onClick={(e) => { e.stopPropagation(); toggleTask(block.id, task.id); }}>
+                          <button className={`mt-0.5 shrink-0 transition-transform ${task.done ? 'text-emerald-500' : 'text-zinc-500'}`}>
+                            {task.done ? <CheckCircle2 size={18} /> : <Circle size={18} />}
+                          </button>
+                          <span className={`text-sm font-medium leading-relaxed ${task.done ? 'line-through text-zinc-500 decoration-2 decoration-zinc-700' : (isLight ? 'text-slate-700' : 'text-zinc-300')}`}>
+                            {task.text}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Input Rápido (Só aparece se ativo e não completado) */}
+                    {isActive && !isCompleted && (
+                      <div className="mt-4 pt-4 border-t border-dashed border-zinc-700/50" onClick={(e) => e.stopPropagation()}>
+                        <textarea
+                          placeholder="Digite tarefas aqui... (Enter cria nova linha)"
+                          value={quickInputText}
+                          onChange={(e) => setQuickInputText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleQuickInput(block.id, quickInputText);
+                            }
+                          }}
+                          className={`w-full bg-transparent outline-none text-sm font-medium resize-none h-20 placeholder:text-zinc-600 ${isLight ? 'text-zinc-800' : 'text-zinc-300'}`}
+                        />
+                        <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-2">Pressione Enter para adicionar</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default FocusTimer;
