@@ -494,7 +494,10 @@ const App: React.FC = () => {
   const [sessionCorrect, setSessionCorrect] = useState<number | string>(0);
   const [sessionIncorrect, setSessionIncorrect] = useState<number | string>(0);
 
+  // REFACTOR: Use refs for absolute time tracking to solve background throttling issues
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pomoTargetRef = useRef<number | null>(null);
+  const stopwatchStartRef = useRef<number | null>(null);
 
   // --- PERSISTENCE ---
   useEffect(() => {
@@ -596,23 +599,75 @@ const App: React.FC = () => {
     }
   }, [isDataLoaded, appData.lastLoginDate, appData.cronograma, updateState, appData.studyBlocks.length]);
 
-  // --- TIMER LOGIC ---
+  // --- TIMER LOGIC (REFACTORED FOR BACKGROUND SUPPORT) ---
+  
+  // 1. Sync Refs when Active state changes or specific resets happen
   useEffect(() => {
-    if (pomoActive && pomoTimeLeft > 0) {
-      timerRef.current = setInterval(() => setPomoTimeLeft(t => t - 1), 1000);
-    } else if (pomoActive && pomoTimeLeft === 0) {
+    if (pomoActive) {
+      // Calculate target time based on current remaining seconds
+      // If we are resuming, we calculate the new target from NOW + Remaining
+      pomoTargetRef.current = Date.now() + (pomoTimeLeft * 1000);
+    } else {
+      pomoTargetRef.current = null;
+    }
+  }, [pomoActive]); // Re-calc target when pausing/playing
+
+  useEffect(() => {
+    if (stopwatchActive) {
+      // Calculate start time based on current elapsed
+      // Start = Now - Elapsed
+      stopwatchStartRef.current = Date.now() - (stopwatchTime * 1000);
+    } else {
+      stopwatchStartRef.current = null;
+    }
+  }, [stopwatchActive]);
+
+  // 2. The Interval Loop (Checks absolute time difference)
+  useEffect(() => {
+    // Only run interval if something is active
+    if (!pomoActive && !stopwatchActive) {
+      if (timerRef.current) clearInterval(timerRef.current);
+      return;
+    }
+
+    timerRef.current = setInterval(() => {
+      const now = Date.now();
+
+      if (pomoActive && pomoTargetRef.current) {
+        const diff = Math.ceil((pomoTargetRef.current - now) / 1000);
+        
+        if (diff <= 0) {
+          setPomoTimeLeft(0);
+          // Logic for finishing is handled in the next useEffect reacting to pomoTimeLeft === 0
+        } else {
+          // Only update if value is different to prevent unnecessary renders (though diff changes every sec)
+          setPomoTimeLeft(diff);
+        }
+      }
+
+      if (stopwatchActive && stopwatchStartRef.current) {
+        const diff = Math.floor((now - stopwatchStartRef.current) / 1000);
+        setStopwatchTime(diff);
+      }
+    }, 1000);
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [pomoActive, stopwatchActive]);
+
+  // 3. Handle Pomodoro Completion (Reacting to state change)
+  useEffect(() => {
+    if (pomoActive && pomoTimeLeft === 0) {
       setPomoActive(false);
+      pomoTargetRef.current = null;
+      
       if (pomoState === 'work') {
         const audio = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock_ringing_short.ogg');
         audio.play().catch(() => {});
       }
-    } else if (stopwatchActive) {
-      timerRef.current = setInterval(() => setStopwatchTime(t => t + 1), 1000);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
     }
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [pomoActive, pomoTimeLeft, stopwatchActive, pomoState]);
+  }, [pomoActive, pomoTimeLeft, pomoState]);
 
   const onSaveSession = () => {
     const duration = timerMode === 'pomodoro' ? (pomoPreset * 60 - pomoTimeLeft) : stopwatchTime;
@@ -642,6 +697,8 @@ const App: React.FC = () => {
     // Reset local
     setPomoActive(false);
     setStopwatchActive(false);
+    pomoTargetRef.current = null; // Clear refs
+    stopwatchStartRef.current = null;
     setPomoTimeLeft(pomoPreset * 60);
     setStopwatchTime(0);
     setSessionCorrect(0);
@@ -760,6 +817,31 @@ const App: React.FC = () => {
         {activeTab === 'biblioteca' && <LibraryView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'calendario' && <CalendarView logs={appData.logs} theme={appData.settings.theme} t={t} />}
         {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
+        
+        {activeTab === 'weekly' && (
+          <WeeklyGoals 
+            subjects={appData.subjects} 
+            logs={appData.logs} 
+            goals={appData.goals} 
+            onSetGoal={(s, h) => updateState(p => ({ ...p, goals: { ...p.goals, [s]: h } }))}
+            metas={appData.metasSemanais || []}
+            onAddMeta={(text) => updateState(p => ({ 
+              ...p, 
+              metasSemanais: [...(p.metasSemanais || []), { id: Date.now().toString(), texto: text, concluido: false }] 
+            }))}
+            onToggleMeta={(id) => updateState(p => ({
+              ...p,
+              metasSemanais: (p.metasSemanais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m)
+            }))}
+            onDeleteMeta={(id) => updateState(p => ({
+              ...p,
+              metasSemanais: (p.metasSemanais || []).filter(m => m.id !== id)
+            }))}
+            theme={appData.settings.theme} 
+            t={t} 
+          />
+        )}
+
         {activeTab === 'stats' && (
           <Stats 
             subjects={appData.subjects} 

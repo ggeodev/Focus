@@ -1,7 +1,7 @@
 
-import React from 'react';
-import { Target } from 'lucide-react';
-import { StudyLog } from '../types';
+import React, { useState } from 'react';
+import { Target, ListTodo, Plus, CheckCircle2, Circle, Trash2 } from 'lucide-react';
+import { StudyLog, MetaTarefa } from '../types';
 import { formatTimeShort, toLocalISO } from '../utils';
 
 interface WeeklyGoalsProps {
@@ -9,21 +9,26 @@ interface WeeklyGoalsProps {
   logs: StudyLog[];
   goals: Record<string, number>;
   onSetGoal: (subject: string, hours: number) => void;
+  metas: MetaTarefa[];
+  onAddMeta: (text: string) => void;
+  onToggleMeta: (id: string) => void;
+  onDeleteMeta: (id: string) => void;
   theme?: 'dark' | 'light';
   t: any;
 }
 
-const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({ subjects, logs, goals, onSetGoal, theme = 'dark', t }) => {
+const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({ 
+  subjects, logs, goals, onSetGoal, 
+  metas = [], onAddMeta, onToggleMeta, onDeleteMeta,
+  theme = 'dark', t 
+}) => {
   const isLight = theme === 'light';
+  const [newMeta, setNewMeta] = useState('');
 
   const getStartOfWeek = () => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
-    const day = d.getDay(); // 0 Dom, 1 Seg, 2 Ter...
-    // Diferença para chegar na última Segunda-feira
-    // Se hoje for Domingo(0), volta 6 dias.
-    // Se hoje for Segunda(1), volta 0 dias.
-    // Se hoje for Terça(2), volta 1 dia...
+    const day = d.getDay(); 
     const diff = day === 0 ? -6 : 1 - day;
     d.setDate(d.getDate() + diff);
     return toLocalISO(d);
@@ -32,70 +37,168 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({ subjects, logs, goals, onSetG
   const startOfWeek = getStartOfWeek();
   const logsThisWeek = logs.filter(l => toLocalISO(new Date(l.date)) >= startOfWeek);
 
+  const handleAdd = () => {
+    if (!newMeta.trim()) return;
+    onAddMeta(newMeta);
+    setNewMeta('');
+  };
+
+  const tasksTotal = metas.length;
+  const tasksDone = metas.filter(m => m.concluido).length;
+  const tasksProgress = tasksTotal > 0 ? (tasksDone / tasksTotal) * 100 : 0;
+
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-12 animate-fade-in pb-20">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
           <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
             <Target size={24} />
           </div>
-          <h1 className={`text-3xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>{t.weeklyGoalsTitle}</h1>
+          <h1 className={`text-3xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>{t.weeklyGoalsTitle || 'Metas Semanais'}</h1>
         </div>
-        <p className={isLight ? 'text-zinc-500 font-bold' : 'text-zinc-500 font-medium'}>{t.weeklyGoalsSubtitle}</p>
+        <p className={isLight ? 'text-zinc-500 font-bold' : 'text-zinc-500 font-medium'}>{t.weeklyGoalsSubtitle || 'Defina seus objetivos e acompanhe o progresso.'}</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {subjects.map(sub => {
-          const durSec = logsThisWeek.filter(l => l.subject === sub).reduce((a, c) => a + c.duration, 0);
-          const durHours = durSec / 3600;
-          const goal = goals[sub] || 0;
-          const pct = goal > 0 ? Math.min((durHours / goal) * 100, 100) : 0;
-
-          return (
-            <div key={sub} className={`p-6 rounded-3xl relative overflow-hidden group border transition-all duration-500 shadow-lg ${
-              isLight ? 'bg-white border-zinc-100 shadow-zinc-200/40' : 'glass-panel'
-            }`}>
-              <div className="flex justify-between items-center mb-6">
-                <span className={`font-bold text-lg truncate pr-2 ${isLight ? 'text-zinc-800' : 'text-zinc-100'}`}>{sub}</span>
-                <div className="flex items-center gap-2">
-                  <input 
-                    type="number" 
-                    step="0.5" 
-                    min="0"
-                    value={goal} 
-                    onChange={(e) => onSetGoal(sub, parseFloat(e.target.value) || 0)} 
-                    className={`w-20 border rounded-xl px-3 py-1.5 text-center text-sm font-bold text-indigo-500 outline-none focus:border-indigo-500 transition-colors ${
-                      isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-950/50 border-zinc-700'
-                    }`}
-                  />
-                  <span className={`text-xs font-bold uppercase ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>hrs</span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className={`flex justify-between text-xs font-bold mb-1 ${isLight ? 'text-zinc-400' : 'text-zinc-400'}`}>
-                  <span>{t.summary}</span>
-                  <span className={isLight ? 'text-zinc-600' : 'text-zinc-200'}>{pct.toFixed(0)}%</span>
-                </div>
-                <div className={`h-3 rounded-full overflow-hidden shadow-inner ${isLight ? 'bg-zinc-100' : 'bg-zinc-900'}`}>
-                  <div 
-                    className={`h-full rounded-full transition-all duration-1000 ${pct >= 100 ? 'bg-emerald-500' : 'bg-indigo-600'}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                <div className={`flex justify-between text-[11px] font-bold tracking-tight pt-2 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
-                  <span>{formatTimeShort(durSec)}</span>
-                  <span>{t.goals}: {goal}h</span>
-                </div>
-              </div>
+      {/* SECTION 1: CHECKLIST DE TAREFAS */}
+      <div className={`p-8 rounded-[2.5rem] border shadow-xl transition-all duration-500 ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+          <div className="flex items-center gap-3">
+            <div className={`p-2 rounded-xl ${isLight ? 'bg-indigo-50 text-indigo-600' : 'bg-indigo-500/10 text-indigo-400'}`}>
+              <ListTodo size={20} />
             </div>
-          );
-        })}
-        {subjects.length === 0 && (
-          <div className={`col-span-full text-center py-20 rounded-3xl border ${isLight ? 'bg-white border-zinc-100 text-zinc-400' : 'glass-panel text-zinc-600'}`}>
-            {t.addSubjectsStats}
+            <div>
+              <h3 className={`text-xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>Objetivos da Semana</h3>
+              <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">{tasksDone} de {tasksTotal} concluídos</p>
+            </div>
           </div>
-        )}
+          
+          <div className="w-full md:w-1/3 flex flex-col gap-1">
+             <div className={`w-full h-2 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
+                <div 
+                  className="h-full bg-emerald-500 transition-all duration-1000 ease-out shadow-[0_0_10px_rgba(16,185,129,0.4)]"
+                  style={{ width: `${tasksProgress}%` }}
+                />
+             </div>
+             <span className="text-right text-[10px] font-black text-emerald-500">{tasksProgress.toFixed(0)}%</span>
+          </div>
+        </div>
+
+        <div className="space-y-3 mb-8">
+          {metas.length > 0 ? metas.map(meta => (
+            <div key={meta.id} className={`group flex items-center justify-between p-4 rounded-2xl border transition-all ${
+              meta.concluido 
+                ? (isLight ? 'bg-emerald-50/50 border-emerald-100' : 'bg-emerald-500/5 border-emerald-500/10 opacity-60')
+                : (isLight ? 'bg-white border-zinc-100 hover:border-zinc-300' : 'bg-zinc-900/40 border-zinc-800 hover:border-zinc-700')
+            }`}>
+              <button 
+                onClick={() => onToggleMeta(meta.id)}
+                className="flex items-center gap-4 flex-1 text-left"
+              >
+                <div className={`transition-transform ${meta.concluido ? 'scale-110 text-emerald-500' : (isLight ? 'text-zinc-300' : 'text-zinc-600 group-hover:text-zinc-400')}`}>
+                  {meta.concluido ? <CheckCircle2 size={24} /> : <Circle size={24} />}
+                </div>
+                <span className={`text-sm font-bold transition-all ${
+                  meta.concluido 
+                    ? 'text-zinc-400 line-through decoration-2 decoration-zinc-300' 
+                    : (isLight ? 'text-zinc-700' : 'text-zinc-200')
+                }`}>
+                  {meta.texto}
+                </span>
+              </button>
+              <button 
+                onClick={() => onDeleteMeta(meta.id)}
+                className="opacity-0 group-hover:opacity-100 p-2 text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all"
+              >
+                <Trash2 size={18} />
+              </button>
+            </div>
+          )) : (
+            <div className="text-center py-10 opacity-40">
+              <ListTodo size={48} className="mx-auto mb-2 text-zinc-500" />
+              <p className="text-xs font-black uppercase tracking-widest text-zinc-500">Nenhum objetivo definido.</p>
+            </div>
+          )}
+        </div>
+
+        <div className="flex gap-2">
+          <input 
+            type="text"
+            value={newMeta}
+            onChange={(e) => setNewMeta(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+            placeholder="Adicionar novo objetivo..."
+            className={`flex-1 px-5 py-4 rounded-2xl border outline-none font-bold text-sm transition-all ${
+              isLight 
+                ? 'bg-zinc-50 border-zinc-200 text-zinc-900 focus:border-indigo-500 focus:bg-white' 
+                : 'bg-zinc-900 border-zinc-800 text-white focus:border-indigo-500 focus:bg-zinc-900'
+            }`}
+          />
+          <button 
+            onClick={handleAdd}
+            disabled={!newMeta.trim()}
+            className={`px-6 rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 transition-all hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed`}
+          >
+            <Plus size={24} />
+          </button>
+        </div>
+      </div>
+
+      {/* SECTION 2: METAS DE HORAS POR MATÉRIA */}
+      <div>
+        <h2 className={`text-xl font-black mb-6 px-2 ${isLight ? 'text-zinc-800' : 'text-white'}`}>Metas de Tempo (Horas)</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {subjects.map(sub => {
+            const durSec = logsThisWeek.filter(l => l.subject === sub).reduce((a, c) => a + c.duration, 0);
+            const durHours = durSec / 3600;
+            const goal = goals[sub] || 0;
+            const pct = goal > 0 ? Math.min((durHours / goal) * 100, 100) : 0;
+
+            return (
+              <div key={sub} className={`p-6 rounded-3xl relative overflow-hidden group border transition-all duration-500 shadow-lg ${
+                isLight ? 'bg-white border-zinc-100 shadow-zinc-200/40' : 'glass-panel'
+              }`}>
+                <div className="flex justify-between items-center mb-6">
+                  <span className={`font-bold text-lg truncate pr-2 ${isLight ? 'text-zinc-800' : 'text-zinc-100'}`}>{sub}</span>
+                  <div className="flex items-center gap-2">
+                    <input 
+                      type="number" 
+                      step="0.5" 
+                      min="0"
+                      value={goal} 
+                      onChange={(e) => onSetGoal(sub, parseFloat(e.target.value) || 0)} 
+                      className={`w-20 border rounded-xl px-3 py-1.5 text-center text-sm font-bold text-indigo-500 outline-none focus:border-indigo-500 transition-colors ${
+                        isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-950/50 border-zinc-700'
+                      }`}
+                    />
+                    <span className={`text-xs font-bold uppercase ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>hrs</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className={`flex justify-between text-xs font-bold mb-1 ${isLight ? 'text-zinc-400' : 'text-zinc-400'}`}>
+                    <span>{t.summary}</span>
+                    <span className={isLight ? 'text-zinc-600' : 'text-zinc-200'}>{pct.toFixed(0)}%</span>
+                  </div>
+                  <div className={`h-3 rounded-full overflow-hidden shadow-inner ${isLight ? 'bg-zinc-100' : 'bg-zinc-900'}`}>
+                    <div 
+                      className={`h-full rounded-full transition-all duration-1000 ${pct >= 100 ? 'bg-emerald-500' : 'bg-indigo-600'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className={`flex justify-between text-[11px] font-bold tracking-tight pt-2 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                    <span>{formatTimeShort(durSec)}</span>
+                    <span>{t.goals || 'Meta'}: {goal}h</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {subjects.length === 0 && (
+            <div className={`col-span-full text-center py-20 rounded-3xl border ${isLight ? 'bg-white border-zinc-100 text-zinc-400' : 'glass-panel text-zinc-600'}`}>
+              {t.addSubjectsStats || 'Adicione matérias para definir metas.'}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
