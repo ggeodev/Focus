@@ -342,6 +342,14 @@ const App: React.FC = () => {
     }));
   };
 
+  const handleDeleteLog = (logId: number) => {
+    if (!confirm("Tem certeza que deseja excluir este registro? Isso afetará suas estatísticas.")) return;
+    updateState(prev => ({
+      ...prev,
+      logs: prev.logs.filter(l => l.id !== logId)
+    }));
+  };
+
   const checkAchievements = useCallback(() => {
     const newlyUnlocked: string[] = [];
     ACHIEVEMENTS.forEach(ach => {
@@ -473,7 +481,7 @@ const App: React.FC = () => {
         {activeTab === 'roteiros' && <RoadmapsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'biblioteca' && <LibraryView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'caderno' && <NotebookView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'calendario' && <CalendarView logs={appData.logs} theme={appData.settings.theme} t={t} />}
+        {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} />}
         {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
         
         {activeTab === 'weekly' && (

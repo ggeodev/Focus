@@ -1,16 +1,17 @@
 
 import React, { useState, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, X, Clock, Zap, BookOpen } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, X, Clock, Zap, BookOpen, Trash2 } from 'lucide-react';
 import { StudyLog } from '../types';
 import { formatTimeShort, toLocalISO } from '../utils';
 
 interface CalendarViewProps {
   logs: StudyLog[];
+  onDeleteLog: (id: number) => void;
   theme?: 'dark' | 'light';
   t: any;
 }
 
-const CalendarView: React.FC<CalendarViewProps> = ({ logs, theme = 'dark', t }) => {
+const CalendarView: React.FC<CalendarViewProps> = ({ logs, onDeleteLog, theme = 'dark', t }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const isLight = theme === 'light';
@@ -218,7 +219,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({ logs, theme = 'dark', t }) 
                   {selectedDayLogs.map((log) => (
                     <div 
                       key={log.id} 
-                      className={`p-5 rounded-[1.5rem] border transition-all hover:scale-[1.02] flex flex-col gap-3 ${
+                      className={`p-5 rounded-[1.5rem] border transition-all hover:scale-[1.01] flex flex-col gap-3 group ${
                         isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900/40 border-zinc-800'
                       }`}
                     >
@@ -234,13 +235,22 @@ const CalendarView: React.FC<CalendarViewProps> = ({ logs, theme = 'dark', t }) 
                             </p>
                           </div>
                         </div>
-                        <span className="text-sm font-black font-mono text-indigo-600">
-                          {formatTimeShort(log.duration)}
-                        </span>
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm font-black font-mono text-indigo-600">
+                            {formatTimeShort(log.duration)}
+                          </span>
+                          <button 
+                            onClick={() => onDeleteLog(log.id)}
+                            className="p-2 text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+                            title="Excluir Registro"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
                       </div>
                       
                       {log.topic && (
-                        <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold ${isLight ? 'bg-zinc-100 text-zinc-600' : 'bg-zinc-950/40 text-zinc-400'}`}>
+                        <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold w-fit ${isLight ? 'bg-zinc-100 text-zinc-600' : 'bg-zinc-950/40 text-zinc-400'}`}>
                           <BookOpen size={12} className="text-zinc-500" />
                           {log.topic}
                         </div>
