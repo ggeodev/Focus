@@ -25,6 +25,14 @@ export const toLocalISO = (date: Date) => {
 
 export const getTodayISO = () => toLocalISO(new Date());
 
+export const getStartOfWeekISO = () => {
+  const d = new Date();
+  const day = d.getDay(); // 0 is Sunday
+  const diff = d.getDate() - day; // Adjust to Sunday
+  d.setDate(diff);
+  return toLocalISO(d);
+};
+
 /**
  * Calcula a sequência de dias seguidos (streak).
  */

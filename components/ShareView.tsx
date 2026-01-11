@@ -57,9 +57,11 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
       subjectTimes[l.subject] = (subjectTimes[l.subject] || 0) + l.duration;
     });
     
+    // Increased slice limit to show more subjects if needed, 
+    // relying on flexible height to fit them.
     const topSubjects = Object.entries(subjectTimes)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 4); // Show top 4
+      .slice(0, 8); // Show top 8
 
     return {
       time: formatTimeShort(totalSec),
@@ -120,8 +122,8 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
         const dataUrl = await toPng(element, {
           cacheBust: true,
           pixelRatio: 3, // High quality 3x
-          backgroundColor: '#000000', // Black background
-          skipAutoScale: true, // Helps with rendering consistency and avoiding some errors
+          backgroundColor: '#00000000', // Transparent bg for the container
+          skipAutoScale: true, // Helps with rendering consistency
         });
         const link = document.createElement('a');
         const date = new Date();
@@ -190,11 +192,12 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
         {/* Container with padding for screenshot capture to include shadows */}
         <div id="share-capture-container" className="p-10 rounded-[3rem] bg-transparent">
           <div id="share-card" className={`
-            w-full flex flex-col relative overflow-hidden shadow-2xl transition-all duration-700
+            w-full flex flex-col relative shadow-2xl transition-all duration-700
             ${isLight ? 'bg-white border-2 border-slate-100 shadow-slate-200/50' : 'bg-zinc-950 border border-zinc-800 shadow-black/50'}
             ${isDivine ? 'ring-2 ring-amber-500/50' : ''}
-            ${layoutMode === 'stories' ? 'max-w-sm aspect-[4/5.5] p-8 rounded-[2.5rem]' : 'max-w-5xl aspect-[1.8/1] p-10 rounded-[3rem]'}
+            ${layoutMode === 'stories' ? 'max-w-sm min-h-[600px] p-8 rounded-[2.5rem]' : 'max-w-5xl min-h-[500px] p-10 rounded-[3rem]'}
           `}>
+            {/* Shapes Background */}
             <div className={`absolute top-[-15%] right-[-10%] w-[80%] h-[80%] rounded-full blur-[120px] opacity-25 pointer-events-none ${isLight ? 'bg-indigo-200' : 'bg-indigo-600'}`}></div>
             <div className={`absolute bottom-[-15%] left-[-10%] w-[60%] h-[60%] rounded-full blur-[100px] opacity-15 pointer-events-none ${isLight ? 'bg-blue-100' : 'bg-blue-900'}`}></div>
             
@@ -212,7 +215,8 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(245,158,11,0.15),transparent_70%)] pointer-events-none animate-pulse"></div>
             )}
 
-            <div className="relative z-10 flex flex-col h-full">
+            <div className="relative z-10 flex flex-col h-full justify-between">
+              {/* Header Card */}
               <div className={`flex items-center gap-4 relative ${layoutMode === 'stories' ? 'justify-center mb-6' : 'justify-between mb-10'}`}>
                 <div className="flex items-center gap-4">
                   <div className={`flex items-center justify-center text-white font-black shadow-lg z-20 transition-all duration-500 ${
@@ -333,8 +337,9 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                 </div>
               </div>
 
-              <div className={`mt-auto flex justify-between items-center border-t ${
-                layoutMode === 'stories' ? 'py-4' : 'py-6 mt-10'
+              {/* Footer */}
+              <div className={`mt-10 flex justify-between items-center border-t ${
+                layoutMode === 'stories' ? 'py-4' : 'py-6'
               } ${isLight ? 'border-slate-100' : 'border-zinc-900'}`}>
                 <div className="flex items-center gap-2">
                    <Calendar size={layoutMode === 'stories' ? 10 : 14} className="text-zinc-500" />

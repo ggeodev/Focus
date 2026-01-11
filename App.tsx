@@ -28,7 +28,7 @@ import NotebookView from './components/NotebookView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
-import { getTodayISO, toLocalISO } from './utils';
+import { getTodayISO, toLocalISO, getStartOfWeekISO } from './utils';
 
 const INITIAL_STATE: AppState = {
   subjects: ['Português', 'Matemática', 'Direito Constitucional', 'Direito Administrativo', 'Inglês', 'Programação', 'Banco de Dados'],
@@ -147,19 +147,40 @@ const App: React.FC = () => {
     });
   };
 
-  // --- DAILY RESET & BLOCK GENERATION LOGIC ---
+  // --- DAILY & WEEKLY RESET LOGIC ---
   useEffect(() => {
     if (!isDataLoaded) return;
 
     const today = getTodayISO();
+    const startOfWeek = getStartOfWeekISO();
     const dayOfWeek = new Date().getDay(); // 0 = Domingo, 6 = Sábado
     const scheduleForToday = appData.cronograma?.[dayOfWeek]?.materias || [];
     
     let shouldUpdate = false;
     let newBlocks = [...(appData.studyBlocks || [])];
     let newLastLoginDate = appData.lastLoginDate;
+    let newLastWeeklyReset = appData.lastWeeklyReset;
+    let newGoals = appData.goals;
+    let newMetas = appData.metasSemanais;
 
-    // Se for um novo dia (data salva diferente de hoje)
+    // 1. Weekly Reset Check (Reset Sunday/Monday)
+    // Se o lastWeeklyReset for anterior ao Domingo atual, significa que mudou a semana
+    if (!newLastWeeklyReset || newLastWeeklyReset < startOfWeek) {
+      console.log("Nova semana detectada. Resetando metas...");
+      // Zera as metas de horas, mantendo as chaves das matérias
+      newGoals = Object.keys(appData.goals).reduce((acc, key) => {
+        acc[key] = 0;
+        return acc;
+      }, {} as Record<string, number>);
+      
+      // Limpa as metas de texto
+      newMetas = [];
+      
+      newLastWeeklyReset = startOfWeek;
+      shouldUpdate = true;
+    }
+
+    // 2. Daily Reset Check
     if (appData.lastLoginDate !== today) {
       console.log("Novo dia detectado. Gerando blocos...");
       newBlocks = []; // Limpa blocos antigos
@@ -196,10 +217,13 @@ const App: React.FC = () => {
       updateState(prev => ({
         ...prev,
         lastLoginDate: newLastLoginDate,
-        studyBlocks: newBlocks
+        lastWeeklyReset: newLastWeeklyReset,
+        studyBlocks: newBlocks,
+        goals: newGoals,
+        metasSemanais: newMetas
       }));
     }
-  }, [isDataLoaded, appData.lastLoginDate, appData.cronograma, updateState, appData.studyBlocks.length]);
+  }, [isDataLoaded, appData.lastLoginDate, appData.lastWeeklyReset, appData.cronograma, updateState, appData.studyBlocks.length, appData.goals, appData.metasSemanais]);
 
   // --- TIMER LOGIC (REFACTORED FOR BACKGROUND SUPPORT) ---
   
