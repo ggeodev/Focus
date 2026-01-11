@@ -362,6 +362,44 @@ const App: React.FC = () => {
 
   const t = useMemo(() => TRANSLATIONS[appData.settings.language || 'pt-BR'], [appData.settings.language]);
 
+  // Novo manipulador para atualização de blocos em Foco com sincronização do Cronograma
+  const handleUpdateBlocks = (newBlocks: StudyBlock[]) => {
+    updateState(prev => {
+      const oldBlocks = prev.studyBlocks || [];
+      
+      // Detecção de Remoção de Bloco
+      if (newBlocks.length < oldBlocks.length) {
+        // Encontrar qual bloco foi removido
+        const missingBlock = oldBlocks.find(ob => !newBlocks.some(nb => nb.id === ob.id));
+        
+        if (missingBlock) {
+          // Atualizar o Cronograma para o dia de hoje
+          const currentDayIndex = new Date().getDay();
+          const daySchedule = prev.cronograma[currentDayIndex] || { materias: [] };
+          
+          const newMaterias = daySchedule.materias.map(m => {
+            if (m.nome === missingBlock.subject) {
+              return { ...m, blocos: Math.max(0, m.blocos - 1) };
+            }
+            return m;
+          }).filter(m => m.blocos > 0); // Remove do cronograma se zerar
+
+          return {
+            ...prev,
+            studyBlocks: newBlocks,
+            cronograma: {
+              ...prev.cronograma,
+              [currentDayIndex]: { materias: newMaterias }
+            }
+          };
+        }
+      }
+
+      // Caso padrão: Apenas atualização de estado do bloco (conclusão, tarefas, etc)
+      return { ...prev, studyBlocks: newBlocks };
+    });
+  };
+
   if (!isDataLoaded) return null;
 
   return (
@@ -397,7 +435,7 @@ const App: React.FC = () => {
             subjects={appData.subjects} 
             topics={appData.topics} 
             studyBlocks={appData.studyBlocks || []}
-            onUpdateBlocks={(newBlocks) => updateState(p => ({ ...p, studyBlocks: newBlocks }))}
+            onUpdateBlocks={handleUpdateBlocks}
             theme={appData.settings.theme} 
             t={t} 
             mode={timerMode}

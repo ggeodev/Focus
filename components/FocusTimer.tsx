@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Save, Check, X, Target, ListFilter, Clock, Coffee, BookOpen, Layers, CheckCircle2, Circle, MoreVertical, Trash2, Edit3, Link } from 'lucide-react';
+import { Save, Check, X, Target, ListFilter, Clock, Coffee, BookOpen, Layers, CheckCircle2, Circle, MoreVertical, Trash2, Edit3, Link, ListTodo, Plus } from 'lucide-react';
 import { TimerMode, PomoState, StudyBlock } from '../types';
 import { formatTime } from '../utils';
 
@@ -89,6 +89,10 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   // Minimalist Menu States
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
+  
+  // New Checklist Modal State
+  const [managingTasksBlockId, setManagingTasksBlockId] = useState<string | null>(null);
+  const [modalNewTask, setModalNewTask] = useState('');
   
   // Ref para evitar loops infinitos no useEffect de timer completion
   const processingCompletion = useRef(false);
@@ -214,6 +218,17 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
     onUpdateBlocks(updatedBlocks);
   };
 
+  const removeTask = (blockId: string, taskId: string) => {
+    const updatedBlocks = studyBlocks.map(b => {
+      if (b.id !== blockId) return b;
+      return {
+        ...b,
+        tasks: b.tasks.filter(t => t.id !== taskId)
+      };
+    });
+    onUpdateBlocks(updatedBlocks);
+  }
+
   const handleBlockTimeChange = (blockId: string, newTime: string) => {
     // 1. Update the specific block
     let updatedBlocks = studyBlocks.map(b => 
@@ -274,12 +289,28 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
     }
   };
 
+  // Checklist Modal Actions
+  const handleAddModalTask = () => {
+    if (!managingTasksBlockId || !modalNewTask.trim()) return;
+    const updatedBlocks = studyBlocks.map(b => {
+      if (b.id !== managingTasksBlockId) return b;
+      return {
+        ...b,
+        tasks: [...b.tasks, { id: Date.now().toString(), text: modalNewTask.trim(), done: false }]
+      };
+    });
+    onUpdateBlocks(updatedBlocks);
+    setModalNewTask('');
+  };
+
   const currentTime = isPomo ? pomoTimeLeft : stopwatchTimeLeft;
   const isTimerActive = isPomo ? pomoActive : stopwatchActive;
   const workTime = pomoPreset * 60;
   const breakTimeTotal = breakPreset * 60;
   const isLongTime = currentTime >= 3600;
   const timerFontSizeClass = isLongTime ? 'text-6xl md:text-8xl' : 'text-8xl md:text-9xl';
+
+  const managingBlock = studyBlocks.find(b => b.id === managingTasksBlockId);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-7xl mx-auto min-h-[80vh] items-start animate-slide-in pb-10 px-4">
@@ -494,6 +525,14 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                             <Edit3 size={14} /> Editar
                           </button>
                           <button 
+                            onClick={() => { setManagingTasksBlockId(block.id); setMenuOpenId(null); }}
+                            className={`w-full text-left px-4 py-3 text-xs font-bold flex items-center gap-2 ${
+                              isLight ? 'text-zinc-600 hover:bg-zinc-50' : 'text-zinc-300 hover:bg-zinc-800'
+                            }`}
+                          >
+                            <ListTodo size={14} /> Checklist
+                          </button>
+                          <button 
                             onClick={() => toggleBlockStatus(block.id)}
                             className={`w-full text-left px-4 py-3 text-xs font-bold flex items-center gap-2 ${
                               isLight ? 'text-zinc-600 hover:bg-zinc-50' : 'text-zinc-300 hover:bg-zinc-800'
@@ -558,6 +597,54 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
           })}
         </div>
       </div>
+
+      {/* Modal de Gerenciamento de Checklist */}
+      {managingTasksBlockId && managingBlock && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in bg-black/60 backdrop-blur-sm">
+          <div className={`w-full max-w-lg rounded-[2.5rem] p-8 shadow-2xl border flex flex-col gap-6 animate-slide-in ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <div className={`p-2 rounded-xl ${isLight ? 'bg-indigo-50 text-indigo-600' : 'bg-zinc-800 text-zinc-300'}`}>
+                  <ListTodo size={20} />
+                </div>
+                <div>
+                  <h3 className={`text-xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Checklist</h3>
+                  <p className={`text-xs font-bold ${isLight ? 'text-zinc-500' : 'text-zinc-500'}`}>{managingBlock.subject}</p>
+                </div>
+              </div>
+              <button onClick={() => setManagingTasksBlockId(null)} className={`p-2 rounded-full hover:bg-zinc-800 transition-colors ${isLight ? 'text-zinc-400 hover:bg-zinc-100' : 'text-zinc-500'}`}><X size={20} /></button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto max-h-[50vh] space-y-3 pr-1">
+              {managingBlock.tasks.length === 0 && (
+                <div className="text-center py-8 opacity-40">
+                  <p className="text-xs font-black uppercase tracking-widest">Nenhuma tarefa definida.</p>
+                </div>
+              )}
+              {managingBlock.tasks.map(task => (
+                <div key={task.id} className={`flex items-center justify-between p-3 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900/30 border-zinc-800'}`}>
+                  <button onClick={() => toggleTask(managingTasksBlockId, task.id)} className="flex items-center gap-3 flex-1 text-left">
+                    {task.done ? <CheckCircle2 size={18} className="text-emerald-500" /> : <Circle size={18} className="text-zinc-500" />}
+                    <span className={`text-sm font-medium ${task.done ? 'line-through text-zinc-500' : (isLight ? 'text-zinc-700' : 'text-zinc-300')}`}>{task.text}</span>
+                  </button>
+                  <button onClick={() => removeTask(managingTasksBlockId, task.id)} className="p-2 text-zinc-400 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              <input 
+                value={modalNewTask}
+                onChange={(e) => setModalNewTask(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleAddModalTask()}
+                placeholder="Nova tarefa..."
+                className={`flex-1 p-3 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+              />
+              <button onClick={handleAddModalTask} disabled={!modalNewTask.trim()} className="p-3 bg-indigo-600 text-white rounded-xl shadow-lg hover:bg-indigo-500 transition-all disabled:opacity-50"><Plus size={20} /></button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
