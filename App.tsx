@@ -160,20 +160,14 @@ const App: React.FC = () => {
     let newBlocks = [...(appData.studyBlocks || [])];
     let newLastLoginDate = appData.lastLoginDate;
     let newLastWeeklyReset = appData.lastWeeklyReset;
-    let newGoals = appData.goals;
     let newMetas = appData.metasSemanais;
 
-    // 1. Weekly Reset Check (Reset Sunday/Monday)
+    // 1. Weekly Reset Check (Reset Sunday)
     // Se o lastWeeklyReset for anterior ao Domingo atual, significa que mudou a semana
     if (!newLastWeeklyReset || newLastWeeklyReset < startOfWeek) {
-      console.log("Nova semana detectada. Resetando metas...");
-      // Zera as metas de horas, mantendo as chaves das matérias
-      newGoals = Object.keys(appData.goals).reduce((acc, key) => {
-        acc[key] = 0;
-        return acc;
-      }, {} as Record<string, number>);
+      console.log("Nova semana detectada. Resetando tarefas...");
       
-      // Limpa as metas de texto
+      // Reset checklist items (tasks) but keep time goals (user targets)
       newMetas = [];
       
       newLastWeeklyReset = startOfWeek;
@@ -219,11 +213,10 @@ const App: React.FC = () => {
         lastLoginDate: newLastLoginDate,
         lastWeeklyReset: newLastWeeklyReset,
         studyBlocks: newBlocks,
-        goals: newGoals,
         metasSemanais: newMetas
       }));
     }
-  }, [isDataLoaded, appData.lastLoginDate, appData.lastWeeklyReset, appData.cronograma, updateState, appData.studyBlocks.length, appData.goals, appData.metasSemanais]);
+  }, [isDataLoaded, appData.lastLoginDate, appData.lastWeeklyReset, appData.cronograma, updateState, appData.studyBlocks.length, appData.metasSemanais]);
 
   // --- TIMER LOGIC (REFACTORED FOR BACKGROUND SUPPORT) ---
   

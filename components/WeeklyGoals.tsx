@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Target, ListTodo, Plus, CheckCircle2, Circle, Trash2 } from 'lucide-react';
 import { StudyLog, MetaTarefa } from '../types';
-import { formatTimeShort, toLocalISO } from '../utils';
+import { formatTimeShort, toLocalISO, getStartOfWeekISO } from '../utils';
 
 interface WeeklyGoalsProps {
   subjects: string[];
@@ -25,16 +25,8 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({
   const isLight = theme === 'light';
   const [newMeta, setNewMeta] = useState('');
 
-  const getStartOfWeek = () => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    const day = d.getDay(); 
-    const diff = day === 0 ? -6 : 1 - day;
-    d.setDate(d.getDate() + diff);
-    return toLocalISO(d);
-  };
-
-  const startOfWeek = getStartOfWeek();
+  // Use centralized Sunday-start logic
+  const startOfWeek = getStartOfWeekISO();
   const logsThisWeek = logs.filter(l => toLocalISO(new Date(l.date)) >= startOfWeek);
 
   const handleAdd = () => {
@@ -162,7 +154,7 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({
                   <div className="flex items-center gap-2">
                     <input 
                       type="number" 
-                      step="0.5" 
+                      step="0.1" 
                       min="0"
                       value={goal} 
                       onChange={(e) => onSetGoal(sub, parseFloat(e.target.value) || 0)} 
