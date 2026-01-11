@@ -18,6 +18,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
 
   const updateBlocks = (dayIndex: number, subject: string, delta: number) => {
     updateState(prev => {
+      // 1. Atualizar a definição do Cronograma
       const currentDay = prev.cronograma[dayIndex] || { materias: [] };
       const materias = [...currentDay.materias];
       const idx = materias.findIndex(m => m.nome === subject);
@@ -33,24 +34,60 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         materias.push({ nome: subject, blocos: delta });
       }
 
-      // --- CRITICAL FIX: Regenerate StudyBlocks if modifying today ---
-      let newStudyBlocks = prev.studyBlocks;
+      // 2. Atualizar os StudyBlocks (Blocos Reais) APENAS se for o dia de hoje
+      // Lógica Incremental: Não reseta o array, apenas adiciona ou remove o necessário.
+      let newStudyBlocks = [...(prev.studyBlocks || [])];
       const todayIndex = new Date().getDay();
       
       if (dayIndex === todayIndex) {
-        newStudyBlocks = [];
-        materias.forEach(materia => {
-          for (let i = 0; i < materia.blocos; i++) {
+        if (delta > 0) {
+          // Adicionar novos blocos
+          for (let i = 0; i < delta; i++) {
             newStudyBlocks.push({
-              id: Date.now().toString() + Math.random() + i, // Ensure unique ID
-              subject: materia.nome,
+              id: Date.now().toString() + Math.random(),
+              subject: subject,
               status: 'open',
               tasks: []
             });
           }
-        });
+        } else {
+          // Remover blocos (delta é negativo)
+          let countToRemove = Math.abs(delta);
+          
+          while (countToRemove > 0) {
+            // Estratégia de Remoção Inteligente:
+            // 1. Tenta remover o último bloco ABERTO desta matéria (para não apagar o que já foi feito).
+            // 2. Se não houver aberto, remove o último bloco CONCLUÍDO.
+            
+            let removeIdx = -1;
+            
+            // Busca reverso pelo último aberto
+            for (let i = newStudyBlocks.length - 1; i >= 0; i--) {
+              if (newStudyBlocks[i].subject === subject && newStudyBlocks[i].status === 'open') {
+                removeIdx = i;
+                break;
+              }
+            }
+
+            // Fallback: Busca reverso por qualquer um
+            if (removeIdx === -1) {
+               for (let i = newStudyBlocks.length - 1; i >= 0; i--) {
+                if (newStudyBlocks[i].subject === subject) {
+                  removeIdx = i;
+                  break;
+                }
+              }
+            }
+
+            if (removeIdx !== -1) {
+              newStudyBlocks.splice(removeIdx, 1);
+              countToRemove--;
+            } else {
+              break; // Não há mais blocos dessa matéria para remover
+            }
+          }
+        }
       }
-      // -------------------------------------------------------------
 
       return {
         ...prev,

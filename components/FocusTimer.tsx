@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Save, Check, X, Target, ListFilter, Clock, Coffee, BookOpen, Layers, CheckCircle2, Circle, MoreHorizontal, ArrowRight, Link } from 'lucide-react';
+import { Save, Check, X, Target, ListFilter, Clock, Coffee, BookOpen, Layers, CheckCircle2, Circle, MoreVertical, Trash2, Edit3, Link } from 'lucide-react';
 import { TimerMode, PomoState, StudyBlock } from '../types';
 import { formatTime } from '../utils';
 
@@ -86,6 +86,10 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [quickInputText, setQuickInputText] = useState('');
   
+  // Minimalist Menu States
+  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
+  
   // Ref para evitar loops infinitos no useEffect de timer completion
   const processingCompletion = useRef(false);
 
@@ -111,6 +115,13 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   useEffect(() => {
     if (pomoTimeLeft > 0) processingCompletion.current = false;
   }, [pomoTimeLeft]);
+
+  // Close menus on click outside
+  useEffect(() => {
+    const handleClickOutside = () => setMenuOpenId(null);
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
 
   const handleTimerComplete = () => {
     const audio = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock_ringing_short.ogg');
@@ -223,6 +234,35 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
     });
 
     onUpdateBlocks(updatedBlocks);
+  };
+
+  const deleteBlock = (blockId: string) => {
+    if(confirm('Excluir este bloco do cronograma de hoje?')) {
+      onUpdateBlocks(studyBlocks.filter(b => b.id !== blockId));
+      if (activeBlockId === blockId) setActiveBlockId(null);
+    }
+    setMenuOpenId(null);
+  };
+
+  const updateBlockSubject = (blockId: string, newSubject: string) => {
+    onUpdateBlocks(studyBlocks.map(b => b.id === blockId ? { ...b, subject: newSubject } : b));
+    setEditingBlockId(null);
+  };
+
+  const toggleBlockStatus = (blockId: string) => {
+    const updatedBlocks = studyBlocks.map(b => {
+      if (b.id !== blockId) return b;
+      const isComplete = b.status === 'completed';
+      return { 
+        ...b, 
+        status: isComplete ? 'open' : 'completed',
+        // Opcional: Marcar tarefas como feitas também ao concluir o bloco
+        tasks: isComplete ? b.tasks : b.tasks.map(t => ({...t, done: true}))
+      } as StudyBlock;
+    });
+    onUpdateBlocks(updatedBlocks);
+    setMenuOpenId(null);
+    if (activeBlockId === blockId) setActiveBlockId(null);
   };
 
   const handleStartStop = () => {
@@ -361,36 +401,53 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
           {studyBlocks.map((block, index) => {
             const isActive = activeBlockId === block.id;
             const isCompleted = block.status === 'completed';
+            const isMenuOpen = menuOpenId === block.id;
+            const isEditing = editingBlockId === block.id;
 
             return (
               <div 
                 key={block.id} 
                 onClick={() => {
-                  if (!isCompleted) {
+                  if (!isMenuOpen && !isEditing) {
                     setActiveBlockId(isActive ? null : block.id);
-                    if (!isActive) setSelectedSubject(block.subject);
+                    if (!isActive && !isCompleted) setSelectedSubject(block.subject);
                   }
                 }}
-                className={`relative overflow-hidden rounded-[2rem] border transition-all duration-300 group cursor-pointer ${
+                className={`relative overflow-visible rounded-[2rem] border transition-all duration-300 group ${
                   isActive 
                     ? (isLight ? 'bg-white border-indigo-500 ring-2 ring-indigo-500/20 shadow-xl' : 'bg-[#0c0c0e] border-indigo-500 ring-2 ring-indigo-500/20 shadow-xl')
                     : isCompleted 
                       ? (isLight ? 'bg-zinc-100 border-zinc-200 opacity-60' : 'bg-zinc-900/20 border-zinc-800 opacity-60')
                       : (isLight ? 'bg-white border-zinc-200 hover:border-indigo-300' : 'bg-zinc-900/40 border-zinc-800 hover:border-indigo-500/40')
-                }`}
+                } ${isEditing ? 'ring-2 ring-indigo-500' : ''}`}
               >
                 {/* Header do Bloco */}
-                <div className={`p-6 flex items-center justify-between ${isActive ? 'bg-indigo-600 text-white' : ''}`}>
-                  <div className="flex items-center gap-4">
-                    <div className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-black ${
+                <div className={`p-6 flex items-center justify-between ${isActive ? 'bg-indigo-600 text-white' : ''} rounded-t-[2rem]`}>
+                  <div className="flex items-center gap-4 flex-1">
+                    <div className={`w-8 h-8 flex items-center justify-center rounded-lg text-sm font-black shrink-0 ${
                       isActive ? 'bg-white text-indigo-600' : (isCompleted ? 'bg-emerald-500 text-white' : (isLight ? 'bg-zinc-200 text-zinc-500' : 'bg-zinc-800 text-zinc-400'))
                     }`}>
                       {index + 1}
                     </div>
-                    <div className="flex flex-col">
-                      <span className={`font-black text-lg ${isActive ? 'text-white' : (isLight ? 'text-slate-800' : 'text-zinc-200')}`}>
-                        {block.subject}
-                      </span>
+                    <div className="flex flex-col flex-1 min-w-0">
+                      {isEditing ? (
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <select 
+                            autoFocus
+                            className={`w-full bg-transparent border-b font-bold outline-none text-sm ${isLight ? 'text-zinc-900 border-zinc-300' : 'text-white border-zinc-600'} `}
+                            value={block.subject}
+                            onChange={(e) => updateBlockSubject(block.id, e.target.value)}
+                            onBlur={() => setEditingBlockId(null)}
+                          >
+                            {subjects.map(s => <option key={s} value={s} className="text-black">{s}</option>)}
+                          </select>
+                        </div>
+                      ) : (
+                        <span className={`font-black text-lg truncate ${isActive ? 'text-white' : (isLight ? 'text-slate-800' : 'text-zinc-200')}`}>
+                          {block.subject}
+                        </span>
+                      )}
+                      
                       {/* INPUT DE HORA */}
                       <div className="flex items-center gap-2 mt-1" onClick={(e) => e.stopPropagation()}>
                         <Clock size={12} className={isActive ? 'text-indigo-200' : 'text-zinc-500'} />
@@ -408,18 +465,64 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {isActive && <div className="flex items-center gap-1 px-3 py-1 bg-white/20 rounded-full text-[10px] font-black uppercase tracking-widest text-white"><Link size={12} /> Vinculado</div>}
-                    {isCompleted ? <CheckCircle2 size={24} className="text-emerald-500" /> : <div className="w-6" />}
+                    {isActive && !isEditing && <div className="hidden sm:flex items-center gap-1 px-3 py-1 bg-white/20 rounded-full text-[10px] font-black uppercase tracking-widest text-white whitespace-nowrap"><Link size={12} /> Vinculado</div>}
+                    {isCompleted ? <CheckCircle2 size={24} className="text-emerald-500" /> : null}
+                    
+                    {/* Minimalist Edit/Delete Menu Trigger */}
+                    <div className="relative">
+                      <button 
+                        onClick={(e) => { e.stopPropagation(); setMenuOpenId(isMenuOpen ? null : block.id); }}
+                        className={`p-1 rounded-full transition-all opacity-0 group-hover:opacity-100 ${
+                          isActive 
+                            ? 'text-white/70 hover:bg-white/20 hover:text-white' 
+                            : (isLight ? 'text-zinc-400 hover:bg-zinc-100' : 'text-zinc-500 hover:bg-zinc-700')
+                        } ${isMenuOpen ? 'opacity-100 bg-white/20' : ''}`}
+                      >
+                        <MoreVertical size={18} />
+                      </button>
+                      
+                      {isMenuOpen && (
+                        <div className={`absolute right-0 top-full mt-2 w-44 rounded-xl shadow-xl border overflow-hidden z-30 animate-slide-in-fast ${
+                          isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900 border-zinc-800'
+                        }`} onClick={(e) => e.stopPropagation()}>
+                          <button 
+                            onClick={() => { setEditingBlockId(block.id); setMenuOpenId(null); }}
+                            className={`w-full text-left px-4 py-3 text-xs font-bold flex items-center gap-2 ${
+                              isLight ? 'text-zinc-600 hover:bg-zinc-50' : 'text-zinc-300 hover:bg-zinc-800'
+                            }`}
+                          >
+                            <Edit3 size={14} /> Editar
+                          </button>
+                          <button 
+                            onClick={() => toggleBlockStatus(block.id)}
+                            className={`w-full text-left px-4 py-3 text-xs font-bold flex items-center gap-2 ${
+                              isLight ? 'text-zinc-600 hover:bg-zinc-50' : 'text-zinc-300 hover:bg-zinc-800'
+                            }`}
+                          >
+                            {isCompleted ? <Circle size={14} /> : <CheckCircle2 size={14} className="text-emerald-500"/>} 
+                            {isCompleted ? 'Reabrir' : 'Concluir'}
+                          </button>
+                          <button 
+                            onClick={() => deleteBlock(block.id)}
+                            className={`w-full text-left px-4 py-3 text-xs font-bold flex items-center gap-2 text-red-500 ${
+                              isLight ? 'hover:bg-red-50' : 'hover:bg-red-900/20'
+                            }`}
+                          >
+                            <Trash2 size={14} /> Excluir
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 
                 {/* Conteúdo do Bloco */}
                 {(isActive || block.tasks.length > 0) && (
-                  <div className={`p-6 space-y-4 ${isActive && !isLight ? 'bg-[#0c0c0e]' : ''}`}>
+                  <div className={`p-6 space-y-4 ${isActive && !isLight ? 'bg-[#0c0c0e]' : ''} rounded-b-[2rem]`}>
                     {/* Lista de Tarefas */}
                     <div className="space-y-2">
                       {block.tasks.map(task => (
-                        <div key={task.id} className="flex items-start gap-3 group/task" onClick={(e) => { e.stopPropagation(); toggleTask(block.id, task.id); }}>
+                        <div key={task.id} className="flex items-start gap-3 group/task cursor-pointer" onClick={(e) => { e.stopPropagation(); toggleTask(block.id, task.id); }}>
                           <button className={`mt-0.5 shrink-0 transition-transform ${task.done ? 'text-emerald-500' : 'text-zinc-500'}`}>
                             {task.done ? <CheckCircle2 size={18} /> : <Circle size={18} />}
                           </button>
