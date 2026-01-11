@@ -24,6 +24,7 @@ import RevisionView from './components/RevisionView';
 import ProjectsView from './components/ProjectsView';
 import RoadmapsView from './components/RoadmapsView';
 import LibraryView from './components/LibraryView';
+import NotebookView from './components/NotebookView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -70,408 +71,9 @@ const INITIAL_STATE: AppState = {
   studyBlocks: [],
   revisoes: [],
   projetos: [],
-  roteiros: [
-    {
-      id: 'roadmap-frontend',
-      titulo: 'Front End Completo',
-      modulos: [
-        {
-          id: 'fe-mod-01',
-          titulo: 'Módulo 01: Introdução',
-          tarefas: [
-            { id: 'fe-1-1', titulo: 'Aula 1.1: Introdução', concluido: false },
-            { id: 'fe-1-2', titulo: 'Aula 1.2: O que vamos aprender', concluido: false },
-            { id: 'fe-1-3', titulo: 'Aula 1.3: Ferramentas (VS Code e Plugins)', concluido: false },
-            { id: 'fe-1-4', titulo: 'Aula 1.4: Como tirar dúvidas', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-mod-02',
-          titulo: 'Módulo 02: HTML e CSS Básico',
-          tarefas: [
-            { id: 'fe-2-1', titulo: 'Aula 2.1: Estrutura Inicial do HTML', concluido: false },
-            { id: 'fe-2-2', titulo: 'Aula 2.2: HTML Semântico', concluido: false },
-            { id: 'fe-2-3', titulo: 'Aula 2.3: Texto e Tipografia', concluido: false },
-            { id: 'fe-2-4', titulo: 'Aula 2.4: Listas e Links', concluido: false },
-            { id: 'fe-2-5', titulo: 'Aula 2.5: Imagens e SEO', concluido: false },
-            { id: 'fe-2-6', titulo: 'Aula 2.6: Entendendo o CSS', concluido: false },
-            { id: 'fe-2-7', titulo: 'Aula 2.7: Cores (Hex, RGB, HSL)', concluido: false },
-            { id: 'fe-2-8', titulo: 'Aula 2.8: Box Model (Margin, Border, Padding)', concluido: false },
-            { id: 'fe-2-9', titulo: 'Aula 2.9: Box Sizing', concluido: false },
-            { id: 'fe-2-10', titulo: 'Aula 2.10: Display (Block, Inline, Inline-Block)', concluido: false },
-            { id: 'fe-2-11', titulo: 'Aula 2.11: Background', concluido: false },
-            { id: 'fe-2-12', titulo: 'Aula 2.12: Reset CSS', concluido: false },
-            { id: 'fe-2-13', titulo: 'Aula 2.13: Exercício', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-mod-03',
-          titulo: 'Módulo 03: UI Design',
-          tarefas: [
-            { id: 'fe-3-1', titulo: 'Aula 3.1: Introdução ao Design', concluido: false },
-            { id: 'fe-3-2', titulo: 'Aula 3.2: Figma', concluido: false },
-            { id: 'fe-3-3', titulo: 'Aula 3.3: Tipografia', concluido: false },
-            { id: 'fe-3-4', titulo: 'Aula 3.4: Cores', concluido: false },
-            { id: 'fe-3-5', titulo: 'Aula 3.5: Grid e Espaçamentos', concluido: false },
-            { id: 'fe-3-6', titulo: 'Aula 3.6: Exportar', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-mod-04',
-          titulo: 'Módulo 04: CSS Grid Layout',
-          tarefas: [
-            { id: 'fe-4-1', titulo: 'Aula 4.1: Display Grid', concluido: false },
-            { id: 'fe-4-2', titulo: 'Aula 4.2: Grid Template Columns', concluido: false },
-            { id: 'fe-4-3', titulo: 'Aula 4.3: Grid Gap', concluido: false },
-            { id: 'fe-4-4', titulo: 'Aula 4.4: Grid Template Rows', concluido: false },
-            { id: 'fe-4-5', titulo: 'Aula 4.5: Grid Template Areas', concluido: false },
-            { id: 'fe-4-6', titulo: 'Aula 4.6: Align e Justify', concluido: false },
-            { id: 'fe-4-7', titulo: 'Aula 4.7: Responsividade', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-mod-05',
-          titulo: 'Módulo 05: Flexbox',
-          tarefas: [
-            { id: 'fe-5-1', titulo: 'Aula 5.1: Display Flex', concluido: false },
-            { id: 'fe-5-2', titulo: 'Aula 5.2: Flex Direction', concluido: false },
-            { id: 'fe-5-3', titulo: 'Aula 5.3: Flex Wrap', concluido: false },
-            { id: 'fe-5-4', titulo: 'Aula 5.4: Justify Content', concluido: false },
-            { id: 'fe-5-5', titulo: 'Aula 5.5: Align Items', concluido: false },
-            { id: 'fe-5-6', titulo: 'Aula 5.6: Align Self', concluido: false },
-            { id: 'fe-5-7', titulo: 'Aula 5.7: Flex (Grow, Shrink, Basis)', concluido: false },
-            { id: 'fe-5-8', titulo: 'Aula 5.8: Order', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-mod-06',
-          titulo: 'Módulo 06: CSS Avançado',
-          tarefas: [
-            { id: 'fe-6-1', titulo: 'Aula 6.1: Variáveis CSS', concluido: false },
-            { id: 'fe-6-2', titulo: 'Aula 6.2: Pseudo Classes (:hover, :focus)', concluido: false },
-            { id: 'fe-6-3', titulo: 'Aula 6.3: Posicionamento (Relative)', concluido: false },
-            { id: 'fe-6-4', titulo: 'Aula 6.4: Posicionamento (Absolute)', concluido: false },
-            { id: 'fe-6-5', titulo: 'Aula 6.5: Pseudo Elements (::before, ::after)', concluido: false },
-            { id: 'fe-6-6', titulo: 'Aula 6.6: Media Queries (Conceito)', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-mod-07',
-          titulo: 'Módulo 07: Responsividade',
-          tarefas: [
-            { id: 'fe-7-1', titulo: 'Aula 7.1: Mobile First', concluido: false },
-            { id: 'fe-7-2', titulo: 'Aula 7.2: Viewport Meta Tag', concluido: false },
-            { id: 'fe-7-3', titulo: 'Aula 7.3: Layout Responsivo', concluido: false },
-            { id: 'fe-7-4', titulo: 'Aula 7.4: Unidades Relativas (rem, vh, vw)', concluido: false },
-            { id: 'fe-7-5', titulo: 'Aula 7.5: Imagens Responsivas', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-mod-08',
-          titulo: 'Módulo 08: Projeto Bikcraft',
-          tarefas: [
-            { id: 'fe-8-1', titulo: 'Aula 8.1: Estrutura Geral e Header', concluido: false },
-            { id: 'fe-8-2', titulo: 'Aula 8.2: Introdução (Hero Section)', concluido: false },
-            { id: 'fe-8-3', titulo: 'Aula 8.3: Lista de Bicicletas', concluido: false },
-            { id: 'fe-8-4', titulo: 'Aula 8.4: Tecnologia (Grid complexo)', concluido: false },
-            { id: 'fe-8-5', titulo: 'Aula 8.5: Parceiros', concluido: false },
-            { id: 'fe-8-6', titulo: 'Aula 8.6: Depoimentos', concluido: false },
-            { id: 'fe-8-7', titulo: 'Aula 8.7: Seguros (Tabelas e Preços)', concluido: false },
-            { id: 'fe-8-8', titulo: 'Aula 8.8: Footer', concluido: false },
-            { id: 'fe-8-9', titulo: 'Aula 8.9: Página de Termos', concluido: false },
-            { id: 'fe-8-10', titulo: 'Aula 8.10: Página de Contato', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-mod-09',
-          titulo: 'Módulo 09: JavaScript Básico',
-          tarefas: [
-            { id: 'fe-9-1', titulo: 'Aula 9.1: O que é o DOM', concluido: false },
-            { id: 'fe-9-2', titulo: 'Aula 9.2: Selecionando Elementos', concluido: false },
-            { id: 'fe-9-3', titulo: 'Aula 9.3: Eventos (Click, Mouseover)', concluido: false },
-            { id: 'fe-9-4', titulo: 'Aula 9.4: Classes e Atributos', concluido: false },
-            { id: 'fe-9-5', titulo: 'Aula 9.5: Menu Mobile (Lógica do Hamburger)', concluido: false },
-            { id: 'fe-9-6', titulo: 'Aula 9.6: Animações Simples (Plugin)', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-mod-10',
-          titulo: 'Módulo 10: Formulários',
-          tarefas: [
-            { id: 'fe-10-1', titulo: 'Aula 10.1: Tag Form', concluido: false },
-            { id: 'fe-10-2', titulo: 'Aula 10.2: Input e Label', concluido: false },
-            { id: 'fe-10-3', titulo: 'Aula 10.3: Tipos de Input', concluido: false },
-            { id: 'fe-10-4', titulo: 'Aula 10.4: Estilizando Formulários', concluido: false },
-            { id: 'fe-10-5', titulo: 'Aula 10.5: Checkbox e Radio', concluido: false },
-            { id: 'fe-10-6', titulo: 'Aula 10.6: Button', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-mod-11',
-          titulo: 'Módulo 11: Head e SEO',
-          tarefas: [
-            { id: 'fe-11-1', titulo: 'Aula 11.1: Head Tags', concluido: false },
-            { id: 'fe-11-2', titulo: 'Aula 11.2: Meta Tags (Description, OG Graph)', concluido: false },
-            { id: 'fe-11-3', titulo: 'Aula 11.3: Favicon e Manifest', concluido: false },
-            { id: 'fe-11-4', titulo: 'Aula 11.4: Sitemaps e Robots', concluido: false },
-            { id: 'fe-11-5', titulo: 'Aula 11.5: Deploy (Colocar no ar)', concluido: false }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'roadmap-java',
-      titulo: 'Java Backend Developer',
-      modulos: [
-        {
-          id: 'java-mod-01',
-          titulo: 'Módulo 1 – Desmistificando o Back-End e o Front-End',
-          tarefas: [
-            { id: 'java-1-1', titulo: 'Aula 1.1: Quem está usando Java', concluido: false },
-            { id: 'java-1-2', titulo: 'Aula 1.2: Além do mercado de trabalho', concluido: false },
-            { id: 'java-1-3', titulo: 'Aula 1.3: O que é uma aplicação Back-End', concluido: false },
-            { id: 'java-1-4', titulo: 'Aula 1.4: Exemplo de uma aplicação Back-End simples', concluido: false },
-            { id: 'java-1-5', titulo: 'Aula 1.5: O que são aplicações Front-End', concluido: false },
-            { id: 'java-1-6', titulo: 'Aula 1.6: Exemplo de uma aplicação Front-End simples', concluido: false },
-            { id: 'java-1-7', titulo: 'Aula 1.7: Exercício – Conceitos de Front e Back-End', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-02',
-          titulo: 'Módulo 2 – APIs e Páginas Geradas pelo Servidor',
-          tarefas: [
-            { id: 'java-2-1', titulo: 'Aula 2.1: O que são APIs e por que usá-las', concluido: false },
-            { id: 'java-2-2', titulo: 'Aula 2.2: Monólitos vs Microsserviços', concluido: false },
-            { id: 'java-2-3', titulo: 'Aula 2.3: Exemplo de uma API simples', concluido: false },
-            { id: 'java-2-4', titulo: 'Aula 2.4: Exemplo de uma aplicação web completa em Java', concluido: false },
-            { id: 'java-2-5', titulo: 'Aula 2.5: Exercício – Criando sua primeira API', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-03',
-          titulo: 'Módulo 3 – Instalação e Configuração do JDK',
-          tarefas: [
-            { id: 'java-3-1', titulo: 'Aula 3.1: O que é a JVM', concluido: false },
-            { id: 'java-3-2', titulo: 'Aula 3.2: Java Development Kit (JDK)', concluido: false },
-            { id: 'java-3-3', titulo: 'Aula 3.3: Instalando o JDK', concluido: false },
-            { id: 'java-3-4', titulo: 'Aula 3.4: Compilando e executando programas ("Compile and Run")', concluido: false },
-            { id: 'java-3-5', titulo: 'Aula 3.5: Exercício – Primeiro código em Java', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-04',
-          titulo: 'Módulo 4 – Configurando o Ambiente de Desenvolvimento',
-          tarefas: [
-            { id: 'java-4-1', titulo: 'Aula 4.1: O que é uma IDE', concluido: false },
-            { id: 'java-4-2', titulo: 'Aula 4.2: Instalando o Eclipse STS', concluido: false },
-            { id: 'java-4-3', titulo: 'Aula 4.3: Outras IDEs para Java', concluido: false },
-            { id: 'java-4-4', titulo: 'Aula 4.4: Exercício – Configurando sua IDE', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-05',
-          titulo: 'Módulo 5 – Versionamento de Código com Git',
-          tarefas: [
-            { id: 'java-5-1', titulo: 'Aula 5.1: Conhecendo o Git', concluido: false },
-            { id: 'java-5-2', titulo: 'Aula 5.2: Comandos básicos', concluido: false },
-            { id: 'java-5-3', titulo: 'Aula 5.3: Comandos avançados', concluido: false },
-            { id: 'java-5-4', titulo: 'Aula 5.4: Exercício – Versionando seu projeto Java', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-06',
-          titulo: 'Módulo 6 – Conceitos Básicos e Lógica de Programação',
-          tarefas: [
-            { id: 'java-6-1', titulo: 'Aula 6.1: Programação procedural e POO', concluido: false },
-            { id: 'java-6-2', titulo: 'Aula 6.2: Exemplos de programação procedural', concluido: false },
-            { id: 'java-6-3', titulo: 'Aula 6.3: Exemplos de programação orientada a objetos', concluido: false },
-            { id: 'java-6-4', titulo: 'Aula 6.4: O que é lógica de programação', concluido: false },
-            { id: 'java-6-5', titulo: 'Aula 6.5: Exercício – Praticando lógica e paradigmas', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-07',
-          titulo: 'Módulo 7 – Classes, Métodos, Modificadores e Comentários',
-          tarefas: [
-            { id: 'java-7-1', titulo: 'Aula 7.1: Construindo classes em Java', concluido: false },
-            { id: 'java-7-2', titulo: 'Aula 7.2: Adicionando métodos', concluido: false },
-            { id: 'java-7-3', titulo: 'Aula 7.3: Modificadores de acesso', concluido: false },
-            { id: 'java-7-4', titulo: 'Aula 7.4: Palavras reservadas', concluido: false },
-            { id: 'java-7-5', titulo: 'Aula 7.5: Comentários com Javadoc', concluido: false },
-            { id: 'java-7-6', titulo: 'Aula 7.6: Exercício – Criando e documentando classes', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-08',
-          titulo: 'Módulo 8 – Variáveis, Tipos e Operadores',
-          tarefas: [
-            { id: 'java-8-1', titulo: 'Aula 8.1: Tipos de variáveis básicas', concluido: false },
-            { id: 'java-8-2', titulo: 'Aula 8.2: Variáveis de classe e método', concluido: false },
-            { id: 'java-8-3', titulo: 'Aula 8.3: Operadores', concluido: false },
-            { id: 'java-8-4', titulo: 'Aula 8.4: Exercício – Manipulando variáveis', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-09',
-          titulo: 'Módulo 9 – Tipos Complexos, Boxing e Casting',
-          tarefas: [
-            { id: 'java-9-1', titulo: 'Aula 9.1: Wrappers e tipos complexos', concluido: false },
-            { id: 'java-9-2', titulo: 'Aula 9.2: Autoboxing e Unboxing', concluido: false },
-            { id: 'java-9-3', titulo: 'Aula 9.3: Casting (conversão de tipos)', concluido: false },
-            { id: 'java-9-4', titulo: 'Aula 9.4: Exercício – Trabalhando com conversões', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-10',
-          titulo: 'Módulo 10 – Controle de Fluxo',
-          tarefas: [
-            { id: 'java-10-1', titulo: 'Aula 10.1: If e Else', concluido: false },
-            { id: 'java-10-2', titulo: 'Aula 10.2: Loops (for, while, do-while, break e continue)', concluido: false },
-            { id: 'java-10-3', titulo: 'Aula 10.3: Switch Case', concluido: false },
-            { id: 'java-10-4', titulo: 'Aula 10.4: Exercício – Controle de fluxo', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-11',
-          titulo: 'Módulo 11 – Coleções – Parte 1',
-          tarefas: [
-            { id: 'java-11-1', titulo: 'Aula 11.1: List – Parte 1', concluido: false },
-            { id: 'java-11-2', titulo: 'Aula 11.2: List – Parte 2', concluido: false },
-            { id: 'java-11-3', titulo: 'Aula 11.3: Queue', concluido: false },
-            { id: 'java-11-4', titulo: 'Aula 11.4: Set', concluido: false },
-            { id: 'java-11-5', titulo: 'Aula 11.5: Exercício – Coleções básicas', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-12',
-          titulo: 'Módulo 12 – Coleções – Parte 2',
-          tarefas: [
-            { id: 'java-12-1', titulo: 'Aula 12.1: Array – Parte 1', concluido: false },
-            { id: 'java-12-2', titulo: 'Aula 12.2: Array – Parte 2', concluido: false },
-            { id: 'java-12-3', titulo: 'Aula 12.3: Map', concluido: false },
-            { id: 'java-12-4', titulo: 'Aula 12.4: Exercício – Arrays e Mapas', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-13',
-          titulo: 'Módulo 13 – Orientação a Objetos Avançada',
-          tarefas: [
-            { id: 'java-13-1', titulo: 'Aula 13.1: Interfaces são contratos', concluido: false },
-            { id: 'java-13-2', titulo: 'Aula 13.2: Estendendo classes abstratas', concluido: false },
-            { id: 'java-13-3', titulo: 'Aula 13.3: Composição e agregação', concluido: false },
-            { id: 'java-13-4', titulo: 'Aula 13.4: Exercício – Herança e interfaces', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-14',
-          titulo: 'Módulo 14 – Projeto 1: Cadastro de Cliente (CRUD)',
-          tarefas: [
-            { id: 'java-14-1', titulo: 'Aula 14.1: Parte 1 – Criando cadastro em memória', concluido: false },
-            { id: 'java-14-2', titulo: 'Aula 14.2: Parte 2 – Implementando persistência', concluido: false },
-            { id: 'java-14-3', titulo: 'Aula 14.3: Parte 3 – Validação e interação', concluido: false },
-            { id: 'java-14-4', titulo: 'Aula 14.4: Parte 4 – Finalizando o CRUD', concluido: false },
-            { id: 'java-14-5', titulo: 'Aula 14.5: Exercício – Desafio CRUD completo', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-15',
-          titulo: 'Módulo 15 – Padrões de Projeto – Parte 1',
-          tarefas: [
-            { id: 'java-15-1', titulo: 'Aula 15.1: A importância dos padrões de projeto', concluido: false },
-            { id: 'java-15-2', titulo: 'Aula 15.2: Singleton', concluido: false },
-            { id: 'java-15-3', titulo: 'Aula 15.3: Builder', concluido: false },
-            { id: 'java-15-4', titulo: 'Aula 15.4: Abstract Factory', concluido: false },
-            { id: 'java-15-5', titulo: 'Aula 15.5: Exercício – Padrões de criação', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-18',
-          titulo: 'Módulo 18 – Annotations e Exceptions',
-          tarefas: [
-            { id: 'java-18-1', titulo: 'Aula 18.1: Introdução a Annotations', concluido: false },
-            { id: 'java-18-2', titulo: 'Aula 18.2: Criando e utilizando Annotations personalizadas', concluido: false },
-            { id: 'java-18-3', titulo: 'Aula 18.3: O que são Exceptions – Parte 1', concluido: false },
-            { id: 'java-18-4', titulo: 'Aula 18.4: O que são Exceptions – Parte 2', concluido: false },
-            { id: 'java-18-5', titulo: 'Aula 18.5: Implementando Exceptions', concluido: false },
-            { id: 'java-18-6', titulo: 'Aula 18.6: Exercício – Tratando exceções personalizadas', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-19',
-          titulo: 'Módulo 19 – Reflections',
-          tarefas: [
-            { id: 'java-19-1', titulo: 'Aula 19.1: Reflections – Introdução (Parte 1)', concluido: false },
-            { id: 'java-19-2', titulo: 'Aula 19.2: Reflections – Introdução (Parte 2)', concluido: false },
-            { id: 'java-19-3', titulo: 'Aula 19.3: Implementando Reflections – Parte 1', concluido: false },
-            { id: 'java-19-4', titulo: 'Aula 19.4: Implementando Reflections – Parte 2', concluido: false },
-            { id: 'java-19-5', titulo: 'Aula 19.5: Exercício – Manipulação dinâmica com Reflection', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-20',
-          titulo: 'Módulo 20 – Expressões Lambda – Parte 1',
-          tarefas: [
-            { id: 'java-20-1', titulo: 'Aula 20.1: O que são expressões Lambda', concluido: false },
-            { id: 'java-20-2', titulo: 'Aula 20.2: Interfaces Funcionais', concluido: false },
-            { id: 'java-20-3', titulo: 'Aula 20.3: Expressões Lambda – Parte 1', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-21',
-          titulo: 'Módulo 21 – Expressões Lambda – Parte 2',
-          tarefas: [
-            { id: 'java-21-1', titulo: 'Aula 21.1: Expressões Lambda – Parte 2', concluido: false },
-            { id: 'java-21-2', titulo: 'Aula 21.2: Parênteses, colchetes e referências de método', concluido: false },
-            { id: 'java-21-3', titulo: 'Aula 21.3: Exercício – Criando funções Lambda', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-22',
-          titulo: 'Módulo 22 – Streams',
-          tarefas: [
-            { id: 'java-22-1', titulo: 'Aula 22.1: O que são Streams', concluido: false },
-            { id: 'java-22-2', titulo: 'Aula 22.2: Operações intermediárias – Parte 1', concluido: false },
-            { id: 'java-22-3', titulo: 'Aula 22.3: Operações intermediárias – Parte 2', concluido: false },
-            { id: 'java-22-4', titulo: 'Aula 22.4: Operações terminais – Parte 1', concluido: false },
-            { id: 'java-22-5', titulo: 'Aula 22.5: Operações terminais – Parte 2', concluido: false },
-            { id: 'java-22-6', titulo: 'Aula 22.6: Valores Opcionais (Optional)', concluido: false },
-            { id: 'java-22-7', titulo: 'Aula 22.7: Exercício – Trabalhando com Streams', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-23',
-          titulo: 'Módulo 23 – Testes – Parte 1',
-          tarefas: [
-            { id: 'java-23-1', titulo: 'Aula 23.1: Testes Unitários', concluido: false },
-            { id: 'java-23-2', titulo: 'Aula 23.2: Cobertura de testes', concluido: false },
-            { id: 'java-23-3', titulo: 'Aula 23.3: TDD – Test Driven Development', concluido: false },
-            { id: 'java-23-4', titulo: 'Aula 23.4: Exercício – Criando testes automatizados', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-24',
-          titulo: 'Módulo 24 – Testes – Parte 2',
-          tarefas: [
-            { id: 'java-24-1', titulo: 'Aula 24.1: Objetos Mock', concluido: false },
-            { id: 'java-24-2', titulo: 'Aula 24.2: TDD – Prática Avançada', concluido: false },
-            { id: 'java-24-3', titulo: 'Aula 24.3: Exercício – Testes com Mocks', concluido: false }
-          ]
-        },
-        {
-          id: 'java-mod-25',
-          titulo: 'Módulo 25 – Projeto 2: Aplicação Completa',
-          tarefas: [
-            { id: 'java-25-1', titulo: 'Aula 25.1: Criando novo projeto baseado no Projeto 1 – Parte 1', concluido: false },
-            { id: 'java-25-2', titulo: 'Aula 25.2: Parte 2 – Expansão e melhorias', concluido: false },
-            { id: 'java-25-3', titulo: 'Aula 25.3: Parte 3 – Funcionalidades avançadas', concluido: false },
-            { id: 'java-25-4', titulo: 'Aula 25.4: Parte 4 – Finalizando o CRUD', concluido: false },
-            { id: 'java-25-5', titulo: 'Aula 25.5: Exercício – Desafio CRUD completo', concluido: false }
-          ]
-        }
-      ]
-    }
-  ],
-  biblioteca: []
+  roteiros: [],
+  biblioteca: [],
+  caderno: [] // Initialize notebook
 };
 
 const App: React.FC = () => {
@@ -482,9 +84,9 @@ const App: React.FC = () => {
 
   // --- TIMER STATE ---
   const [timerMode, setTimerMode] = useState<TimerMode>('pomodoro');
-  const [pomoPreset, setPomoPreset] = useState(25);
-  const [breakPreset, setBreakPreset] = useState(5);
-  const [pomoTimeLeft, setPomoTimeLeft] = useState(25 * 60);
+  const [pomoPreset, setPomoPreset] = useState(50);
+  const [breakPreset, setBreakPreset] = useState(10);
+  const [pomoTimeLeft, setPomoTimeLeft] = useState(50 * 60);
   const [pomoActive, setPomoActive] = useState(false);
   const [pomoState, setPomoState] = useState<PomoState>('work');
   const [stopwatchActive, setStopwatchActive] = useState(false);
@@ -815,6 +417,7 @@ const App: React.FC = () => {
         {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'roteiros' && <RoadmapsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'biblioteca' && <LibraryView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
+        {activeTab === 'caderno' && <NotebookView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'calendario' && <CalendarView logs={appData.logs} theme={appData.settings.theme} t={t} />}
         {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
         
@@ -906,7 +509,11 @@ const App: React.FC = () => {
               const url = URL.createObjectURL(blob);
               const a = document.createElement('a');
               a.href = url;
-              a.download = `focus_backup_${getTodayISO()}.json`;
+              const date = new Date();
+              const month = String(date.getMonth() + 1).padStart(2, '0');
+              const day = String(date.getDate()).padStart(2, '0');
+              const year = date.getFullYear();
+              a.download = `focus_backup_${month}-${day}-${year}.json`;
               a.click();
             }} 
             onImport={(d) => updateState(() => d)} 

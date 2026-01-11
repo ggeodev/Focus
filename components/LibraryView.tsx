@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Library, Search, Plus, ExternalLink, Tag, Trash2 } from 'lucide-react';
+import { Library, Search, Plus, ExternalLink, Tag, Trash2, X, Save, FileText, Link as LinkIcon, Info } from 'lucide-react';
 import { AppState, BibliotecaItem } from '../types';
 
 interface LibraryViewProps {
@@ -13,21 +13,54 @@ interface LibraryViewProps {
 const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t }) => {
   const isLight = theme === 'light';
   const [search, setSearch] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  
+  // Form State
+  const [newItemTitle, setNewItemTitle] = useState('');
+  const [newItemUrl, setNewItemUrl] = useState('');
+  const [newItemDesc, setNewItemDesc] = useState('');
+  const [newItemTags, setNewItemTags] = useState('');
 
-  const filtered = state.biblioteca.filter(i => i.titulo.toLowerCase().includes(search.toLowerCase()) || i.tags.some(t => t.toLowerCase().includes(search.toLowerCase())));
+  const filtered = state.biblioteca.filter(i => 
+    i.titulo.toLowerCase().includes(search.toLowerCase()) || 
+    i.tags.some(t => t.toLowerCase().includes(search.toLowerCase())) ||
+    (i.descricao && i.descricao.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  const openModal = () => {
+    setNewItemTitle('');
+    setNewItemUrl('');
+    setNewItemDesc('');
+    setNewItemTags('');
+    setShowModal(true);
+  };
 
   const addItem = () => {
-    const url = prompt("URL do recurso:");
-    if (!url) return;
-    const titulo = prompt("Título:");
+    if (!newItemTitle || !newItemUrl) {
+      alert("Título e URL são obrigatórios.");
+      return;
+    }
+
+    const newItem: BibliotecaItem = {
+      id: Date.now().toString(),
+      titulo: newItemTitle,
+      url: newItemUrl,
+      descricao: newItemDesc,
+      tags: newItemTags.split(',').map(t => t.trim()).filter(t => t.length > 0)
+    };
+
     updateState(prev => ({
       ...prev,
-      biblioteca: [...prev.biblioteca, { id: Date.now().toString(), titulo: titulo || "Sem Título", url, tags: ["Recurso"] }]
+      biblioteca: [...prev.biblioteca, newItem]
     }));
+    
+    setShowModal(false);
   };
 
   const deleteItem = (id: string) => {
-    updateState(prev => ({ ...prev, biblioteca: prev.biblioteca.filter(i => i.id !== id) }));
+    if(confirm("Remover este item da biblioteca?")) {
+      updateState(prev => ({ ...prev, biblioteca: prev.biblioteca.filter(i => i.id !== id) }));
+    }
   };
 
   return (
@@ -40,9 +73,14 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
             </div>
             <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Biblioteca de Elite</h1>
           </div>
-          <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Documentação, artigos e vídeos centralizados.</p>
+          <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Central de conhecimento: Artigos, Vídeos e Docs.</p>
         </div>
-        <button onClick={addItem} className="p-4 bg-indigo-600 text-white rounded-2xl shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all"><Plus size={24} /></button>
+        <button 
+          onClick={openModal} 
+          className="p-4 bg-indigo-600 text-white rounded-2xl shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all"
+        >
+          <Plus size={24} />
+        </button>
       </div>
 
       <div className={`flex items-center gap-4 px-6 py-4 rounded-2xl border ${isLight ? 'bg-white border-zinc-200 shadow-sm' : 'bg-zinc-900/50 border-zinc-800'}`}>
@@ -50,30 +88,120 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
         <input 
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Pesquisar por título ou tag..."
-          className="flex-1 bg-transparent border-none outline-none font-bold text-sm"
+          placeholder="Pesquisar por título, tag ou descrição..."
+          className={`flex-1 bg-transparent border-none outline-none font-bold text-sm ${isLight ? 'text-zinc-800' : 'text-white'}`}
         />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filtered.map(item => (
-          <div key={item.id} className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col justify-between group transition-all ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/40 border-zinc-800 hover:border-indigo-500/30'}`}>
+          <div key={item.id} className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col justify-between group transition-all duration-300 hover:-translate-y-1 ${isLight ? 'bg-white border-zinc-100 hover:shadow-2xl' : 'bg-zinc-900/40 border-zinc-800 hover:border-indigo-500/30'}`}>
             <div>
-              <div className="flex gap-2 mb-6">
-                {item.tags.map(tag => (
+              <div className="flex gap-2 mb-4 flex-wrap">
+                {item.tags.length > 0 ? item.tags.map(tag => (
                   <span key={tag} className="flex items-center gap-1.5 px-3 py-1 bg-indigo-500/10 text-indigo-500 rounded-lg text-[9px] font-black uppercase"><Tag size={10} /> {tag}</span>
-                ))}
+                )) : <span className="px-3 py-1 bg-zinc-500/10 text-zinc-500 rounded-lg text-[9px] font-black uppercase">Geral</span>}
               </div>
-              <h3 className="text-lg font-black leading-tight mb-2 group-hover:text-indigo-500 transition-colors">{item.titulo}</h3>
-              <p className="text-[10px] text-zinc-600 font-mono truncate mb-8">{item.url}</p>
+              
+              <h3 className={`text-xl font-black leading-tight mb-3 group-hover:text-indigo-500 transition-colors ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                {item.titulo}
+              </h3>
+              
+              {item.descricao && (
+                <div className={`mb-4 text-sm leading-relaxed line-clamp-3 ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+                  {item.descricao}
+                </div>
+              )}
+
+              <div className={`flex items-center gap-2 text-[10px] font-mono truncate mb-8 p-2 rounded-lg ${isLight ? 'bg-zinc-50 text-zinc-500' : 'bg-zinc-950 text-zinc-600'}`}>
+                <LinkIcon size={12} className="shrink-0" />
+                <span className="truncate">{item.url}</span>
+              </div>
             </div>
-            <div className="flex gap-3">
-              <a href={item.url} target="_blank" className="flex-1 flex items-center justify-center gap-2 py-3 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-indigo-600/20 hover:bg-indigo-500 transition-all"><ExternalLink size={14} /> Abrir</a>
-              <button onClick={() => deleteItem(item.id)} className="p-3 bg-rose-500/10 text-rose-500 rounded-xl hover:bg-rose-500 hover:text-white transition-all"><Trash2 size={16} /></button>
+            
+            <div className="flex gap-3 mt-auto">
+              <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-2 py-3 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-indigo-600/20 hover:bg-indigo-500 transition-all">
+                <ExternalLink size={14} /> Acessar
+              </a>
+              <button 
+                onClick={() => deleteItem(item.id)} 
+                className="p-3 bg-rose-500/10 text-rose-500 rounded-xl hover:bg-rose-500 hover:text-white transition-all border border-rose-500/20"
+              >
+                <Trash2 size={16} />
+              </button>
             </div>
           </div>
         ))}
+        
+        {filtered.length === 0 && (
+          <div className="col-span-full py-20 flex flex-col items-center justify-center text-center opacity-40">
+            <Library size={48} className="mb-4 text-zinc-500" />
+            <p className="font-black uppercase tracking-widest text-xs">Nenhum recurso encontrado.</p>
+          </div>
+        )}
       </div>
+
+      {/* Modal de Adição */}
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in bg-black/60 backdrop-blur-sm">
+          <div className={`w-full max-w-lg rounded-[2.5rem] p-8 shadow-2xl border flex flex-col gap-6 animate-slide-in ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-indigo-600/10 rounded-xl text-indigo-500"><Plus size={20} /></div>
+                <h3 className={`text-xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Adicionar Recurso</h3>
+              </div>
+              <button onClick={() => setShowModal(false)} className={`p-2 rounded-full hover:bg-zinc-800 transition-colors ${isLight ? 'text-zinc-400 hover:bg-zinc-100' : 'text-zinc-500'}`}><X size={20} /></button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="text-[10px] font-black uppercase tracking-widest mb-1.5 block text-zinc-500">Título</label>
+                <input 
+                  value={newItemTitle}
+                  onChange={(e) => setNewItemTitle(e.target.value)}
+                  placeholder="Ex: Documentação React"
+                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-black uppercase tracking-widest mb-1.5 block text-zinc-500">URL / Link</label>
+                <input 
+                  value={newItemUrl}
+                  onChange={(e) => setNewItemUrl(e.target.value)}
+                  placeholder="https://..."
+                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-black uppercase tracking-widest mb-1.5 block text-zinc-500">Descrição</label>
+                <textarea 
+                  value={newItemDesc}
+                  onChange={(e) => setNewItemDesc(e.target.value)}
+                  placeholder="Do que se trata este link? (Opcional)"
+                  className={`w-full p-4 h-24 rounded-xl font-medium outline-none border resize-none ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-black uppercase tracking-widest mb-1.5 block text-zinc-500">Tags (Sep. por vírgula)</label>
+                <input 
+                  value={newItemTags}
+                  onChange={(e) => setNewItemTags(e.target.value)}
+                  placeholder="Frontend, Tutorial, Video..."
+                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-4 pt-2">
+              <button onClick={() => setShowModal(false)} className={`flex-1 py-4 rounded-xl font-bold border transition-all ${isLight ? 'border-zinc-200 text-zinc-500 hover:bg-zinc-50' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900'}`}>Cancelar</button>
+              <button onClick={addItem} className="flex-1 py-4 bg-indigo-600 text-white rounded-xl font-bold shadow-lg hover:bg-indigo-500 transition-all flex items-center justify-center gap-2"><Save size={18} /> Salvar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

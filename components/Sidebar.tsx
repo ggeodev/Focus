@@ -4,7 +4,7 @@ import {
   Layout, Zap, Target, BarChart2, CheckSquare, Calendar, 
   Trophy, Settings, Camera, HelpCircle, BookOpen, 
   ClipboardList, Sparkles, BookCheck, Briefcase, 
-  Route, Library, Clock
+  Route, Library, Clock, NotebookPen
 } from 'lucide-react';
 import { Tab, UserSettings } from '../types';
 
@@ -34,6 +34,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isOpen, setti
     {
       title: 'Acadêmico',
       items: [
+        { id: 'caderno', icon: NotebookPen, label: 'Caderno Inteligente' },
         { id: 'subjects_manage', icon: BookOpen, label: 'Disciplinas & Questões' },
         { id: 'revisoes', icon: BookCheck, label: 'Revisões' },
         { id: 'roteiros', icon: Route, label: 'Roteiros' },

@@ -25,27 +25,30 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
   const currentStreak = useMemo(() => calculateStreak(state.logs), [state.logs]);
 
   const periodData = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    let startDateStr = '';
-    if (period === 'day') {
-      startDateStr = toLocalISO(today);
-    } else if (period === 'week') {
-      const d = new Date(today);
-      d.setDate(d.getDate() - 7);
-      startDateStr = toLocalISO(d);
-    } else if (period === 'month') {
-      const d = new Date(today);
-      d.setMonth(d.getMonth() - 1);
-      startDateStr = toLocalISO(d);
-    } else if (period === 'year') {
-      const d = new Date(today);
-      d.setFullYear(d.getFullYear() - 1);
-      startDateStr = toLocalISO(d);
-    }
+    const now = new Date();
+    // Normalizar "Agora" para o início do dia para comparações justas de datas
+    const startOfPeriod = new Date(now);
+    startOfPeriod.setHours(0, 0, 0, 0);
 
-    const periodLogs = state.logs.filter(l => toLocalISO(new Date(l.date)) >= startDateStr);
+    if (period === 'week') {
+      // Início da semana (Segunda ou Domingo conforme preferência, usando Domingo aqui)
+      const day = startOfPeriod.getDay(); // 0 (Sun) to 6 (Sat)
+      const diff = startOfPeriod.getDate() - day + (day === 0 ? -6 : 1); // Ajuste para segunda-feira como início
+      startOfPeriod.setDate(diff);
+    } else if (period === 'month') {
+      startOfPeriod.setDate(1); // Dia 1 do mês atual
+    } else if (period === 'year') {
+      startOfPeriod.setMonth(0, 1); // 1 de Janeiro do ano atual
+    }
+    // Para 'day', já está configurado como hoje 00:00
+
+    const startTime = startOfPeriod.getTime();
+
+    const periodLogs = state.logs.filter(l => {
+      const logDate = new Date(l.date);
+      return logDate.getTime() >= startTime;
+    });
+
     const totalSec = periodLogs.reduce((acc, log) => acc + log.duration, 0);
     
     // Group by subject for the replacement list
@@ -121,7 +124,11 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
           skipAutoScale: true, // Helps with rendering consistency and avoiding some errors
         });
         const link = document.createElement('a');
-        link.download = `focus-share-${new Date().toISOString().split('T')[0]}.png`;
+        const date = new Date();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const year = date.getFullYear();
+        link.download = `focus-share-${month}-${day}-${year}.png`;
         link.href = dataUrl;
         link.click();
       } catch (err) {

@@ -3,7 +3,8 @@ export type Tab =
   | 'dashboard' | 'focus' | 'resumo' | 'weekly' | 'stats' 
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
   | 'share' | 'ajuda' | 'provas' | 'subjects_manage' | 'aitutor'
-  | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros';
+  | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
+  | 'caderno'; // Added 'caderno'
 
 export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
 
@@ -83,6 +84,8 @@ export interface Projeto {
   tags: string[];
   capaUrl?: string;
   githubUrl?: string;
+  category?: 'idea' | 'portfolio'; // Novo campo para separar Kanban de Portfólio
+  notes?: string; // Novo campo para anotações de melhoria
   tarefas: ProjetoTarefa[];
 }
 
@@ -108,7 +111,18 @@ export interface BibliotecaItem {
   id: string;
   titulo: string;
   url: string;
+  descricao?: string; // Novo campo
   tags: string[];
+}
+
+export interface Note {
+  id: string;
+  subject: string;
+  title: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  isPinned?: boolean;
 }
 
 // --- ESTADO GLOBAL ---
@@ -137,6 +151,7 @@ export interface AppState {
   projetos: Projeto[];
   roteiros: Roteiro[];
   biblioteca: BibliotecaItem[];
+  caderno: Note[]; // Added
   lastResetDate?: string;
 }
 
