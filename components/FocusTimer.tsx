@@ -286,12 +286,12 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
 
             {/* Inner Content */}
             <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
-               <div className={`text-7xl md:text-8xl font-mono font-black tracking-tighter tabular-nums transition-colors duration-500 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+               <div className={`text-6xl md:text-7xl font-mono font-black tracking-tighter tabular-nums transition-colors duration-500 select-none ${isLight ? 'text-slate-900' : 'text-white'}`}>
                  {formatTime(currentTime)}
                </div>
                
                {/* Controls */}
-               <div className="flex items-center gap-8 mt-10">
+               <div className="flex items-center gap-6 mt-6">
                  {/* Save Button (Left) */}
                  {(isTimerActive || currentTime !== (isPomo ? (isBreak ? breakPreset*60 : pomoPreset*60) : 0)) && (
                    <button 
