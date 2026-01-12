@@ -1,6 +1,6 @@
 
-import React, { useState } from 'react';
-import { Plus, Trash2, Edit3, Check, BookOpen, ChevronDown, ChevronUp, ListFilter, Palette, Settings, Save, X, RefreshCw, CheckSquare, Square } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Plus, Trash2, Edit3, Check, BookOpen, ChevronDown, ChevronUp, ListFilter, Palette, Settings, Save, X, RefreshCw, CheckSquare, Square, PieChart, BookCheck } from 'lucide-react';
 import { QuestionData, QuestionLog, TopicMetadata, RevisaoItem } from '../types';
 
 interface ManageSubjectsViewProps {
@@ -36,7 +36,7 @@ const HIDDEN_SUBJECTS = ['Faculdade', 'Banco de Dados', 'Banco de dados', 'Progr
 const TopicItem = ({ 
   topic, 
   subject, 
-  questions, 
+  stats,
   onDelete, 
   onOpenSettings, 
   onUpdateQ, 
@@ -57,48 +57,74 @@ const TopicItem = ({
     setIncorrectInput('');
   };
 
+  let statColor = isLight ? 'text-zinc-400 bg-zinc-100' : 'text-zinc-500 bg-zinc-800';
+  if (stats.total > 0) {
+    if (stats.percentage >= 80) statColor = 'text-emerald-600 bg-emerald-100 border-emerald-200';
+    else if (stats.percentage >= 50) statColor = 'text-amber-600 bg-amber-100 border-amber-200';
+    else statColor = 'text-rose-600 bg-rose-100 border-rose-200';
+  }
+
   return (
-    <div className={`flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl border gap-4 ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
-          <button 
-            onClick={() => onToggleRevision(subject, topic)}
-            className={`transition-colors ${isInRevision ? 'text-emerald-500' : 'text-zinc-500 hover:text-zinc-400'}`}
-            title={isInRevision ? "Em Revisão (Clique para remover)" : "Adicionar à Revisão"}
-          >
-            {isInRevision ? <CheckSquare size={18} /> : <Square size={18} />}
-          </button>
-          <span className={`text-sm font-bold truncate ${isLight ? 'text-slate-700' : 'text-zinc-200'}`}>{topic}</span>
-          <button onClick={() => onOpenSettings(subject, topic)} className={`p-1 rounded hover:bg-zinc-500/10 text-zinc-400`}><Settings size={12} /></button>
+    <div className={`flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl border gap-4 transition-all hover:shadow-md ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+      <div className="flex-1 min-w-0 flex items-center gap-4">
+        {/* New Robust Revision Check Button */}
+        <button 
+          onClick={(e) => { e.stopPropagation(); onToggleRevision(subject, topic); }}
+          className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 border active:scale-90 ${
+            isInRevision 
+              ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/30' 
+              : (isLight ? 'bg-zinc-100 border-zinc-200 text-zinc-300 hover:bg-zinc-200 hover:text-zinc-400' : 'bg-zinc-900 border-zinc-800 text-zinc-600 hover:text-zinc-400 hover:border-zinc-700')
+          }`}
+          title={isInRevision ? "Remover das Revisões" : "Adicionar às Revisões (Monitoramento Automático)"}
+        >
+          <BookCheck size={20} strokeWidth={3} />
+        </button>
+        
+        <div className="flex flex-col">
+          <div className="flex items-center gap-2">
+            <span className={`text-sm font-bold truncate ${isLight ? 'text-slate-700' : 'text-zinc-200'}`}>{topic}</span>
+            <button onClick={() => onOpenSettings(subject, topic)} className={`p-1 rounded hover:bg-zinc-500/10 text-zinc-400 opacity-0 group-hover:opacity-100 transition-opacity`}><Settings size={12} /></button>
+          </div>
+          {isInRevision && (
+            <span className="text-[9px] font-black text-emerald-500 uppercase tracking-widest flex items-center gap-1">
+              <Check size={10} strokeWidth={4} /> Monitorando
+            </span>
+          )}
         </div>
       </div>
       
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
+         {/* Percentage Badge */}
+         <div className={`px-3 py-1 rounded-lg text-[10px] font-black border flex items-center gap-1.5 ${statColor} ${!isLight && stats.total > 0 ? 'bg-opacity-10 border-opacity-20' : ''}`}>
+            <PieChart size={12} />
+            {stats.total > 0 ? `${stats.percentage}%` : '-'}
+         </div>
+
          <div className="flex items-center gap-2">
            <input 
              type="number" 
              placeholder="C" 
              value={correctInput}
              onChange={e => setCorrectInput(e.target.value)}
-             className={`w-12 p-2 rounded-lg text-center text-xs font-bold outline-none border ${isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-700 placeholder-emerald-300' : 'bg-emerald-900/20 border-emerald-900/50 text-emerald-400 placeholder-emerald-800'}`}
+             className={`w-12 p-2 rounded-lg text-center text-xs font-bold outline-none border transition-colors ${isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-700 placeholder-emerald-300 focus:border-emerald-400' : 'bg-emerald-900/10 border-emerald-900/30 text-emerald-400 placeholder-emerald-800 focus:border-emerald-700'}`}
            />
            <input 
              type="number" 
              placeholder="E" 
              value={incorrectInput}
              onChange={e => setIncorrectInput(e.target.value)}
-             className={`w-12 p-2 rounded-lg text-center text-xs font-bold outline-none border ${isLight ? 'bg-rose-50 border-rose-200 text-rose-700 placeholder-rose-300' : 'bg-rose-900/20 border-rose-900/50 text-rose-400 placeholder-rose-800'}`}
+             className={`w-12 p-2 rounded-lg text-center text-xs font-bold outline-none border transition-colors ${isLight ? 'bg-rose-50 border-rose-200 text-rose-700 placeholder-rose-300 focus:border-rose-400' : 'bg-rose-900/10 border-rose-900/30 text-rose-400 placeholder-rose-800 focus:border-rose-700'}`}
            />
            <button 
              onClick={handleSave}
              className={`p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition-all shadow-md active:scale-95`}
-             title="Atualizar Questões"
+             title="Salvar Questões"
            >
              <RefreshCw size={14} />
            </button>
          </div>
          <div className="w-px h-6 bg-zinc-500/20 mx-1"></div>
-         <button onClick={() => onDelete(subject, topic)} className="p-2 text-zinc-400 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
+         <button onClick={() => onDelete(subject, topic)} className="p-2 text-zinc-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-500/10"><Trash2 size={16} /></button>
       </div>
     </div>
   );
@@ -140,6 +166,28 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
 
   const isLight = theme === 'light';
   const visibleSubjects = subjects.filter(s => !HIDDEN_SUBJECTS.includes(s));
+
+  // Pre-calculate logs grouped by topic for performance
+  const logsByTopic = useMemo(() => {
+    const map: Record<string, Record<string, { correct: number, incorrect: number }>> = {};
+    questionLogs.forEach(log => {
+      if (!map[log.subject]) map[log.subject] = {};
+      if (!map[log.subject][log.topic || 'Geral']) map[log.subject][log.topic || 'Geral'] = { correct: 0, incorrect: 0 };
+      
+      map[log.subject][log.topic || 'Geral'].correct += log.correct;
+      map[log.subject][log.topic || 'Geral'].incorrect += log.incorrect;
+    });
+    return map;
+  }, [questionLogs]);
+
+  const getTopicStats = (subject: string, topic: string) => {
+    const data = logsByTopic[subject]?.[topic] || { correct: 0, incorrect: 0 };
+    const total = data.correct + data.incorrect;
+    return {
+      total,
+      percentage: total > 0 ? Math.round((data.correct / total) * 100) : 0
+    };
+  };
 
   const handleAddSubject = () => {
     if (newSub.trim()) {
@@ -305,6 +353,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                          key={topic}
                          topic={topic}
                          subject={s}
+                         stats={getTopicStats(s, topic)}
                          questions={questions}
                          onDelete={onDeleteTopic}
                          onOpenSettings={openTopicSettings}

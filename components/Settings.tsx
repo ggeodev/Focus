@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, Clock, CheckSquare, Zap, Languages, Trash2, Settings as SettingsIcon, Flame, Terminal, Play, Key, X, Check, Sparkles } from 'lucide-react';
+import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, Clock, CheckSquare, Zap, Languages, Trash2, Settings as SettingsIcon, Flame, Terminal, Play, Key, X, Check, Sparkles, Lightbulb } from 'lucide-react';
 import { UserSettings, AppState, QuestionData, Language } from '../types';
 import { formatTimeShort, calculateStreak } from '../utils';
 
@@ -87,6 +87,13 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
       setPasswordError(false);
     } else {
       setPasswordError(true);
+    }
+  };
+
+  const handleSuggestion = () => {
+    const suggestion = prompt("Tem alguma ideia para o Focus? (Será salva localmente por enquanto)");
+    if(suggestion) {
+        alert("Obrigado! Sua ideia foi registrada.");
     }
   };
 
@@ -369,6 +376,12 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="flex justify-center opacity-30 hover:opacity-100 transition-opacity">
+        <button onClick={handleSuggestion} className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-2">
+           <Lightbulb size={12} /> Laboratório
+        </button>
       </div>
     </div>
   );

@@ -1,15 +1,13 @@
 
 import React, { useMemo } from 'react';
 import { 
-  PieChart, Radar, Flame, CalendarDays, Clock, 
-  TrendingUp, Award, Activity, BarChart3, Sun, Moon, Sunrise, Sunset, 
+  Flame, CalendarDays, TrendingUp, Award, Activity, Sun, Moon, Sunrise, Sunset, 
   Target, CheckCircle2, Zap
 } from 'lucide-react';
-import { AppState, StudyLog, QuestionData } from '../types';
+import { AppState, QuestionData } from '../types';
 import { formatTimeShort } from '../utils';
 import { 
-  RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, 
-  Radar as ReRadar, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, Cell, YAxis
+  ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, Cell
 } from 'recharts';
 
 interface SummaryViewProps {
@@ -52,29 +50,6 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
     }
     return days;
   }, [state.logs]);
-
-  // --- 2. DADOS DE RADAR (Distribuição de Matérias) ---
-  const radarData = useMemo(() => {
-    const subjectTimes: Record<string, number> = {};
-    
-    // Inicializa todas as matérias com 0 para garantir que apareçam no gráfico
-    state.subjects.forEach(sub => {
-        subjectTimes[sub] = 0;
-    });
-
-    state.logs.forEach(l => {
-      subjectTimes[l.subject] = (subjectTimes[l.subject] || 0) + l.duration;
-    });
-
-    // Encontra o valor máximo para normalizar a escala visual se necessário, 
-    // mas o Recharts faz auto-domain. O importante é não filtrar os zeros.
-    
-    return state.subjects.map(sub => ({
-      subject: sub,
-      A: subjectTimes[sub] || 0,
-      formatted: formatTimeShort(subjectTimes[sub] || 0)
-    }));
-  }, [state.logs, state.subjects]);
 
   // --- 3. DADOS DE CRONOBIOLOGIA ---
   const timeOfDayData = useMemo(() => {
@@ -188,33 +163,8 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
            </div>
         </div>
 
-        {/* CARD 2: RADAR CHART (1x2 on Desktop) - Equilibrio */}
-        <div className={`col-span-1 md:col-span-1 row-span-1 md:row-span-2 p-6 rounded-[2.5rem] border shadow-xl flex flex-col ${
-          isLight ? 'bg-white border-zinc-100' : 'bg-[#0c0c0e] border-zinc-800'
-        }`}>
-           <h3 className={`font-black uppercase tracking-widest text-xs mb-2 text-center ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>Equilíbrio de Matérias</h3>
-           <div className="flex-1 min-h-[250px] relative">
-             <ResponsiveContainer width="100%" height="100%">
-               <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
-                 <PolarGrid stroke={isLight ? "#e2e8f0" : "#27272a"} />
-                 <PolarAngleAxis dataKey="subject" tick={{ fill: isLight ? '#64748b' : '#a1a1aa', fontSize: 9, fontWeight: 800 }} />
-                 <PolarRadiusAxis angle={30} domain={[0, 'auto']} tick={false} axisLine={false} />
-                 <Radar name="Horas" dataKey="A" stroke="#6366f1" strokeWidth={3} fill="#6366f1" fillOpacity={0.3} />
-                 <Tooltip 
-                   contentStyle={{ borderRadius: '12px', border: 'none', background: isLight ? '#fff' : '#18181b', boxShadow: '0 10px 30px rgba(0,0,0,0.2)' }}
-                   itemStyle={{ color: '#6366f1', fontWeight: 'bold' }}
-                   formatter={(value: any, name: any, props: any) => [props.payload.formatted, 'Tempo']}
-                 />
-               </RadarChart>
-             </ResponsiveContainer>
-           </div>
-           {radarData.length === 0 && (
-             <p className="text-center text-[10px] text-zinc-500">Adicione matérias para ver o gráfico.</p>
-           )}
-        </div>
-
-        {/* CARD 3: WEEKLY TREND (1x2 on Desktop) */}
-        <div className={`col-span-1 md:col-span-1 row-span-1 md:row-span-2 p-6 rounded-[2.5rem] border shadow-xl flex flex-col ${
+        {/* CARD 3: WEEKLY TREND (2x2 on Desktop - Expanded to fill void) */}
+        <div className={`col-span-1 md:col-span-2 row-span-1 p-6 rounded-[2.5rem] border shadow-xl flex flex-col ${
           isLight ? 'bg-white border-zinc-100' : 'bg-[#0c0c0e] border-zinc-800'
         }`}>
            <h3 className={`font-black uppercase tracking-widest text-xs mb-6 text-center ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>Evolução Semanal</h3>
