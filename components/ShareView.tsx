@@ -130,7 +130,8 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const day = String(date.getDate()).padStart(2, '0');
         const year = date.getFullYear();
-        link.download = `focus-share-${month}-${day}-${year}.png`;
+        // Alterado para apenas a data: MM-DD-YYYY.png
+        link.download = `${month}-${day}-${year}.png`;
         link.href = dataUrl;
         link.click();
       } catch (err) {

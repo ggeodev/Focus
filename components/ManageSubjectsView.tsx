@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
-import { Plus, Trash2, Edit3, Check, BookOpen, ChevronDown, ChevronUp, ListFilter, Palette, Settings, Save, X } from 'lucide-react';
-import { QuestionData, QuestionLog, TopicMetadata } from '../types';
+import { Plus, Trash2, Edit3, Check, BookOpen, ChevronDown, ChevronUp, ListFilter, Palette, Settings, Save, X, RefreshCw, CheckSquare, Square } from 'lucide-react';
+import { QuestionData, QuestionLog, TopicMetadata, RevisaoItem } from '../types';
 
 interface ManageSubjectsViewProps {
   subjects: string[];
@@ -10,6 +10,7 @@ interface ManageSubjectsViewProps {
   questions: Record<string, QuestionData>;
   questionLogs: QuestionLog[];
   topicMetadata: Record<string, Record<string, TopicMetadata>>;
+  revisions: RevisaoItem[];
   onAddSubject: (name: string) => void;
   onDeleteSubject: (name: string) => void;
   onRenameSubject: (oldName: string, newName: string) => void;
@@ -19,6 +20,7 @@ interface ManageSubjectsViewProps {
   onRenameTopic: (subject: string, oldName: string, newName: string) => void;
   onUpdateQuestion: (subject: string, data: QuestionData, logChange: { correct: number, incorrect: number }) => void;
   onUpdateTopicMetadata: (subject: string, topic: string, meta: TopicMetadata) => void;
+  onToggleTopicRevision: (subject: string, topicName: string) => void;
   theme?: 'dark' | 'light';
   t: any;
 }
@@ -28,9 +30,79 @@ const COLOR_PALETTE = [
   '#8b5cf6', '#f97316', '#84cc16', '#ec4899', '#64748b'
 ];
 
-// Matérias que devem ser ocultadas da listagem de gerenciamento,
-// mas mantidas no sistema para contagem de horas/estatísticas.
 const HIDDEN_SUBJECTS = ['Faculdade', 'Banco de Dados', 'Banco de dados', 'Programação', 'Inglês'];
+
+// --- Helper Component for Topic Item to manage local input state ---
+const TopicItem = ({ 
+  topic, 
+  subject, 
+  questions, 
+  onDelete, 
+  onOpenSettings, 
+  onUpdateQ, 
+  isLight,
+  isInRevision,
+  onToggleRevision
+}: any) => {
+  const [correctInput, setCorrectInput] = useState('');
+  const [incorrectInput, setIncorrectInput] = useState('');
+
+  const handleSave = () => {
+    const c = parseInt(correctInput) || 0;
+    const i = parseInt(incorrectInput) || 0;
+    if (c === 0 && i === 0) return;
+
+    onUpdateQ(subject, topic, c, i);
+    setCorrectInput('');
+    setIncorrectInput('');
+  };
+
+  return (
+    <div className={`flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl border gap-4 ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 mb-1">
+          <button 
+            onClick={() => onToggleRevision(subject, topic)}
+            className={`transition-colors ${isInRevision ? 'text-emerald-500' : 'text-zinc-500 hover:text-zinc-400'}`}
+            title={isInRevision ? "Em Revisão (Clique para remover)" : "Adicionar à Revisão"}
+          >
+            {isInRevision ? <CheckSquare size={18} /> : <Square size={18} />}
+          </button>
+          <span className={`text-sm font-bold truncate ${isLight ? 'text-slate-700' : 'text-zinc-200'}`}>{topic}</span>
+          <button onClick={() => onOpenSettings(subject, topic)} className={`p-1 rounded hover:bg-zinc-500/10 text-zinc-400`}><Settings size={12} /></button>
+        </div>
+      </div>
+      
+      <div className="flex items-center gap-3">
+         <div className="flex items-center gap-2">
+           <input 
+             type="number" 
+             placeholder="C" 
+             value={correctInput}
+             onChange={e => setCorrectInput(e.target.value)}
+             className={`w-12 p-2 rounded-lg text-center text-xs font-bold outline-none border ${isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-700 placeholder-emerald-300' : 'bg-emerald-900/20 border-emerald-900/50 text-emerald-400 placeholder-emerald-800'}`}
+           />
+           <input 
+             type="number" 
+             placeholder="E" 
+             value={incorrectInput}
+             onChange={e => setIncorrectInput(e.target.value)}
+             className={`w-12 p-2 rounded-lg text-center text-xs font-bold outline-none border ${isLight ? 'bg-rose-50 border-rose-200 text-rose-700 placeholder-rose-300' : 'bg-rose-900/20 border-rose-900/50 text-rose-400 placeholder-rose-800'}`}
+           />
+           <button 
+             onClick={handleSave}
+             className={`p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition-all shadow-md active:scale-95`}
+             title="Atualizar Questões"
+           >
+             <RefreshCw size={14} />
+           </button>
+         </div>
+         <div className="w-px h-6 bg-zinc-500/20 mx-1"></div>
+         <button onClick={() => onDelete(subject, topic)} className="p-2 text-zinc-400 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
+      </div>
+    </div>
+  );
+};
 
 const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({ 
   subjects, 
@@ -39,6 +111,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   questions,
   questionLogs,
   topicMetadata,
+  revisions,
   onAddSubject, 
   onDeleteSubject, 
   onRenameSubject,
@@ -48,6 +121,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   onRenameTopic,
   onUpdateQuestion,
   onUpdateTopicMetadata,
+  onToggleTopicRevision,
   theme = 'dark', 
   t 
 }) => {
@@ -58,7 +132,6 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
   const [newTopicValues, setNewTopicValues] = useState<Record<string, string>>({});
   
-  // Topic Edit Modal
   const [editingTopicId, setEditingTopicId] = useState<{sub: string, topic: string} | null>(null);
   const [editTopicValue, setEditTopicValue] = useState('');
   const [topicNotes, setTopicNotes] = useState('');
@@ -66,8 +139,6 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   const [colorPickerOpen, setColorPickerOpen] = useState<string | null>(null);
 
   const isLight = theme === 'light';
-
-  // Filtra as disciplinas visíveis
   const visibleSubjects = subjects.filter(s => !HIDDEN_SUBJECTS.includes(s));
 
   const handleAddSubject = () => {
@@ -108,15 +179,17 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
     }
   };
 
-  const handleUpdateQuestion = (subject: string, topicName: string, type: 'correct' | 'incorrect', delta: number) => {
+  const handleUpdateQuestion = (subject: string, topicName: string, cDelta: number, iDelta: number) => {
     const current = questions[subject] || { correct: 0, incorrect: 0 };
-    const newValue = Math.max(0, current[type] + delta);
+    const newCorrect = Math.max(0, current.correct + cDelta);
+    const newIncorrect = Math.max(0, current.incorrect + iDelta);
+    
     const logChange = {
-      correct: type === 'correct' ? delta : 0,
-      incorrect: type === 'incorrect' ? delta : 0,
+      correct: cDelta,
+      incorrect: iDelta,
       topic: topicName
     };
-    onUpdateQuestion(subject, { ...current, [type]: newValue }, logChange);
+    onUpdateQuestion(subject, { correct: newCorrect, incorrect: newIncorrect }, logChange);
   };
 
   return (
@@ -227,40 +300,20 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
               {isExpanded && (
                 <div className={`p-6 border-t ${isLight ? 'bg-slate-50/50 border-zinc-100' : 'bg-zinc-900/20 border-zinc-800'}`}>
                   <div className="grid grid-cols-1 gap-3">
-                    {subTopics.length > 0 ? subTopics.map(topic => {
-                       // Calcular stats do tópico
-                       const tLogs = questionLogs.filter(l => l.subject === s && l.topic === topic);
-                       const tCorrect = tLogs.reduce((a, b) => a + b.correct, 0);
-                       const tIncorrect = tLogs.reduce((a, b) => a + b.incorrect, 0);
-                       const tTotal = tCorrect + tIncorrect;
-                       const tPct = tTotal > 0 ? (tCorrect/tTotal)*100 : 0;
-
-                       return (
-                        <div key={topic} className={`flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl border gap-4 ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className={`text-sm font-bold truncate ${isLight ? 'text-slate-700' : 'text-zinc-200'}`}>{topic}</span>
-                              <button onClick={() => openTopicSettings(s, topic)} className={`p-1 rounded hover:bg-zinc-500/10 text-zinc-400`}><Settings size={12} /></button>
-                            </div>
-                            <div className="flex items-center gap-2 text-[10px] font-black uppercase text-zinc-500">
-                              <div className={`w-16 h-1.5 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
-                                <div className="h-full bg-indigo-500" style={{ width: `${tPct}%` }} />
-                              </div>
-                              {tPct.toFixed(0)}% ({tTotal} Q)
-                            </div>
-                          </div>
-                          
-                          <div className="flex items-center gap-3">
-                             <div className="flex items-center bg-zinc-500/5 rounded-lg p-1">
-                               <button onClick={() => handleUpdateQuestion(s, topic, 'correct', 1)} className="px-3 py-1.5 rounded-md text-[10px] font-black uppercase text-emerald-500 hover:bg-emerald-500/10 transition-colors flex items-center gap-1">+ <Check size={10} /></button>
-                               <div className="w-px h-4 bg-zinc-500/20 mx-1"></div>
-                               <button onClick={() => handleUpdateQuestion(s, topic, 'incorrect', 1)} className="px-3 py-1.5 rounded-md text-[10px] font-black uppercase text-rose-500 hover:bg-rose-500/10 transition-colors flex items-center gap-1">+ <X size={10} /></button>
-                             </div>
-                             <button onClick={() => onDeleteTopic(s, topic)} className="p-2 text-zinc-400 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
-                          </div>
-                        </div>
-                       );
-                    }) : (
+                    {subTopics.length > 0 ? subTopics.map(topic => (
+                       <TopicItem 
+                         key={topic}
+                         topic={topic}
+                         subject={s}
+                         questions={questions}
+                         onDelete={onDeleteTopic}
+                         onOpenSettings={openTopicSettings}
+                         onUpdateQ={handleUpdateQuestion}
+                         isLight={isLight}
+                         isInRevision={revisions.some(r => r.materia === s && r.assunto === topic)}
+                         onToggleRevision={onToggleTopicRevision}
+                       />
+                    )) : (
                       <p className="text-center text-xs font-bold text-zinc-500 py-4 uppercase tracking-widest">Nenhum tópico criado</p>
                     )}
                   </div>

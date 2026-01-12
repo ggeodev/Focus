@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Save, Check, X, Target, ListFilter, Clock, Coffee, BookOpen, Layers, CheckCircle2, Circle, MoreVertical, Trash2, Edit3, Link, ListTodo, Plus } from 'lucide-react';
+import { Save, Check, X, Target, ListFilter, Clock, Coffee, BookOpen, Layers, CheckCircle2, Circle, MoreVertical, Trash2, Edit3, Link, ListTodo, Plus, MousePointerClick } from 'lucide-react';
 import { TimerMode, PomoState, StudyBlock } from '../types';
 import { formatTime } from '../utils';
 
@@ -42,6 +42,10 @@ interface FocusTimerProps {
   setSessionIncorrect: (val: number | string) => void;
   onSaveSession: () => void;
   onStartBreak: () => void;
+  
+  // Global Active Block
+  activeBlockId: string | null;
+  setActiveBlockId: (id: string | null) => void;
 }
 
 const FocusTimer: React.FC<FocusTimerProps> = ({ 
@@ -75,7 +79,9 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   sessionIncorrect,
   setSessionIncorrect,
   onSaveSession,
-  onStartBreak
+  onStartBreak,
+  activeBlockId,
+  setActiveBlockId
 }) => {
   const isLight = theme === 'light';
   const isPomo = mode === 'pomodoro';
@@ -83,7 +89,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   const subjectTopics = topics[selectedSubject] || [];
 
   // State for Block Management
-  const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [quickInputText, setQuickInputText] = useState('');
   
   // Minimalist Menu States
@@ -93,32 +98,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   // New Checklist Modal State
   const [managingTasksBlockId, setManagingTasksBlockId] = useState<string | null>(null);
   const [modalNewTask, setModalNewTask] = useState('');
-  
-  // Ref para evitar loops infinitos no useEffect de timer completion
-  const processingCompletion = useRef(false);
-
-  // Sincronizar o timer com o bloco ativo manualmente escolhido
-  useEffect(() => {
-    if (activeBlockId) {
-      const block = studyBlocks.find(b => b.id === activeBlockId);
-      if (block) {
-        setSelectedSubject(block.subject);
-      }
-    }
-  }, [activeBlockId, studyBlocks, setSelectedSubject]);
-
-  // Lógica de Automação do Timer (Fim do Foco -> Check -> Pausa Auto)
-  useEffect(() => {
-    if (isPomo && pomoTimeLeft === 0 && pomoActive && !processingCompletion.current) {
-      processingCompletion.current = true;
-      handleTimerComplete();
-    }
-  }, [pomoTimeLeft, isPomo, pomoActive]);
-
-  // Reset do lock de processamento quando o timer é resetado
-  useEffect(() => {
-    if (pomoTimeLeft > 0) processingCompletion.current = false;
-  }, [pomoTimeLeft]);
 
   // Close menus on click outside
   useEffect(() => {
@@ -126,63 +105,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
-
-  const handleTimerComplete = () => {
-    const audio = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock_ringing_short.ogg');
-    audio.play().catch(() => {});
-
-    if (pomoState === 'work') {
-      // 1. Lógica do Bloco (se vinculado)
-      if (activeBlockId) {
-        completeCurrentBlockAndAdvance();
-      } else {
-        // Se não tiver bloco vinculado, só salva e vai para pausa
-        onSaveSession(); // Salva a sessão atual automaticamente
-        setPomoState('break');
-        setPomoTimeLeft(breakPreset * 60);
-        setPomoActive(true); // Auto-start Break
-      }
-    } else {
-      // Fim da Pausa -> Volta para Trabalho (Pausado para usuário iniciar)
-      setPomoState('work');
-      setPomoTimeLeft(pomoPreset * 60);
-      setPomoActive(false); // Espera o usuário dar play no próximo
-    }
-  };
-
-  const completeCurrentBlockAndAdvance = () => {
-    // Atualiza blocos: Marca atual como completado e todas as tarefas como feitas
-    const currentBlockIndex = studyBlocks.findIndex(b => b.id === activeBlockId);
-    if (currentBlockIndex === -1) return;
-
-    const updatedBlocks = [...studyBlocks];
-    
-    // Check Geral no Bloco Atual
-    updatedBlocks[currentBlockIndex] = {
-      ...updatedBlocks[currentBlockIndex],
-      status: 'completed',
-      tasks: updatedBlocks[currentBlockIndex].tasks.map(t => ({ ...t, done: true }))
-    };
-
-    onUpdateBlocks(updatedBlocks);
-    onSaveSession(); // Salva os dados estatísticos
-
-    // Avança para o próximo bloco (se existir)
-    const nextBlock = updatedBlocks.find((b, idx) => idx > currentBlockIndex && b.status === 'open');
-    
-    if (nextBlock) {
-      setActiveBlockId(nextBlock.id);
-      setSelectedSubject(nextBlock.subject);
-    } else {
-      setActiveBlockId(null);
-    }
-
-    // Inicia a Pausa Automaticamente
-    setPomoState('break');
-    setPomoTimeLeft(breakPreset * 60);
-    // Pequeno timeout para garantir que o estado atualizou antes de ativar
-    setTimeout(() => setPomoActive(true), 100);
-  };
 
   const handleQuickInput = (blockId: string, text: string) => {
     const lines = text.split('\n');
@@ -230,24 +152,15 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   }
 
   const handleBlockTimeChange = (blockId: string, newTime: string) => {
-    // 1. Update the specific block
     let updatedBlocks = studyBlocks.map(b => 
       b.id === blockId ? { ...b, startTime: newTime } : b
     );
-
-    // 2. Sort blocks by time (blocks with time come first, sorted ascending)
     updatedBlocks.sort((a, b) => {
-      if (a.startTime && b.startTime) {
-        return a.startTime.localeCompare(b.startTime);
-      }
-      // If a has time and b doesn't, a comes first
+      if (a.startTime && b.startTime) return a.startTime.localeCompare(b.startTime);
       if (a.startTime && !b.startTime) return -1;
-      // If b has time and a doesn't, b comes first
       if (!a.startTime && b.startTime) return 1;
-      // Keep original order if neither has time (or use ID as tiebreaker)
       return 0;
     });
-
     onUpdateBlocks(updatedBlocks);
   };
 
@@ -271,7 +184,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
       return { 
         ...b, 
         status: isComplete ? 'open' : 'completed',
-        // Opcional: Marcar tarefas como feitas também ao concluir o bloco
         tasks: isComplete ? b.tasks : b.tasks.map(t => ({...t, done: true}))
       } as StudyBlock;
     });
@@ -289,7 +201,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
     }
   };
 
-  // Checklist Modal Actions
   const handleAddModalTask = () => {
     if (!managingTasksBlockId || !modalNewTask.trim()) return;
     const updatedBlocks = studyBlocks.map(b => {
@@ -417,7 +328,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
           </div>
           <div>
             <h2 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Blocos de Hoje</h2>
-            <p className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Piloto Automático Ativo</p>
+            <p className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Duplo clique para iniciar automaticamente</p>
           </div>
         </div>
 
@@ -438,19 +349,19 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
             return (
               <div 
                 key={block.id} 
-                onClick={() => {
+                onDoubleClick={() => {
                   if (!isMenuOpen && !isEditing) {
                     setActiveBlockId(isActive ? null : block.id);
-                    if (!isActive && !isCompleted) setSelectedSubject(block.subject);
                   }
                 }}
-                className={`relative overflow-visible rounded-[2rem] border transition-all duration-300 group ${
+                className={`relative overflow-visible rounded-[2rem] border transition-all duration-300 group cursor-pointer ${
                   isActive 
                     ? (isLight ? 'bg-white border-indigo-500 ring-2 ring-indigo-500/20 shadow-xl' : 'bg-[#0c0c0e] border-indigo-500 ring-2 ring-indigo-500/20 shadow-xl')
                     : isCompleted 
                       ? (isLight ? 'bg-zinc-100 border-zinc-200 opacity-60' : 'bg-zinc-900/20 border-zinc-800 opacity-60')
                       : (isLight ? 'bg-white border-zinc-200 hover:border-indigo-300' : 'bg-zinc-900/40 border-zinc-800 hover:border-indigo-500/40')
                 } ${isEditing ? 'ring-2 ring-indigo-500' : ''}`}
+                title={!isActive && !isCompleted ? "Duplo clique para vincular e iniciar" : ""}
               >
                 {/* Header do Bloco */}
                 <div className={`p-6 flex items-center justify-between ${isActive ? 'bg-indigo-600 text-white' : ''} rounded-t-[2rem]`}>

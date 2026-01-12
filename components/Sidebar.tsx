@@ -4,7 +4,7 @@ import {
   Layout, Zap, Target, BarChart2, CheckSquare, Calendar, 
   Trophy, Settings, Camera, HelpCircle, BookOpen, 
   ClipboardList, Sparkles, BookCheck, Briefcase, 
-  Route, Library, Clock, NotebookPen
+  Route, Library, Clock, NotebookPen, PieChart
 } from 'lucide-react';
 import { Tab, UserSettings } from '../types';
 
@@ -55,6 +55,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isOpen, setti
       items: [
         { id: 'share', icon: Camera, label: t.shareTitle },
         { id: 'conquistas', icon: Trophy, label: t.achievements },
+        { id: 'resumo', icon: PieChart, label: 'Resumo Geral' }, // Nova aba adicionada
         { id: 'settings', icon: Settings, label: t.settings },
       ]
     }
