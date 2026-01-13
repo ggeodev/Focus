@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Save, Check, X, Clock, Coffee, BookOpen, Layers, CheckCircle2, MoreVertical, Trash2, ListTodo, Plus, Play, Pause, RotateCcw, ChevronDown, MonitorPlay, Focus, Timer, Zap, Maximize2, Minimize2, CloudRain, Flame, Volume2, VolumeX } from 'lucide-react';
+import { Save, Check, X, Clock, Coffee, BookOpen, Layers, CheckCircle2, MoreVertical, Trash2, ListTodo, Plus, Play, Pause, RotateCcw, ChevronDown, MonitorPlay, Focus, Timer, Zap, Maximize2, Minimize2, CloudRain, Waves, Volume2, VolumeX } from 'lucide-react';
 import { TimerMode, PomoState, StudyBlock } from '../types';
 import { formatTime } from '../utils';
 
@@ -51,7 +51,7 @@ interface FocusTimerProps {
 const SOUNDS = {
   rain: 'https://actions.google.com/sounds/v1/weather/rain_heavy_loud.ogg',
   coffee: 'https://actions.google.com/sounds/v1/ambiences/coffee_shop.ogg',
-  fire: 'https://actions.google.com/sounds/v1/ambiences/fireplace.ogg'
+  ocean: 'https://actions.google.com/sounds/v1/water/waves_crashing_on_rock_beach.ogg'
 };
 
 const FocusTimer: React.FC<FocusTimerProps> = ({ 
@@ -94,7 +94,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   
   // New Features States
   const [isZenMode, setIsZenMode] = useState(false);
-  const [activeSound, setActiveSound] = useState<'rain' | 'coffee' | 'fire' | null>(null);
+  const [activeSound, setActiveSound] = useState<'rain' | 'coffee' | 'ocean' | null>(null);
   const [volume, setVolume] = useState(0.5);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -106,6 +106,11 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
 
   // Audio Handler
   useEffect(() => {
+    // Pausar qualquer som anterior antes de configurar o novo
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
+
     if (activeSound) {
       if (!audioRef.current) {
         audioRef.current = new Audio(SOUNDS[activeSound]);
@@ -116,20 +121,22 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
            audioRef.current.src = SOUNDS[activeSound];
         }
       }
-      audioRef.current.volume = volume;
+      
+      // Ajuste de volume: 
+      // Coffee ajustado para 0.8
+      // Ocean e Rain em 1.0 relativo
+      const adjustedVolume = activeSound === 'coffee' ? volume * 0.8 : volume;
+      audioRef.current.volume = adjustedVolume;
+      
       const playPromise = audioRef.current.play();
       if (playPromise !== undefined) {
         playPromise.catch(error => console.log("Audio play blocked", error));
       }
-    } else {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-    }
+    } 
     
     return () => {
-      // Cleanup on unmount or change
-      if (audioRef.current && !activeSound) {
+      // Cleanup on unmount or change: Pause unconditionally
+      if (audioRef.current) {
         audioRef.current.pause();
       }
     };
@@ -137,9 +144,10 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
 
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.volume = volume;
+      const adjustedVolume = activeSound === 'coffee' ? volume * 0.8 : volume;
+      audioRef.current.volume = adjustedVolume;
     }
-  }, [volume]);
+  }, [volume, activeSound]);
 
   // Handle Zen Mode Esc key
   useEffect(() => {
@@ -411,8 +419,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
               <button onClick={() => setActiveSound('coffee')} className={`p-3 rounded-xl transition-all ${activeSound === 'coffee' ? 'bg-amber-600 text-white shadow-lg' : 'text-zinc-400 hover:text-amber-500'}`} title="Cafeteria">
                 <Coffee size={18} />
               </button>
-              <button onClick={() => setActiveSound('fire')} className={`p-3 rounded-xl transition-all ${activeSound === 'fire' ? 'bg-orange-500 text-white shadow-lg' : 'text-zinc-400 hover:text-orange-500'}`} title="Lareira">
-                <Flame size={18} />
+              <button onClick={() => setActiveSound('ocean')} className={`p-3 rounded-xl transition-all ${activeSound === 'ocean' ? 'bg-cyan-500 text-white shadow-lg' : 'text-zinc-400 hover:text-cyan-500'}`} title="Oceano">
+                <Waves size={18} />
               </button>
            </div>
 
