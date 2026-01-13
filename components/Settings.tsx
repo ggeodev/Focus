@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, Clock, CheckSquare, Zap, Languages, Trash2, Settings as SettingsIcon, Flame, Terminal, Play, Key, X, Check, Sparkles, Lightbulb } from 'lucide-react';
+import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, Clock, CheckSquare, Zap, Languages, Trash2, Settings as SettingsIcon, Flame, Terminal, Play, Key, X, Check, Sparkles, Lightbulb, Plus } from 'lucide-react';
 import { UserSettings, AppState, QuestionData, Language } from '../types';
 import { formatTimeShort, calculateStreak } from '../utils';
 
@@ -14,16 +14,22 @@ interface SettingsProps {
   onReset: () => void;
   onUnlockAll?: () => void;
   onGenerateTestData?: () => void;
+  onAddSuggestion?: (text: string) => void;
+  onDeleteSuggestion?: (index: number) => void;
   t: any;
 }
 
 const TEST_MODE_PASSWORD = '705011FocusL';
 
-const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState, onExport, onImport, onReset, onUnlockAll, onGenerateTestData, t }) => {
+const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState, onExport, onImport, onReset, onUnlockAll, onGenerateTestData, onAddSuggestion, onDeleteSuggestion, t }) => {
   const isLight = theme === 'light';
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [passwordError, setPasswordError] = useState(false);
+  
+  // Lab Modal State
+  const [showLabModal, setShowLabModal] = useState(false);
+  const [newSuggestion, setNewSuggestion] = useState('');
 
   const isDivineUnlocked = appState.unlockedAchievements?.includes('div-101');
 
@@ -90,10 +96,10 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
     }
   };
 
-  const handleSuggestion = () => {
-    const suggestion = prompt("Tem alguma ideia para o Focus? (Será salva localmente por enquanto)");
-    if(suggestion) {
-        alert("Obrigado! Sua ideia foi registrada.");
+  const handleSaveSuggestion = () => {
+    if (newSuggestion.trim() && onAddSuggestion) {
+      onAddSuggestion(newSuggestion.trim());
+      setNewSuggestion('');
     }
   };
 
@@ -379,10 +385,78 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
       </div>
 
       <div className="flex justify-center opacity-30 hover:opacity-100 transition-opacity">
-        <button onClick={handleSuggestion} className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-2">
+        <button onClick={() => setShowLabModal(true)} className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-2">
            <Lightbulb size={12} /> Laboratório
         </button>
       </div>
+
+      {/* MODAL DO LABORATÓRIO */}
+      {showLabModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in bg-black/60 backdrop-blur-sm">
+          <div className={`w-full max-w-lg rounded-[2.5rem] p-8 shadow-2xl border flex flex-col gap-6 animate-slide-in relative ${
+            isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'
+          }`}>
+            <button 
+              onClick={() => setShowLabModal(false)} 
+              className={`absolute top-6 right-6 p-2 rounded-full transition-colors ${isLight ? 'hover:bg-zinc-100 text-zinc-400' : 'hover:bg-zinc-800 text-zinc-500'}`}
+            >
+              <X size={20} />
+            </button>
+
+            <div className="text-center mb-2">
+              <div className="flex items-center justify-center gap-3 mb-2">
+                <Lightbulb size={24} className="text-amber-500" />
+                <h3 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Laboratório</h3>
+              </div>
+              <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">Suas ideias para o futuro do Focus</p>
+            </div>
+
+            <div className="flex-1 overflow-y-auto max-h-[40vh] custom-scrollbar pr-2 space-y-3">
+              {(appState.suggestions || []).length > 0 ? (
+                (appState.suggestions || []).map((idea, index) => (
+                  <div key={index} className={`p-4 rounded-xl border flex items-start justify-between gap-3 ${
+                    isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'
+                  }`}>
+                    <p className={`text-sm font-medium leading-relaxed ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`}>{idea}</p>
+                    <button 
+                      onClick={() => onDeleteSuggestion && onDeleteSuggestion(index)}
+                      className="text-zinc-400 hover:text-red-500 p-1"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-10 opacity-40">
+                  <Lightbulb size={48} className="mx-auto mb-2 text-zinc-600" />
+                  <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Nenhuma ideia registrada ainda.</p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-2">
+              <input 
+                value={newSuggestion}
+                onChange={(e) => setNewSuggestion(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSaveSuggestion()}
+                placeholder="Digite sua ideia..."
+                className={`flex-1 px-5 py-4 rounded-2xl border outline-none font-bold text-sm transition-all ${
+                  isLight 
+                    ? 'bg-zinc-50 border-zinc-200 text-zinc-900 focus:border-indigo-500 focus:bg-white' 
+                    : 'bg-zinc-900 border-zinc-800 text-white focus:border-indigo-500 focus:bg-zinc-900'
+                }`}
+              />
+              <button 
+                onClick={handleSaveSuggestion}
+                disabled={!newSuggestion.trim()}
+                className={`px-6 rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 transition-all hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
+                <Plus size={24} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

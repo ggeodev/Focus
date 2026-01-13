@@ -153,6 +153,7 @@ export interface AppState {
   roteiros: Roteiro[];
   biblioteca: BibliotecaItem[];
   caderno: Note[]; // Added
+  suggestions?: string[]; // Lab suggestions
   lastResetDate?: string;
 }
 

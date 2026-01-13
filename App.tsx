@@ -74,7 +74,8 @@ const INITIAL_STATE: AppState = {
   projetos: [],
   roteiros: [],
   biblioteca: [],
-  caderno: [] 
+  caderno: [],
+  suggestions: [] 
 };
 
 const ALARM_SOUND_URL = 'https://actions.google.com/sounds/v1/alarms/beep_short.ogg';
@@ -685,6 +686,8 @@ const App: React.FC = () => {
             }} 
             onImport={(d) => updateState(() => d)} 
             onReset={() => { if(confirm('Resetar tudo?')) updateState(() => INITIAL_STATE); }} 
+            onAddSuggestion={(text) => updateState(p => ({...p, suggestions: [...(p.suggestions || []), text]}))}
+            onDeleteSuggestion={(index) => updateState(p => ({...p, suggestions: (p.suggestions || []).filter((_, i) => i !== index)}))}
           />
         )}
       </main>
