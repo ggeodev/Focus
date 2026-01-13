@@ -37,6 +37,19 @@ const CalendarView: React.FC<CalendarViewProps> = ({ logs, onDeleteLog, theme = 
     return days;
   }, [currentDate]);
 
+  // Calculate total hours for the *current displayed month*
+  const totalMonthDuration = useMemo(() => {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    
+    const logsInMonth = logs.filter(l => {
+      const d = new Date(l.date);
+      return d.getFullYear() === year && d.getMonth() === month;
+    });
+
+    return logsInMonth.reduce((acc, l) => acc + l.duration, 0);
+  }, [logs, currentDate]);
+
   const monthName = currentDate.toLocaleString(t.locale, { month: 'long' });
   const yearValue = currentDate.getFullYear();
 
@@ -78,22 +91,29 @@ const CalendarView: React.FC<CalendarViewProps> = ({ logs, onDeleteLog, theme = 
           <p className={isLight ? 'text-zinc-500 font-bold' : 'text-zinc-500 font-medium'}>{t.historySubtitle}</p>
         </div>
 
-        <div className={`flex items-center gap-4 p-2 rounded-2xl border ${isLight ? 'bg-zinc-100 border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
-          <button 
-            onClick={() => changeMonth(-1)}
-            className={`p-2 rounded-xl transition-colors ${isLight ? 'hover:bg-zinc-200 text-zinc-500' : 'hover:bg-zinc-800 text-zinc-400 hover:text-white'}`}
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <div className={`min-w-[140px] text-center font-bold text-lg capitalize ${isLight ? 'text-zinc-800' : 'text-white'}`}>
-            {monthName} <span className={`${isLight ? 'text-zinc-400' : 'text-zinc-500'} font-medium`}>{yearValue}</span>
+        <div className="flex flex-col items-end gap-2">
+          <div className={`flex items-center gap-4 p-2 rounded-2xl border ${isLight ? 'bg-zinc-100 border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
+            <button 
+              onClick={() => changeMonth(-1)}
+              className={`p-2 rounded-xl transition-colors ${isLight ? 'hover:bg-zinc-200 text-zinc-500' : 'hover:bg-zinc-800 text-zinc-400 hover:text-white'}`}
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <div className={`min-w-[140px] text-center font-bold text-lg capitalize ${isLight ? 'text-zinc-800' : 'text-white'}`}>
+              {monthName} <span className={`${isLight ? 'text-zinc-400' : 'text-zinc-500'} font-medium`}>{yearValue}</span>
+            </div>
+            <button 
+              onClick={() => changeMonth(1)}
+              className={`p-2 rounded-xl transition-colors ${isLight ? 'hover:bg-zinc-200 text-zinc-500' : 'hover:bg-zinc-800 text-zinc-400 hover:text-white'}`}
+            >
+              <ChevronRight size={20} />
+            </button>
           </div>
-          <button 
-            onClick={() => changeMonth(1)}
-            className={`p-2 rounded-xl transition-colors ${isLight ? 'hover:bg-zinc-200 text-zinc-500' : 'hover:bg-zinc-800 text-zinc-400 hover:text-white'}`}
-          >
-            <ChevronRight size={20} />
-          </button>
+          
+          {/* Minimalist Monthly Total */}
+          <div className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${isLight ? 'text-indigo-600 bg-indigo-50' : 'text-indigo-400 bg-indigo-500/10'}`}>
+            Total do Mês: {formatTimeShort(totalMonthDuration)}
+          </div>
         </div>
       </div>
 

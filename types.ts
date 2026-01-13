@@ -4,7 +4,7 @@ export type Tab =
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
   | 'share' | 'ajuda' | 'provas' | 'subjects_manage' | 'aitutor'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
-  | 'caderno'; // Added 'caderno'
+  | 'caderno';
 
 export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
 
@@ -84,8 +84,8 @@ export interface Projeto {
   tags: string[];
   capaUrl?: string;
   githubUrl?: string;
-  category?: 'idea' | 'portfolio'; // Novo campo para separar Kanban de Portfólio
-  notes?: string; // Novo campo para anotações de melhoria
+  category?: 'idea' | 'portfolio';
+  notes?: string;
   tarefas: ProjetoTarefa[];
 }
 
@@ -111,7 +111,7 @@ export interface BibliotecaItem {
   id: string;
   titulo: string;
   url: string;
-  descricao?: string; // Novo campo
+  descricao?: string;
   tags: string[];
 }
 
@@ -130,7 +130,7 @@ export interface AppState {
   subjects: string[];
   subjectColors: Record<string, string>;
   topics: Record<string, string[]>;
-  topicMetadata?: Record<string, Record<string, TopicMetadata>>; // Matéria -> Tópico -> Dados
+  topicMetadata?: Record<string, Record<string, TopicMetadata>>;
   logs: StudyLog[];
   goals: Record<string, number>;
   questions: Record<string, QuestionData>;
@@ -152,8 +152,8 @@ export interface AppState {
   projetos: Projeto[];
   roteiros: Roteiro[];
   biblioteca: BibliotecaItem[];
-  caderno: Note[]; // Added
-  suggestions?: string[]; // Lab suggestions
+  caderno: Note[];
+  suggestions?: string[];
   lastResetDate?: string;
 }
 
@@ -174,4 +174,11 @@ export interface AIAnalysis {
   strength: string;
   strategy: string;
   quote: string;
+  weeklyTargets: string[]; 
+}
+
+export interface AIMonthlyAnalysis {
+  monthSummary: string;
+  monthlyTargets: string[];
+  focusCorrection: string;
 }

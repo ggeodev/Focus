@@ -1,6 +1,6 @@
 
-import React, { useState, useEffect } from 'react';
-import { Save, Check, X, Clock, Coffee, BookOpen, Layers, CheckCircle2, MoreVertical, Trash2, ListTodo, Plus, Play, Pause, RotateCcw, ChevronDown, MonitorPlay, Focus, Timer, Zap } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Save, Check, X, Clock, Coffee, BookOpen, Layers, CheckCircle2, MoreVertical, Trash2, ListTodo, Plus, Play, Pause, RotateCcw, ChevronDown, MonitorPlay, Focus, Timer, Zap, Maximize2, Minimize2, CloudRain, Flame, Volume2, VolumeX } from 'lucide-react';
 import { TimerMode, PomoState, StudyBlock } from '../types';
 import { formatTime } from '../utils';
 
@@ -48,6 +48,12 @@ interface FocusTimerProps {
   setActiveBlockId: (id: string | null) => void;
 }
 
+const SOUNDS = {
+  rain: 'https://actions.google.com/sounds/v1/weather/rain_heavy_loud.ogg',
+  coffee: 'https://actions.google.com/sounds/v1/ambiences/coffee_shop.ogg',
+  fire: 'https://actions.google.com/sounds/v1/ambiences/fireplace.ogg'
+};
+
 const FocusTimer: React.FC<FocusTimerProps> = ({ 
   subjects, 
   studyBlocks,
@@ -85,12 +91,64 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [managingTasksBlockId, setManagingTasksBlockId] = useState<string | null>(null);
   const [modalNewTask, setModalNewTask] = useState('');
+  
+  // New Features States
+  const [isZenMode, setIsZenMode] = useState(false);
+  const [activeSound, setActiveSound] = useState<'rain' | 'coffee' | 'fire' | null>(null);
+  const [volume, setVolume] = useState(0.5);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const handleClickOutside = () => setMenuOpenId(null);
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
+
+  // Audio Handler
+  useEffect(() => {
+    if (activeSound) {
+      if (!audioRef.current) {
+        audioRef.current = new Audio(SOUNDS[activeSound]);
+        audioRef.current.loop = true;
+      } else {
+        // Change source if different
+        if (audioRef.current.src !== SOUNDS[activeSound]) {
+           audioRef.current.src = SOUNDS[activeSound];
+        }
+      }
+      audioRef.current.volume = volume;
+      const playPromise = audioRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(error => console.log("Audio play blocked", error));
+      }
+    } else {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    }
+    
+    return () => {
+      // Cleanup on unmount or change
+      if (audioRef.current && !activeSound) {
+        audioRef.current.pause();
+      }
+    };
+  }, [activeSound]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = volume;
+    }
+  }, [volume]);
+
+  // Handle Zen Mode Esc key
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isZenMode) setIsZenMode(false);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isZenMode]);
 
   // --- GRADIENT CIRCULAR PROGRESS ---
   const radius = 130;
@@ -196,14 +254,32 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
 
   const themeColors = getThemeColors();
 
+  // --- ZEN MODE CONTAINER ---
+  const Container = isZenMode ? 'div' : 'div';
+  const containerClasses = isZenMode 
+    ? `fixed inset-0 z-[100] flex flex-col items-center justify-center p-8 transition-all duration-700 animate-in fade-in zoom-in ${isLight ? 'bg-white' : 'bg-[#000000]'}` 
+    : 'grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto min-h-[85vh] items-start animate-fade-in pb-10 px-4';
+
+  const TimerWrapper = isZenMode ? 'div' : 'div';
+  const timerWrapperClasses = isZenMode ? 'scale-125 md:scale-150 transition-transform duration-700' : 'lg:col-span-5 flex flex-col items-center w-full sticky top-6 z-30';
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto min-h-[85vh] items-start animate-fade-in pb-10 px-4">
+    <Container className={containerClasses}>
       
+      {isZenMode && (
+        <button 
+          onClick={() => setIsZenMode(false)}
+          className={`absolute top-8 right-8 p-4 rounded-full transition-all ${isLight ? 'bg-zinc-100 hover:bg-zinc-200 text-zinc-500' : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400'}`}
+        >
+          <Minimize2 size={24} />
+        </button>
+      )}
+
       {/* --- COLUMN 1: THE COCKPIT (Timer & Focus) --- */}
-      <div className="lg:col-span-5 flex flex-col items-center w-full sticky top-6 z-30">
+      <TimerWrapper className={timerWrapperClasses}>
         
-        {/* 1. Mode Switcher (TOP) */}
-        <div className={`p-2 rounded-2xl flex items-center gap-1 mb-8 border shadow-sm transition-opacity duration-300 ${isTimerActive ? 'opacity-50 pointer-events-none' : 'opacity-100'} ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+        {/* 1. Mode Switcher (TOP) - Hidden in Zen if running */}
+        <div className={`p-2 rounded-2xl flex items-center gap-1 mb-8 border shadow-sm transition-opacity duration-300 ${isTimerActive ? 'opacity-50 pointer-events-none' : 'opacity-100'} ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'} ${isZenMode ? 'hidden' : ''}`}>
            <button 
              onClick={() => setMode('pomodoro')} 
              className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
@@ -233,7 +309,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
             : (isTimerActive ? 'bg-indigo-500/10 border-indigo-500/20 text-indigo-500 animate-pulse' : 'bg-zinc-500/10 border-zinc-500/20 text-zinc-500')
         }`}>
            <div className={`w-2 h-2 rounded-full ${isBreak ? 'bg-emerald-500' : (isTimerActive ? 'bg-indigo-500' : 'bg-zinc-500')}`}></div>
-           {isTimerActive ? themeColors.label : 'AGUARDANDO INÍCIO'}
+           {isZenMode ? selectedSubject || (isBreak ? 'PAUSA' : themeColors.label) : (isTimerActive ? themeColors.label : 'AGUARDANDO INÍCIO')}
         </div>
 
         {/* 3. THE TIMER (Centerpiece) - SCALED UP */}
@@ -322,8 +398,42 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
           </div>
         </div>
 
+        {/* --- EXTRA CONTROLS (Sound & Zen) --- */}
+        <div className={`flex gap-3 mb-8 animate-slide-up`}>
+           {/* Sound Toggle */}
+           <div className={`flex items-center gap-1 p-1 rounded-2xl border transition-all ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+              <button onClick={() => setActiveSound(null)} className={`p-3 rounded-xl transition-all ${!activeSound ? (isLight ? 'bg-zinc-100 text-zinc-900' : 'bg-zinc-800 text-white') : 'text-zinc-400'}`} title="Mudo">
+                <VolumeX size={18} />
+              </button>
+              <button onClick={() => setActiveSound('rain')} className={`p-3 rounded-xl transition-all ${activeSound === 'rain' ? 'bg-indigo-500 text-white shadow-lg' : 'text-zinc-400 hover:text-indigo-500'}`} title="Chuva">
+                <CloudRain size={18} />
+              </button>
+              <button onClick={() => setActiveSound('coffee')} className={`p-3 rounded-xl transition-all ${activeSound === 'coffee' ? 'bg-amber-600 text-white shadow-lg' : 'text-zinc-400 hover:text-amber-500'}`} title="Cafeteria">
+                <Coffee size={18} />
+              </button>
+              <button onClick={() => setActiveSound('fire')} className={`p-3 rounded-xl transition-all ${activeSound === 'fire' ? 'bg-orange-500 text-white shadow-lg' : 'text-zinc-400 hover:text-orange-500'}`} title="Lareira">
+                <Flame size={18} />
+              </button>
+           </div>
+
+           {/* Zen Mode Toggle */}
+           {!isZenMode && (
+             <button 
+               onClick={() => setIsZenMode(true)}
+               className={`p-4 rounded-2xl border flex items-center justify-center transition-all active:scale-95 ${
+                 isLight 
+                   ? 'bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50' 
+                   : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-white'
+               }`}
+               title="Modo Zen (Tela Cheia)"
+             >
+               <Maximize2 size={20} />
+             </button>
+           )}
+        </div>
+
         {/* 4. Subject Selector - MORE PROMINENT */}
-        <div className={`w-full max-w-sm relative z-20 rounded-3xl border transition-all duration-500 ${isLight ? 'bg-white border-zinc-200 shadow-lg shadow-zinc-200/50' : 'bg-[#0f0f11] border-zinc-800 shadow-xl shadow-black/50'}`}>
+        <div className={`w-full max-w-sm relative z-20 rounded-3xl border transition-all duration-500 ${isZenMode ? 'hidden' : ''} ${isLight ? 'bg-white border-zinc-200 shadow-lg shadow-zinc-200/50' : 'bg-[#0f0f11] border-zinc-800 shadow-xl shadow-black/50'}`}>
             <div className={`relative flex items-center px-6 py-4 rounded-3xl`}>
                <div className={`mr-4 ${isBreak ? 'text-emerald-500' : (selectedSubject ? 'text-indigo-500' : 'text-zinc-500')}`}>
                   {isBreak ? <Coffee size={24} /> : <BookOpen size={24} />}
@@ -357,7 +467,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         </div>
 
         {/* 5. Config Inputs (Collapsible) - LARGER TOUCH TARGETS */}
-        {isPomo && !isBreak && !isTimerActive && (
+        {isPomo && !isBreak && !isTimerActive && !isZenMode && (
           <div className="flex items-center gap-6 mt-8 animate-slide-down">
              <div className="flex flex-col items-center">
                <span className={`text-[10px] font-black uppercase tracking-wider mb-2 ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>Foco (min)</span>
@@ -384,156 +494,158 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
              </div>
           </div>
         )}
-      </div>
+      </TimerWrapper>
 
-      {/* --- COLUMN 2: THE FLOW (Blocks & Tasks) --- */}
-      <div className="lg:col-span-7 flex flex-col gap-6 w-full">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
-              <Layers size={24} />
-            </div>
-            <div>
-              <h2 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Fluxo de Trabalho</h2>
-              <p className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Planejamento do Dia</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-4 pb-20">
-          {studyBlocks.length === 0 && (
-            <div className={`py-16 rounded-[2.5rem] border-2 border-dashed flex flex-col items-center justify-center text-center gap-4 ${isLight ? 'border-zinc-200 bg-zinc-50/50' : 'border-zinc-800 bg-zinc-900/20'}`}>
-              <div className="p-4 rounded-full bg-zinc-500/10 text-zinc-500">
-                <ListTodo size={32} />
+      {/* --- COLUMN 2: THE FLOW (Blocks & Tasks) - Hidden in Zen Mode --- */}
+      {!isZenMode && (
+        <div className="lg:col-span-7 flex flex-col gap-6 w-full">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+                <Layers size={24} />
               </div>
               <div>
-                <p className="text-sm font-bold text-zinc-500">Nenhum bloco planejado.</p>
-                <p className="text-xs text-zinc-600 mt-1">Configure no Cronograma.</p>
+                <h2 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Fluxo de Trabalho</h2>
+                <p className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Planejamento do Dia</p>
               </div>
             </div>
-          )}
+          </div>
 
-          {studyBlocks.map((block, index) => {
-            const isActive = activeBlockId === block.id;
-            const isCompleted = block.status === 'completed';
-            const isMenuOpen = menuOpenId === block.id;
-            const completedTasks = block.tasks.filter(t => t.done).length;
-            const totalTasks = block.tasks.length;
-            const progressPct = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
-            
-            return (
-              <div 
-                key={block.id} 
-                onDoubleClick={() => { if (!isMenuOpen) setActiveBlockId(isActive ? null : block.id); }}
-                className={`relative group rounded-[2rem] transition-all duration-500 border overflow-visible ${
-                  isActive 
-                    ? (isLight ? 'bg-white border-indigo-500 shadow-xl shadow-indigo-500/10 scale-[1.02]' : 'bg-[#0f0f11] border-indigo-500 shadow-2xl shadow-indigo-500/10 scale-[1.02]')
-                    : isCompleted
-                      ? (isLight ? 'bg-emerald-50 border-emerald-200 shadow-sm' : 'bg-emerald-950/20 border-emerald-900/40')
-                      : (isLight ? 'bg-white border-zinc-200 hover:border-indigo-300 hover:shadow-lg' : 'bg-zinc-900/40 border-zinc-800 hover:bg-zinc-900/60 hover:border-zinc-700')
-                }`}
-              >
-                {/* Active Indicator & Status Line */}
-                <div className={`absolute left-0 top-8 bottom-8 w-1 rounded-r-full transition-all ${
-                  isActive ? 'bg-indigo-500 h-auto' : (isCompleted ? 'bg-emerald-500 h-auto' : 'bg-zinc-700 h-4 top-1/2 -translate-y-1/2 opacity-20')
-                }`}></div>
-
-                <div className="p-6 pl-8 flex flex-col gap-4">
-                  {/* Header Row */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4 overflow-hidden">
-                      <div className={`w-10 h-10 rounded-2xl flex items-center justify-center text-sm font-black shrink-0 transition-colors ${
-                        isActive ? 'bg-indigo-600 text-white shadow-lg' : (isCompleted ? 'bg-emerald-500 text-white' : (isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-800 text-zinc-500'))
-                      }`}>
-                        {isCompleted ? <Check size={18} strokeWidth={3} /> : index + 1}
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span className={`font-bold text-lg truncate ${isActive ? 'text-indigo-500' : (isCompleted ? (isLight ? 'text-emerald-700' : 'text-emerald-400') : (isLight ? 'text-slate-700' : 'text-zinc-200'))}`}>
-                          {block.subject}
-                        </span>
-                        <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                           <Clock size={12} className={isCompleted ? (isLight ? 'text-emerald-500' : 'text-emerald-500/60') : "text-zinc-500"} />
-                           <input 
-                             type="time" 
-                             value={block.startTime || ''} 
-                             onChange={(e) => handleBlockTimeChange(block.id, e.target.value)}
-                             className={`bg-transparent text-xs font-bold outline-none w-16 ${isCompleted ? (isLight ? 'text-emerald-600' : 'text-emerald-400') : (isLight ? 'text-zinc-500' : 'text-zinc-500')} hover:text-indigo-500 focus:text-indigo-500 transition-colors`}
-                           />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 relative">
-                       {totalTasks > 0 && (
-                         <div className="hidden md:flex flex-col items-end mr-2">
-                            <span className={`text-[9px] font-black uppercase tracking-widest ${isCompleted ? (isLight ? 'text-emerald-600' : 'text-emerald-400') : (isLight ? 'text-zinc-400' : 'text-zinc-600')}`}>{completedTasks}/{totalTasks}</span>
-                            <div className={`w-12 h-1 rounded-full ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
-                               <div className={`h-full rounded-full ${isActive ? 'bg-indigo-500' : (isCompleted ? 'bg-emerald-500' : 'bg-zinc-500')}`} style={{ width: `${progressPct}%` }}></div>
-                            </div>
-                         </div>
-                       )}
-                       {/* Menu Trigger */}
-                       <button 
-                         onClick={(e) => { e.stopPropagation(); setMenuOpenId(isMenuOpen ? null : block.id); }}
-                         className={`p-2 rounded-xl transition-all ${isLight ? 'hover:bg-zinc-100 text-zinc-400' : 'hover:bg-zinc-800 text-zinc-500'} ${isMenuOpen ? 'bg-zinc-100 dark:bg-zinc-800 text-indigo-500' : ''}`}
-                       >
-                         <MoreVertical size={18} />
-                       </button>
-
-                       {/* Dropdown Menu */}
-                       {isMenuOpen && (
-                         <div className={`absolute right-0 top-full mt-2 w-48 rounded-2xl shadow-2xl border z-50 overflow-hidden animate-slide-in-fast ${isLight ? 'bg-white border-zinc-100' : 'bg-[#18181b] border-zinc-800'}`} onClick={e => e.stopPropagation()}>
-                            <button onClick={() => { setManagingTasksBlockId(block.id); setMenuOpenId(null); }} className="w-full text-left px-4 py-3 text-xs font-bold hover:bg-indigo-50 dark:hover:bg-indigo-900/20 flex items-center gap-2"><ListTodo size={14} /> Checklist</button>
-                            <button onClick={() => toggleBlockStatus(block.id)} className="w-full text-left px-4 py-3 text-xs font-bold hover:bg-emerald-50 dark:hover:bg-emerald-900/20 flex items-center gap-2">{isCompleted ? <RotateCcw size={14} /> : <CheckCircle2 size={14} />} {isCompleted ? 'Reabrir' : 'Concluir'}</button>
-                            <div className="h-px bg-zinc-100 dark:bg-zinc-800 mx-2 my-1"></div>
-                            <button onClick={() => deleteBlock(block.id)} className="w-full text-left px-4 py-3 text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 flex items-center gap-2"><Trash2 size={14} /> Excluir</button>
-                         </div>
-                       )}
-                    </div>
-                  </div>
-
-                  {/* Tasks Preview / Quick Input */}
-                  {(isActive || block.tasks.length > 0) && (
-                    <div className={`pl-14 transition-all duration-500 animate-slide-down`}>
-                      {block.tasks.length > 0 && (
-                        <div className="space-y-2 mb-4">
-                          {block.tasks.map(task => (
-                            <div key={task.id} className="flex items-start gap-3 group/task cursor-pointer" onClick={(e) => { e.stopPropagation(); toggleTask(block.id, task.id); }}>
-                              <div className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center transition-colors ${
-                                task.done 
-                                  ? 'bg-emerald-500 border-emerald-500 text-white' 
-                                  : (isLight ? 'border-zinc-300 text-transparent hover:border-emerald-400' : 'border-zinc-700 text-transparent hover:border-emerald-500')
-                              }`}>
-                                <Check size={10} strokeWidth={4} />
-                              </div>
-                              <span className={`text-sm font-medium leading-tight flex-1 ${task.done ? 'line-through text-zinc-400' : (isLight ? 'text-zinc-600' : 'text-zinc-300')}`}>
-                                {task.text}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      
-                      {isActive && !isCompleted && (
-                        <div className="relative group/input" onClick={e => e.stopPropagation()}>
-                          <textarea
-                            value={quickInputText}
-                            onChange={(e) => setQuickInputText(e.target.value)}
-                            onKeyDown={(e) => { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleQuickInput(block.id, quickInputText); }}}
-                            placeholder="Adicionar tarefa rápida..."
-                            className={`w-full bg-transparent text-sm font-medium outline-none resize-none overflow-hidden h-8 min-h-[32px] focus:h-20 transition-all placeholder:text-zinc-500 ${isLight ? 'text-zinc-800 border-b border-zinc-200 focus:border-indigo-500' : 'text-zinc-200 border-b border-zinc-800 focus:border-indigo-500'}`}
-                          />
-                          <Plus size={14} className="absolute right-0 top-2 text-zinc-400 pointer-events-none" />
-                        </div>
-                      )}
-                    </div>
-                  )}
+          <div className="space-y-4 pb-20">
+            {studyBlocks.length === 0 && (
+              <div className={`py-16 rounded-[2.5rem] border-2 border-dashed flex flex-col items-center justify-center text-center gap-4 ${isLight ? 'border-zinc-200 bg-zinc-50/50' : 'border-zinc-800 bg-zinc-900/20'}`}>
+                <div className="p-4 rounded-full bg-zinc-500/10 text-zinc-500">
+                  <ListTodo size={32} />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-zinc-500">Nenhum bloco planejado.</p>
+                  <p className="text-xs text-zinc-600 mt-1">Configure no Cronograma.</p>
                 </div>
               </div>
-            );
-          })}
+            )}
+
+            {studyBlocks.map((block, index) => {
+              const isActive = activeBlockId === block.id;
+              const isCompleted = block.status === 'completed';
+              const isMenuOpen = menuOpenId === block.id;
+              const completedTasks = block.tasks.filter(t => t.done).length;
+              const totalTasks = block.tasks.length;
+              const progressPct = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+              
+              return (
+                <div 
+                  key={block.id} 
+                  onDoubleClick={() => { if (!isMenuOpen) setActiveBlockId(isActive ? null : block.id); }}
+                  className={`relative group rounded-[2rem] transition-all duration-500 border overflow-visible ${
+                    isActive 
+                      ? (isLight ? 'bg-white border-indigo-500 shadow-xl shadow-indigo-500/10 scale-[1.02]' : 'bg-[#0f0f11] border-indigo-500 shadow-2xl shadow-indigo-500/10 scale-[1.02]')
+                      : isCompleted
+                        ? (isLight ? 'bg-emerald-50 border-emerald-200 shadow-sm' : 'bg-emerald-950/20 border-emerald-900/40')
+                        : (isLight ? 'bg-white border-zinc-200 hover:border-indigo-300 hover:shadow-lg' : 'bg-zinc-900/40 border-zinc-800 hover:bg-zinc-900/60 hover:border-zinc-700')
+                  }`}
+                >
+                  {/* Active Indicator & Status Line */}
+                  <div className={`absolute left-0 top-8 bottom-8 w-1 rounded-r-full transition-all ${
+                    isActive ? 'bg-indigo-500 h-auto' : (isCompleted ? 'bg-emerald-500 h-auto' : 'bg-zinc-700 h-4 top-1/2 -translate-y-1/2 opacity-20')
+                  }`}></div>
+
+                  <div className="p-6 pl-8 flex flex-col gap-4">
+                    {/* Header Row */}
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4 overflow-hidden">
+                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center text-sm font-black shrink-0 transition-colors ${
+                          isActive ? 'bg-indigo-600 text-white shadow-lg' : (isCompleted ? 'bg-emerald-500 text-white' : (isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-800 text-zinc-500'))
+                        }`}>
+                          {isCompleted ? <Check size={18} strokeWidth={3} /> : index + 1}
+                        </div>
+                        <div className="flex flex-col min-w-0">
+                          <span className={`font-bold text-lg truncate ${isActive ? 'text-indigo-500' : (isCompleted ? (isLight ? 'text-emerald-700' : 'text-emerald-400') : (isLight ? 'text-slate-700' : 'text-zinc-200'))}`}>
+                            {block.subject}
+                          </span>
+                          <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
+                             <Clock size={12} className={isCompleted ? (isLight ? 'text-emerald-500' : 'text-emerald-500/60') : "text-zinc-500"} />
+                             <input 
+                               type="time" 
+                               value={block.startTime || ''} 
+                               onChange={(e) => handleBlockTimeChange(block.id, e.target.value)}
+                               className={`bg-transparent text-xs font-bold outline-none w-16 ${isCompleted ? (isLight ? 'text-emerald-600' : 'text-emerald-400') : (isLight ? 'text-zinc-500' : 'text-zinc-500')} hover:text-indigo-500 focus:text-indigo-500 transition-colors`}
+                             />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 relative">
+                         {totalTasks > 0 && (
+                           <div className="hidden md:flex flex-col items-end mr-2">
+                              <span className={`text-[9px] font-black uppercase tracking-widest ${isCompleted ? (isLight ? 'text-emerald-600' : 'text-emerald-400') : (isLight ? 'text-zinc-400' : 'text-zinc-600')}`}>{completedTasks}/{totalTasks}</span>
+                              <div className={`w-12 h-1 rounded-full ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
+                                 <div className={`h-full rounded-full ${isActive ? 'bg-indigo-500' : (isCompleted ? 'bg-emerald-500' : 'bg-zinc-500')}`} style={{ width: `${progressPct}%` }}></div>
+                              </div>
+                           </div>
+                         )}
+                         {/* Menu Trigger */}
+                         <button 
+                           onClick={(e) => { e.stopPropagation(); setMenuOpenId(isMenuOpen ? null : block.id); }}
+                           className={`p-2 rounded-xl transition-all ${isLight ? 'hover:bg-zinc-100 text-zinc-400' : 'hover:bg-zinc-800 text-zinc-500'} ${isMenuOpen ? 'bg-zinc-100 dark:bg-zinc-800 text-indigo-500' : ''}`}
+                         >
+                           <MoreVertical size={18} />
+                         </button>
+
+                         {/* Dropdown Menu */}
+                         {isMenuOpen && (
+                           <div className={`absolute right-0 top-full mt-2 w-48 rounded-2xl shadow-2xl border z-50 overflow-hidden animate-slide-in-fast ${isLight ? 'bg-white border-zinc-100' : 'bg-[#18181b] border-zinc-800'}`} onClick={e => e.stopPropagation()}>
+                              <button onClick={() => { setManagingTasksBlockId(block.id); setMenuOpenId(null); }} className="w-full text-left px-4 py-3 text-xs font-bold hover:bg-indigo-50 dark:hover:bg-indigo-900/20 flex items-center gap-2"><ListTodo size={14} /> Checklist</button>
+                              <button onClick={() => toggleBlockStatus(block.id)} className="w-full text-left px-4 py-3 text-xs font-bold hover:bg-emerald-50 dark:hover:bg-emerald-900/20 flex items-center gap-2">{isCompleted ? <RotateCcw size={14} /> : <CheckCircle2 size={14} />} {isCompleted ? 'Reabrir' : 'Concluir'}</button>
+                              <div className="h-px bg-zinc-100 dark:bg-zinc-800 mx-2 my-1"></div>
+                              <button onClick={() => deleteBlock(block.id)} className="w-full text-left px-4 py-3 text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 flex items-center gap-2"><Trash2 size={14} /> Excluir</button>
+                           </div>
+                         )}
+                      </div>
+                    </div>
+
+                    {/* Tasks Preview / Quick Input */}
+                    {(isActive || block.tasks.length > 0) && (
+                      <div className={`pl-14 transition-all duration-500 animate-slide-down`}>
+                        {block.tasks.length > 0 && (
+                          <div className="space-y-2 mb-4">
+                            {block.tasks.map(task => (
+                              <div key={task.id} className="flex items-start gap-3 group/task cursor-pointer" onClick={(e) => { e.stopPropagation(); toggleTask(block.id, task.id); }}>
+                                <div className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center transition-colors ${
+                                  task.done 
+                                    ? 'bg-emerald-500 border-emerald-500 text-white' 
+                                    : (isLight ? 'border-zinc-300 text-transparent hover:border-emerald-400' : 'border-zinc-700 text-transparent hover:border-emerald-500')
+                                }`}>
+                                  <Check size={10} strokeWidth={4} />
+                                </div>
+                                <span className={`text-sm font-medium leading-tight flex-1 ${task.done ? 'line-through text-zinc-400' : (isLight ? 'text-zinc-600' : 'text-zinc-300')}`}>
+                                  {task.text}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        
+                        {isActive && !isCompleted && (
+                          <div className="relative group/input" onClick={e => e.stopPropagation()}>
+                            <textarea
+                              value={quickInputText}
+                              onChange={(e) => setQuickInputText(e.target.value)}
+                              onKeyDown={(e) => { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleQuickInput(block.id, quickInputText); }}}
+                              placeholder="Adicionar tarefa rápida..."
+                              className={`w-full bg-transparent text-sm font-medium outline-none resize-none overflow-hidden h-8 min-h-[32px] focus:h-20 transition-all placeholder:text-zinc-500 ${isLight ? 'text-zinc-800 border-b border-zinc-200 focus:border-indigo-500' : 'text-zinc-200 border-b border-zinc-800 focus:border-indigo-500'}`}
+                            />
+                            <Plus size={14} className="absolute right-0 top-2 text-zinc-400 pointer-events-none" />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Checklist Modal */}
       {managingTasksBlockId && managingBlock && (
@@ -576,7 +688,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
           </div>
         </div>
       )}
-    </div>
+    </Container>
   );
 };
 

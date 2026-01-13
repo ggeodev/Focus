@@ -474,6 +474,14 @@ const App: React.FC = () => {
     });
   };
 
+  const handleUpdateQuestion = (subject: string, data: QuestionData, logChange: { correct: number, incorrect: number, topic?: string }) => {
+    updateState(prev => ({
+      ...prev, 
+      questions: {...prev.questions, [subject]: data}, 
+      questionLogs: [...prev.questionLogs, {id: Date.now(), date: new Date().toISOString(), subject: subject, ...logChange}]
+    }));
+  };
+
   const checkAchievements = useCallback(() => {
     const newlyUnlocked: string[] = [];
     ACHIEVEMENTS.forEach(ach => {
@@ -579,7 +587,14 @@ const App: React.FC = () => {
           />
         )}
 
-        {activeTab === 'aitutor' && <AITutorView state={appData} theme={appData.settings.theme} t={t} />}
+        {activeTab === 'aitutor' && (
+          <AITutorView 
+            state={appData} 
+            theme={appData.settings.theme} 
+            t={t} 
+            onUpdateStats={handleUpdateQuestion}
+          />
+        )}
         {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
@@ -647,11 +662,7 @@ const App: React.FC = () => {
             onAddTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: [...(p.topics[s] || []), t] } }))}
             onDeleteTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].filter(i => i !== t) } }))}
             onRenameTopic={(s, oldT, newT) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].map(i => i === oldT ? newT : i) } }))}
-            onUpdateQuestion={(s, d, l) => updateState(p => ({
-              ...p, 
-              questions: {...p.questions, [s]: d}, 
-              questionLogs: [...p.questionLogs, {id: Date.now(), date: new Date().toISOString(), subject: s, ...l}]
-            }))}
+            onUpdateQuestion={handleUpdateQuestion}
             onUpdateTopicMetadata={(subject, topic, meta) => updateState(p => ({
               ...p,
               topicMetadata: {

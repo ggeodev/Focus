@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
-import { Route, CheckCircle2, Circle, ChevronDown, ChevronRight, Trophy, ArrowLeft, Plus, Trash2, MoreVertical, X } from 'lucide-react';
+import { Route, CheckCircle2, Circle, ChevronDown, ChevronRight, Trophy, ArrowLeft, Plus, Trash2, MoreVertical, X, ChevronUp } from 'lucide-react';
 import { AppState, Roteiro, RoteiroModulo, RoteiroTarefa } from '../types';
 
 interface RoadmapsViewProps {
@@ -68,6 +68,26 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
     }));
   };
 
+  const moveModule = (e: React.MouseEvent, roadmapId: string, moduleId: string, direction: 'up' | 'down') => {
+    e.stopPropagation();
+    updateState(prev => ({
+      ...prev,
+      roteiros: prev.roteiros.map(r => {
+        if (r.id !== roadmapId) return r;
+        const index = r.modulos.findIndex(m => m.id === moduleId);
+        if (index === -1) return r;
+        
+        const newModules = [...r.modulos];
+        if (direction === 'up' && index > 0) {
+          [newModules[index], newModules[index - 1]] = [newModules[index - 1], newModules[index]];
+        } else if (direction === 'down' && index < newModules.length - 1) {
+          [newModules[index], newModules[index + 1]] = [newModules[index + 1], newModules[index]];
+        }
+        return { ...r, modulos: newModules };
+      })
+    }));
+  };
+
   const handleDeleteModule = (moduleId: string) => {
     if (!selectedRoadmapId || !confirm("Excluir este módulo e todas as suas aulas?")) return;
 
@@ -110,6 +130,31 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
     }));
 
     setNewTaskValues(prev => ({ ...prev, [moduleId]: '' }));
+  };
+
+  const moveTask = (roadmapId: string, moduleId: string, taskId: string, direction: 'up' | 'down') => {
+    updateState(prev => ({
+      ...prev,
+      roteiros: prev.roteiros.map(r => {
+        if (r.id !== roadmapId) return r;
+        return {
+          ...r,
+          modulos: r.modulos.map(m => {
+            if (m.id !== moduleId) return m;
+            const index = m.tarefas.findIndex(t => t.id === taskId);
+            if (index === -1) return m;
+
+            const newTasks = [...m.tarefas];
+            if (direction === 'up' && index > 0) {
+              [newTasks[index], newTasks[index - 1]] = [newTasks[index - 1], newTasks[index]];
+            } else if (direction === 'down' && index < newTasks.length - 1) {
+              [newTasks[index], newTasks[index + 1]] = [newTasks[index + 1], newTasks[index]];
+            }
+            return { ...m, tarefas: newTasks };
+          })
+        };
+      })
+    }));
   };
 
   const handleDeleteTask = (moduleId: string, taskId: string) => {
@@ -361,6 +406,10 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                   </div>
                 </button>
                 <div className="flex items-center gap-2">
+                   <div className="flex items-center gap-1 mr-2 opacity-50 group-hover:opacity-100 hover:opacity-100 transition-opacity">
+                      <button onClick={(e) => moveModule(e, selectedRoadmap.id, modulo.id, 'up')} className={`p-1 rounded hover:bg-zinc-700 ${isLight ? 'hover:bg-zinc-200' : ''}`}><ChevronUp size={16} /></button>
+                      <button onClick={(e) => moveModule(e, selectedRoadmap.id, modulo.id, 'down')} className={`p-1 rounded hover:bg-zinc-700 ${isLight ? 'hover:bg-zinc-200' : ''}`}><ChevronDown size={16} /></button>
+                   </div>
                    <button 
                       onClick={() => handleDeleteModule(modulo.id)}
                       className="p-2 text-zinc-500 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors"
@@ -406,12 +455,19 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                       }`}>
                         {task.titulo}
                       </button>
-                      <button 
-                        onClick={() => handleDeleteTask(modulo.id, task.id)}
-                        className="opacity-0 group-hover/task:opacity-100 p-2 text-zinc-500 hover:text-rose-500 transition-all"
-                      >
-                         <X size={16} />
-                      </button>
+                      
+                      <div className="flex gap-1 opacity-0 group-hover/task:opacity-100 transition-opacity items-center">
+                        <div className="flex flex-col gap-1 mr-2">
+                          <button onClick={() => moveTask(selectedRoadmap.id, modulo.id, task.id, 'up')} className={`p-0.5 rounded hover:bg-zinc-700 ${isLight ? 'hover:bg-zinc-200' : ''}`}><ChevronUp size={12}/></button>
+                          <button onClick={() => moveTask(selectedRoadmap.id, modulo.id, task.id, 'down')} className={`p-0.5 rounded hover:bg-zinc-700 ${isLight ? 'hover:bg-zinc-200' : ''}`}><ChevronDown size={12}/></button>
+                        </div>
+                        <button 
+                          onClick={() => handleDeleteTask(modulo.id, task.id)}
+                          className="p-2 text-zinc-500 hover:text-rose-500 transition-all"
+                        >
+                           <X size={16} />
+                        </button>
+                      </div>
                     </div>
                   ))}
                   

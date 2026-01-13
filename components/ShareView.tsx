@@ -2,7 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { Camera, Clock, Trophy, Calendar, Monitor, Smartphone, Eye, EyeOff, Flame, Download } from 'lucide-react';
 import { AppState } from '../types';
-import { formatTimeShort, calculateStreak, toLocalISO } from '../utils';
+import { formatTimeShort, calculateStreak } from '../utils';
 import { ACHIEVEMENTS } from '../constants/achievements';
 import { toPng } from 'html-to-image';
 
@@ -31,7 +31,6 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
     startOfPeriod.setHours(0, 0, 0, 0);
 
     if (period === 'week') {
-      // Início da semana (Segunda ou Domingo conforme preferência, usando Domingo aqui)
       const day = startOfPeriod.getDay(); // 0 (Sun) to 6 (Sat)
       const diff = startOfPeriod.getDate() - day + (day === 0 ? -6 : 1); // Ajuste para segunda-feira como início
       startOfPeriod.setDate(diff);
@@ -40,7 +39,6 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
     } else if (period === 'year') {
       startOfPeriod.setMonth(0, 1); // 1 de Janeiro do ano atual
     }
-    // Para 'day', já está configurado como hoje 00:00
 
     const startTime = startOfPeriod.getTime();
 
@@ -57,8 +55,6 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
       subjectTimes[l.subject] = (subjectTimes[l.subject] || 0) + l.duration;
     });
     
-    // Increased slice limit to show more subjects if needed, 
-    // relying on flexible height to fit them.
     const topSubjects = Object.entries(subjectTimes)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8); // Show top 8
@@ -108,6 +104,9 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
     }
   };
 
+  // Determine the color for the Streak based on achievement difficulty
+  const streakColorClass = achievement ? getDifficultyTextColor(achievement.difficulty) : 'text-orange-500';
+
   const getTitleColor = () => {
     if (isDivine) return 'text-white drop-shadow-[0_0_8px_rgba(245,158,11,0.8)]';
     if (isLegendary) return 'text-red-500';
@@ -130,7 +129,6 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const day = String(date.getDate()).padStart(2, '0');
         const year = date.getFullYear();
-        // Alterado para apenas a data: MM-DD-YYYY.png
         link.download = `${month}-${day}-${year}.png`;
         link.href = dataUrl;
         link.click();
@@ -204,11 +202,11 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
             
             {currentStreak > 0 && layoutMode === 'stories' && (
               <div className="absolute top-8 right-8 flex flex-col items-center animate-bounce-subtle z-30">
-                <div className="p-3 bg-orange-500 rounded-2xl text-white shadow-lg shadow-orange-500/40 relative animate-shine">
-                  <Flame size={24} fill="white" />
+                <div className={`p-3 rounded-2xl shadow-lg relative animate-shine bg-white/10 backdrop-blur-sm border border-white/10`}>
+                  <Flame size={24} className={streakColorClass} fill="currentColor" />
                 </div>
-                <span className="text-xl font-black mt-1 text-orange-500">{currentStreak}</span>
-                <span className="text-[8px] font-black uppercase tracking-widest text-orange-600/60">{t.day}s</span>
+                <span className={`text-xl font-black mt-1 ${streakColorClass}`}>{currentStreak}</span>
+                <span className={`text-[8px] font-black uppercase tracking-widest opacity-60 ${streakColorClass}`}>{t.day}s</span>
               </div>
             )}
 
@@ -265,10 +263,10 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                   {currentStreak > 0 && layoutMode === 'web' && (
                     <div className="space-y-1 animate-fade-in">
                       <div className="flex items-center gap-2">
-                        <Flame size={16} className="text-orange-500" />
+                        <Flame size={16} className={streakColorClass} />
                         <span className={`font-black uppercase tracking-[0.25em] text-[11px] ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>SEQUÊNCIA ATUAL</span>
                       </div>
-                      <h2 className={`font-black font-mono tracking-tighter text-6xl text-orange-500`}>
+                      <h2 className={`font-black font-mono tracking-tighter text-6xl ${streakColorClass}`}>
                         {currentStreak} {t.day.toUpperCase()}S
                       </h2>
                     </div>
