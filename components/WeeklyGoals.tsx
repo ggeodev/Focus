@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Target, ListTodo, Plus, CheckCircle2, Circle, Trash2 } from 'lucide-react';
+import { Target, ListTodo, Plus, CheckCircle2, Circle, Trash2, CalendarRange } from 'lucide-react';
 import { StudyLog, MetaTarefa } from '../types';
 import { formatTimeShort, toLocalISO, getStartOfWeekISO } from '../utils';
 
@@ -10,86 +10,99 @@ interface WeeklyGoalsProps {
   goals: Record<string, number>;
   onSetGoal: (subject: string, hours: number) => void;
   metas: MetaTarefa[];
+  metasMensais: MetaTarefa[]; // New prop
   onAddMeta: (text: string) => void;
   onToggleMeta: (id: string) => void;
   onDeleteMeta: (id: string) => void;
+  onAddMetaMensal: (text: string) => void;
+  onToggleMetaMensal: (id: string) => void;
+  onDeleteMetaMensal: (id: string) => void;
   theme?: 'dark' | 'light';
   t: any;
 }
 
 const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({ 
   subjects, logs, goals, onSetGoal, 
-  metas = [], onAddMeta, onToggleMeta, onDeleteMeta,
+  metas = [], metasMensais = [], 
+  onAddMeta, onToggleMeta, onDeleteMeta,
+  onAddMetaMensal, onToggleMetaMensal, onDeleteMetaMensal,
   theme = 'dark', t 
 }) => {
   const isLight = theme === 'light';
   const [newMeta, setNewMeta] = useState('');
+  const [newMetaMensal, setNewMetaMensal] = useState('');
 
   // Use centralized Sunday-start logic
   const startOfWeek = getStartOfWeekISO();
   const logsThisWeek = logs.filter(l => toLocalISO(new Date(l.date)) >= startOfWeek);
 
-  const handleAdd = () => {
-    if (!newMeta.trim()) return;
-    onAddMeta(newMeta);
-    setNewMeta('');
+  const handleAdd = (type: 'weekly' | 'monthly') => {
+    if (type === 'weekly') {
+        if (!newMeta.trim()) return;
+        onAddMeta(newMeta);
+        setNewMeta('');
+    } else {
+        if (!newMetaMensal.trim()) return;
+        onAddMetaMensal(newMetaMensal);
+        setNewMetaMensal('');
+    }
   };
 
-  const tasksTotal = metas.length;
-  const tasksDone = metas.filter(m => m.concluido).length;
-  const tasksProgress = tasksTotal > 0 ? (tasksDone / tasksTotal) * 100 : 0;
+  const renderGoalSection = (
+    title: string, 
+    items: MetaTarefa[], 
+    inputValue: string, 
+    setInputValue: (val: string) => void,
+    onAdd: () => void,
+    onToggle: (id: string) => void,
+    onDelete: (id: string) => void,
+    icon: React.ReactNode,
+    colorClass: string,
+    progressBarColor: string
+  ) => {
+    const tasksTotal = items.length;
+    const tasksDone = items.filter(m => m.concluido).length;
+    const tasksProgress = tasksTotal > 0 ? (tasksDone / tasksTotal) * 100 : 0;
 
-  return (
-    <div className="space-y-12 animate-fade-in pb-20">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
-            <Target size={24} />
-          </div>
-          <h1 className={`text-3xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>{t.weeklyGoalsTitle || 'Metas Semanais'}</h1>
-        </div>
-        <p className={isLight ? 'text-zinc-500 font-bold' : 'text-zinc-500 font-medium'}>{t.weeklyGoalsSubtitle || 'Defina seus objetivos e acompanhe o progresso.'}</p>
-      </div>
-
-      {/* SECTION 1: CHECKLIST DE TAREFAS */}
-      <div className={`p-8 rounded-[2.5rem] border shadow-xl transition-all duration-500 ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-xl ${isLight ? 'bg-indigo-50 text-indigo-600' : 'bg-indigo-500/10 text-indigo-400'}`}>
-              <ListTodo size={20} />
-            </div>
-            <div>
-              <h3 className={`text-xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>Objetivos da Semana</h3>
-              <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">{tasksDone} de {tasksTotal} concluídos</p>
-            </div>
+    return (
+      <div className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col h-full transition-all duration-500 ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+        <div className="flex flex-col gap-4 mb-6">
+          <div className="flex justify-between items-start">
+             <div className="flex items-center gap-3">
+                <div className={`p-2 rounded-xl ${isLight ? `bg-${colorClass}-50 text-${colorClass}-600` : `bg-${colorClass}-500/10 text-${colorClass}-400`}`}>
+                  {icon}
+                </div>
+                <div>
+                  <h3 className={`text-lg font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>{title}</h3>
+                  <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{tasksDone} de {tasksTotal} concluídos</p>
+                </div>
+             </div>
+             <span className={`text-xs font-black ${isLight ? `text-${colorClass}-600` : `text-${colorClass}-400`}`}>{tasksProgress.toFixed(0)}%</span>
           </div>
           
-          <div className="w-full md:w-1/3 flex flex-col gap-1">
-             <div className={`w-full h-2 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
-                <div 
-                  className="h-full bg-emerald-500 transition-all duration-1000 ease-out shadow-[0_0_10px_rgba(16,185,129,0.4)]"
-                  style={{ width: `${tasksProgress}%` }}
-                />
-             </div>
-             <span className="text-right text-[10px] font-black text-emerald-500">{tasksProgress.toFixed(0)}%</span>
+          <div className={`w-full h-1.5 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
+             <div 
+               className={`h-full transition-all duration-1000 ease-out ${progressBarColor}`}
+               style={{ width: `${tasksProgress}%` }}
+             />
           </div>
         </div>
 
-        <div className="space-y-3 mb-8">
-          {metas.length > 0 ? metas.map(meta => (
+        <div className="space-y-3 mb-8 flex-1 overflow-y-auto custom-scrollbar min-h-[150px]">
+          {items.length > 0 ? items.map(meta => (
             <div key={meta.id} className={`group flex items-center justify-between p-4 rounded-2xl border transition-all ${
               meta.concluido 
-                ? (isLight ? 'bg-emerald-50/50 border-emerald-100' : 'bg-emerald-500/5 border-emerald-500/10 opacity-60')
+                ? (isLight ? `bg-${colorClass}-50/50 border-${colorClass}-100` : `bg-${colorClass}-500/5 border-${colorClass}-500/10 opacity-60`)
                 : (isLight ? 'bg-white border-zinc-100 hover:border-zinc-300' : 'bg-zinc-900/40 border-zinc-800 hover:border-zinc-700')
             }`}>
               <button 
-                onClick={() => onToggleMeta(meta.id)}
+                onClick={() => onToggle(meta.id)}
                 className="flex items-center gap-4 flex-1 text-left"
               >
-                <div className={`transition-transform ${meta.concluido ? 'scale-110 text-emerald-500' : (isLight ? 'text-zinc-300' : 'text-zinc-600 group-hover:text-zinc-400')}`}>
-                  {meta.concluido ? <CheckCircle2 size={24} /> : <Circle size={24} />}
+                <div className={`transition-transform ${meta.concluido ? `scale-110 text-${colorClass}-500` : (isLight ? 'text-zinc-300' : 'text-zinc-600 group-hover:text-zinc-400')}`}>
+                  {meta.concluido ? <CheckCircle2 size={20} /> : <Circle size={20} />}
                 </div>
-                <span className={`text-sm font-bold transition-all ${
+                <span className={`text-xs md:text-sm font-bold transition-all ${
                   meta.concluido 
                     ? 'text-zinc-400 line-through decoration-2 decoration-zinc-300' 
                     : (isLight ? 'text-zinc-700' : 'text-zinc-200')
@@ -98,16 +111,16 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({
                 </span>
               </button>
               <button 
-                onClick={() => onDeleteMeta(meta.id)}
+                onClick={() => onDelete(meta.id)}
                 className="opacity-0 group-hover:opacity-100 p-2 text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all"
               >
-                <Trash2 size={18} />
+                <Trash2 size={16} />
               </button>
             </div>
           )) : (
             <div className="text-center py-10 opacity-40">
-              <ListTodo size={48} className="mx-auto mb-2 text-zinc-500" />
-              <p className="text-xs font-black uppercase tracking-widest text-zinc-500">Nenhum objetivo definido.</p>
+              <div className="mx-auto mb-2 text-zinc-500 flex justify-center">{icon}</div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Lista vazia.</p>
             </div>
           )}
         </div>
@@ -115,29 +128,71 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({
         <div className="flex gap-2">
           <input 
             type="text"
-            value={newMeta}
-            onChange={(e) => setNewMeta(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
-            placeholder="Adicionar novo objetivo..."
-            className={`flex-1 px-5 py-4 rounded-2xl border outline-none font-bold text-sm transition-all ${
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && onAdd()}
+            placeholder="Nova meta..."
+            className={`flex-1 px-4 py-3 rounded-xl border outline-none font-bold text-xs transition-all ${
               isLight 
                 ? 'bg-zinc-50 border-zinc-200 text-zinc-900 focus:border-indigo-500 focus:bg-white' 
                 : 'bg-zinc-900 border-zinc-800 text-white focus:border-indigo-500 focus:bg-zinc-900'
             }`}
           />
           <button 
-            onClick={handleAdd}
-            disabled={!newMeta.trim()}
-            className={`px-6 rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 transition-all hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed`}
+            onClick={onAdd}
+            disabled={!inputValue.trim()}
+            className={`px-4 rounded-xl bg-${colorClass}-600 text-white shadow-lg shadow-${colorClass}-600/20 transition-all hover:bg-${colorClass}-500 disabled:opacity-50 disabled:cursor-not-allowed`}
           >
-            <Plus size={24} />
+            <Plus size={20} />
           </button>
         </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-12 animate-fade-in pb-20">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+            <Target size={24} />
+          </div>
+          <h1 className={`text-3xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>{t.weeklyGoalsTitle || 'Metas e Objetivos'}</h1>
+        </div>
+        <p className={isLight ? 'text-zinc-500 font-bold' : 'text-zinc-500 font-medium'}>{t.weeklyGoalsSubtitle || 'Defina seus objetivos táticos e estratégicos.'}</p>
+      </div>
+
+      {/* SECTION 1: CHECKLISTS SIDE-BY-SIDE */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {renderGoalSection(
+            "Tático (Semanal)", 
+            metas, 
+            newMeta, 
+            setNewMeta, 
+            () => handleAdd('weekly'), 
+            onToggleMeta, 
+            onDeleteMeta, 
+            <ListTodo size={20} />, 
+            "emerald",
+            "bg-emerald-500"
+        )}
+        {renderGoalSection(
+            "Estratégico (Mensal)", 
+            metasMensais, 
+            newMetaMensal, 
+            setNewMetaMensal, 
+            () => handleAdd('monthly'), 
+            onToggleMetaMensal, 
+            onDeleteMetaMensal, 
+            <CalendarRange size={20} />, 
+            "indigo", // Using indigo instead of purple for better Tailwind default support, or add custom safelist if needed. Indigo is usually safe.
+            "bg-indigo-500"
+        )}
       </div>
 
       {/* SECTION 2: METAS DE HORAS POR MATÉRIA */}
       <div>
-        <h2 className={`text-xl font-black mb-6 px-2 ${isLight ? 'text-zinc-800' : 'text-white'}`}>Metas de Tempo (Horas)</h2>
+        <h2 className={`text-xl font-black mb-6 px-2 ${isLight ? 'text-zinc-800' : 'text-white'}`}>Metas de Tempo (Horas Semanais)</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {subjects.map(sub => {
             const durSec = logsThisWeek.filter(l => l.subject === sub).reduce((a, c) => a + c.duration, 0);

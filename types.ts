@@ -144,6 +144,7 @@ export interface AppState {
   
   // Novos dados
   metasSemanais: MetaTarefa[];
+  metasMensais: MetaTarefa[]; // Added
   cronograma: Record<number, CronogramaDia>; // 0-6
   studyBlocks?: StudyBlock[]; // Blocos do dia atual
   lastLoginDate?: string; // Para resetar os blocos

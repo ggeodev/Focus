@@ -68,6 +68,7 @@ const INITIAL_STATE: AppState = {
   viewedAchievements: [],
   settings: { theme: 'dark', username: 'Estudante', language: 'pt-BR' },
   metasSemanais: [],
+  metasMensais: [], // Added
   cronograma: { 0: { materias: [] }, 1: { materias: [] }, 2: { materias: [] }, 3: { materias: [] }, 4: { materias: [] }, 5: { materias: [] }, 6: { materias: [] } },
   studyBlocks: [],
   revisoes: [],
@@ -612,6 +613,7 @@ const App: React.FC = () => {
             goals={appData.goals} 
             onSetGoal={(s, h) => updateState(p => ({ ...p, goals: { ...p.goals, [s]: h } }))}
             metas={appData.metasSemanais || []}
+            metasMensais={appData.metasMensais || []} // Pass monthly metas
             onAddMeta={(text) => updateState(p => ({ 
               ...p, 
               metasSemanais: [...(p.metasSemanais || []), { id: Date.now().toString(), texto: text, concluido: false }] 
@@ -623,6 +625,18 @@ const App: React.FC = () => {
             onDeleteMeta={(id) => updateState(p => ({
               ...p,
               metasSemanais: (p.metasSemanais || []).filter(m => m.id !== id)
+            }))}
+            onAddMetaMensal={(text) => updateState(p => ({ 
+              ...p, 
+              metasMensais: [...(p.metasMensais || []), { id: Date.now().toString(), texto: text, concluido: false }] 
+            }))}
+            onToggleMetaMensal={(id) => updateState(p => ({
+              ...p,
+              metasMensais: (p.metasMensais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m)
+            }))}
+            onDeleteMetaMensal={(id) => updateState(p => ({
+              ...p,
+              metasMensais: (p.metasMensais || []).filter(m => m.id !== id)
             }))}
             theme={appData.settings.theme} 
             t={t} 
