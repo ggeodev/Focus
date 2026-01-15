@@ -34,7 +34,7 @@ export const getStartOfWeekISO = () => {
 };
 
 /**
- * Calcula a sequência de dias seguidos (streak).
+ * Calcula a sequência de dias seguidos (streak atual).
  */
 export const calculateStreak = (logs: StudyLog[]): number => {
   if (!logs || logs.length === 0) return 0;
@@ -74,4 +74,41 @@ export const calculateStreak = (logs: StudyLog[]): number => {
   }
 
   return streak;
+};
+
+/**
+ * Calcula o recorde histórico de sequência (Max Streak).
+ */
+export const calculateMaxStreak = (logs: StudyLog[]): number => {
+  if (!logs || logs.length === 0) return 0;
+
+  const uniqueDays = Array.from(
+    new Set(logs.map(l => toLocalISO(new Date(l.date))))
+  ).sort((a, b) => a.localeCompare(b)); // Ordena do mais antigo para o mais novo
+
+  if (uniqueDays.length === 0) return 0;
+
+  let maxStreak = 1;
+  let currentStreak = 1;
+
+  for (let i = 1; i < uniqueDays.length; i++) {
+    const prevDate = new Date(uniqueDays[i - 1].replace(/-/g, '/'));
+    const currDate = new Date(uniqueDays[i].replace(/-/g, '/'));
+    
+    // Diferença em dias
+    const diffTime = Math.abs(currDate.getTime() - prevDate.getTime());
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+
+    if (diffDays === 1) {
+      currentStreak++;
+    } else {
+      currentStreak = 1;
+    }
+    
+    if (currentStreak > maxStreak) {
+      maxStreak = currentStreak;
+    }
+  }
+
+  return maxStreak;
 };

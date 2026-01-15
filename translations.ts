@@ -19,13 +19,6 @@ export const TRANSLATIONS: any = {
     roteiros: 'Roteiros',
     welcome: 'Olá',
     readyToStudy: 'Foco total no objetivo.',
-    aiTutorTitle: 'Análise Estratégica',
-    aiTutorSubtitle: 'O Gemini analisou seu ecossistema de produtividade.',
-    generateAIReport: 'Sincronizar IA',
-    aiThinking: 'Processando dados da conta...',
-    aiStrengths: 'Vantagens Competitivas',
-    aiWeaknesses: 'Pontos de Atrito',
-    aiStrategy: 'Plano de Batalha',
     motivationQuotes: ["Pense grande, comece agora.", "A disciplina vence o talento."],
     categories: { easy: 'Base', medium: 'Sólido', hard: 'Elite', legendary: 'Mestre', divine: 'Lenda' },
     

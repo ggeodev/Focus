@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Save, Check, X, Clock, Coffee, BookOpen, Layers, CheckCircle2, MoreVertical, Trash2, ListTodo, Plus, Play, Pause, RotateCcw, ChevronDown, MonitorPlay, Focus, Timer, Zap, Maximize2, Minimize2, CloudRain, Waves, Volume2, VolumeX } from 'lucide-react';
+import { Save, Check, X, Clock, Coffee, BookOpen, Layers, CheckCircle2, MoreVertical, Trash2, ListTodo, Plus, Play, Pause, RotateCcw, ChevronDown, MonitorPlay, Focus, Timer, Zap, Maximize2, Minimize2, CloudRain, Waves, Volume2, VolumeX, SkipForward } from 'lucide-react';
 import { TimerMode, PomoState, StudyBlock } from '../types';
 import { formatTime } from '../utils';
 
@@ -41,18 +41,19 @@ interface FocusTimerProps {
   sessionIncorrect: number | string;
   setSessionIncorrect: (val: number | string) => void;
   onSaveSession: () => void;
+  onReset: () => void;
   onStartBreak: () => void;
   
   // Global Active Block
   activeBlockId: string | null;
   setActiveBlockId: (id: string | null) => void;
-}
 
-const SOUNDS = {
-  rain: 'https://actions.google.com/sounds/v1/weather/rain_heavy_loud.ogg',
-  coffee: 'https://actions.google.com/sounds/v1/ambiences/coffee_shop.ogg',
-  ocean: 'https://actions.google.com/sounds/v1/water/waves_crashing_on_rock_beach.ogg'
-};
+  // Audio Controls (Passed from App)
+  activeSound: 'rain' | 'coffee' | 'ocean' | null;
+  setActiveSound: (sound: 'rain' | 'coffee' | 'ocean' | null) => void;
+  volume: number;
+  setVolume: (v: number) => void;
+}
 
 const FocusTimer: React.FC<FocusTimerProps> = ({ 
   subjects, 
@@ -79,8 +80,13 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   setSelectedSubject,
   setSelectedTopic,
   onSaveSession,
+  onReset,
   activeBlockId,
-  setActiveBlockId
+  setActiveBlockId,
+  activeSound,
+  setActiveSound,
+  volume,
+  setVolume
 }) => {
   const isLight = theme === 'light';
   const isPomo = mode === 'pomodoro';
@@ -91,63 +97,13 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [managingTasksBlockId, setManagingTasksBlockId] = useState<string | null>(null);
   const [modalNewTask, setModalNewTask] = useState('');
-  
-  // New Features States
   const [isZenMode, setIsZenMode] = useState(false);
-  const [activeSound, setActiveSound] = useState<'rain' | 'coffee' | 'ocean' | null>(null);
-  const [volume, setVolume] = useState(0.5);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const handleClickOutside = () => setMenuOpenId(null);
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
-
-  // Audio Handler
-  useEffect(() => {
-    // Pausar qualquer som anterior antes de configurar o novo
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
-
-    if (activeSound) {
-      if (!audioRef.current) {
-        audioRef.current = new Audio(SOUNDS[activeSound]);
-        audioRef.current.loop = true;
-      } else {
-        // Change source if different
-        if (audioRef.current.src !== SOUNDS[activeSound]) {
-           audioRef.current.src = SOUNDS[activeSound];
-        }
-      }
-      
-      // Ajuste de volume: 
-      // Coffee ajustado para 0.8
-      // Ocean e Rain em 1.0 relativo
-      const adjustedVolume = activeSound === 'coffee' ? volume * 0.8 : volume;
-      audioRef.current.volume = adjustedVolume;
-      
-      const playPromise = audioRef.current.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(error => console.log("Audio play blocked", error));
-      }
-    } 
-    
-    return () => {
-      // Cleanup on unmount or change: Pause unconditionally
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-    };
-  }, [activeSound]);
-
-  useEffect(() => {
-    if (audioRef.current) {
-      const adjustedVolume = activeSound === 'coffee' ? volume * 0.8 : volume;
-      audioRef.current.volume = adjustedVolume;
-    }
-  }, [volume, activeSound]);
 
   // Handle Zen Mode Esc key
   useEffect(() => {
@@ -374,33 +330,54 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                  {formatTime(currentTime)}
                </div>
                
-               {/* Controls */}
-               <div className="flex items-center gap-6 mt-6">
+               {/* Controls - Balanced Grid Layout */}
+               <div className="flex items-center justify-center gap-8 mt-6 w-full max-w-[300px]">
                  {/* Save Button (Left) */}
-                 {(isTimerActive || currentTime !== (isPomo ? (isBreak ? breakPreset*60 : pomoPreset*60) : 0)) && (
-                   <button 
-                     onClick={onSaveSession}
-                     className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all shadow-lg active:scale-95 border ${
-                       isLight ? 'bg-white border-zinc-200 text-emerald-600 hover:bg-emerald-50' : 'bg-[#18181b] border-zinc-800 text-emerald-500 hover:bg-zinc-800'
-                     }`}
-                     title="Salvar Sessão"
-                   >
-                     <Save size={24} />
-                   </button>
-                 )}
+                 <div className="flex-1 flex justify-end">
+                   {(isTimerActive || currentTime !== (isPomo ? (isBreak ? breakPreset*60 : pomoPreset*60) : 0)) && (
+                     <button 
+                       onClick={onSaveSession}
+                       className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all shadow-lg active:scale-95 border ${
+                         isBreak
+                           ? (isLight ? 'bg-rose-50 border-rose-200 text-rose-500 hover:bg-rose-100' : 'bg-rose-950/20 border-rose-900/50 text-rose-500 hover:bg-rose-900/30')
+                           : (isLight ? 'bg-white border-zinc-200 text-emerald-600 hover:bg-emerald-50' : 'bg-[#18181b] border-zinc-800 text-emerald-500 hover:bg-zinc-800')
+                       }`}
+                       title={isBreak ? "Pular Pausa" : "Salvar Sessão"}
+                     >
+                       {isBreak ? <SkipForward size={24} /> : <Save size={24} />}
+                     </button>
+                   )}
+                 </div>
 
                  {/* Play/Pause (Center) */}
-                 <button 
-                   onClick={handleStartStop}
-                   disabled={!selectedSubject}
-                   className={`w-24 h-24 rounded-[3rem] flex items-center justify-center transition-all duration-300 shadow-2xl active:scale-95 disabled:opacity-50 disabled:grayscale ${
-                     isTimerActive 
-                       ? (isLight ? 'bg-white border-4 border-zinc-100 text-zinc-900' : 'bg-[#18181b] border-4 border-zinc-700 text-white')
-                       : `${themeColors.bg} text-white hover:scale-105 hover:${themeColors.glow}`
-                   }`}
-                 >
-                   {isTimerActive ? <Pause size={40} fill="currentColor" /> : <Play size={40} fill="currentColor" className="ml-2" />}
-                 </button>
+                 <div className="flex-none">
+                   <button 
+                     onClick={handleStartStop}
+                     disabled={!selectedSubject}
+                     className={`w-24 h-24 rounded-[3rem] flex items-center justify-center transition-all duration-300 shadow-2xl active:scale-95 disabled:opacity-50 disabled:grayscale ${
+                       isTimerActive 
+                         ? (isLight ? 'bg-white border-4 border-zinc-100 text-zinc-900' : 'bg-[#18181b] border-4 border-zinc-700 text-white')
+                         : `${themeColors.bg} text-white hover:scale-105 hover:${themeColors.glow}`
+                     }`}
+                   >
+                     {isTimerActive ? <Pause size={40} fill="currentColor" /> : <Play size={40} fill="currentColor" className="ml-2" />}
+                   </button>
+                 </div>
+
+                 {/* Reset Button (Right) */}
+                 <div className="flex-1 flex justify-start">
+                   {(isTimerActive || currentTime !== (isPomo ? (isBreak ? breakPreset*60 : pomoPreset*60) : 0)) && (
+                     <button 
+                       onClick={onReset}
+                       className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all shadow-lg active:scale-95 border ${
+                         isLight ? 'bg-white border-zinc-200 text-zinc-400 hover:bg-zinc-50 hover:text-zinc-600' : 'bg-[#18181b] border-zinc-800 text-zinc-500 hover:bg-zinc-800 hover:text-white'
+                       }`}
+                       title="Resetar Timer"
+                     >
+                       <RotateCcw size={22} />
+                     </button>
+                   )}
+                 </div>
                </div>
             </div>
           </div>

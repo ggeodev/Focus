@@ -2,12 +2,12 @@
 import React, { useMemo } from 'react';
 import { 
   Flame, CalendarDays, TrendingUp, Award, Activity, Sun, Moon, Sunrise, Sunset, 
-  Target, CheckCircle2, Zap
+  Target, CheckCircle2, Zap, Mountain, Radar
 } from 'lucide-react';
 import { AppState, QuestionData } from '../types';
-import { formatTimeShort } from '../utils';
+import { formatTimeShort, calculateMaxStreak } from '../utils';
 import { 
-  ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, Cell
+  ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, Cell, AreaChart, Area, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar as ReRadar
 } from 'recharts';
 
 interface SummaryViewProps {
@@ -103,20 +103,69 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
     });
     const hitRate = totalQuestions > 0 ? (totalCorrect / totalQuestions) * 100 : 0;
 
-    // Melhor Dia
+    // Melhor Dia e Média por Dia
     const dailyMap: Record<string, number> = {};
     state.logs.forEach(l => {
       const k = l.date.split('T')[0];
       dailyMap[k] = (dailyMap[k] || 0) + l.duration;
     });
-    const daysStudied = Object.keys(dailyMap).length;
-    const averageSeconds = daysStudied > 0 ? totalSeconds / daysStudied : 0;
+    const daysStudiedCount = Object.keys(dailyMap).length;
+    const averageSecondsPerDay = daysStudiedCount > 0 ? totalSeconds / daysStudiedCount : 0;
     
     const bestDayEntry = Object.entries(dailyMap).sort((a, b) => b[1] - a[1])[0];
     const bestDay = bestDayEntry ? { date: bestDayEntry[0], time: bestDayEntry[1] } : { date: '-', time: 0 };
 
-    return { totalSeconds, totalSessions, bestDay, totalQuestions, hitRate, averageSeconds };
+    const maxStreak = calculateMaxStreak(state.logs);
+
+    return { totalSeconds, totalSessions, bestDay, totalQuestions, hitRate, averageSecondsPerDay, maxStreak };
   }, [state.logs, state.questions]);
+
+  // --- 6. EVOLUÇÃO CUMULATIVA (Últimos 30 dias) ---
+  const cumulativeData = useMemo(() => {
+    const data = [];
+    const today = new Date();
+    let accumulated = 0;
+    
+    // Calculate total BEFORE the 30 day window to start graph correctly (optional, here starts at 0 for window)
+    // Actually, let's show growth within the window.
+    
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const dateStr = d.toISOString().split('T')[0];
+      
+      const daySeconds = state.logs
+        .filter(l => l.date.startsWith(dateStr))
+        .reduce((acc, l) => acc + l.duration, 0);
+      
+      accumulated += daySeconds;
+      data.push({ 
+        date: d.toLocaleDateString(t.locale, { day: '2-digit', month: '2-digit' }), 
+        accumulatedHours: parseFloat((accumulated / 3600).toFixed(1))
+      });
+    }
+    return data;
+  }, [state.logs, t.locale]);
+
+  // --- 7. RADAR DE EQUILÍBRIO (Top 6 Matérias) ---
+  const radarData = useMemo(() => {
+    const subjectMap: Record<string, number> = {};
+    state.logs.forEach(l => {
+      subjectMap[l.subject] = (subjectMap[l.subject] || 0) + l.duration;
+    });
+    
+    // Pegar top 6 para o radar ficar bonito
+    const sortedSubjects = Object.entries(subjectMap)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([subject, duration]) => ({
+        subject,
+        hours: parseFloat((duration / 3600).toFixed(1)),
+        fullMark: 100 // Scale visual fix
+      }));
+      
+    return sortedSubjects;
+  }, [state.logs]);
 
   return (
     <div className="space-y-8 animate-fade-in pb-20">
@@ -157,13 +206,13 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
              <div className={`px-4 py-2 rounded-xl flex items-center gap-2 ${isLight ? 'bg-zinc-100' : 'bg-zinc-900/50'}`}>
                <Activity size={16} className="text-indigo-500" />
                <span className={`text-xs font-bold ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
-                 Média: <span className="text-indigo-500">{formatTimeShort(insights.averageSeconds)}</span>/sessão
+                 Média: <span className="text-indigo-500">{formatTimeShort(insights.averageSecondsPerDay)}</span>/dia
                </span>
              </div>
            </div>
         </div>
 
-        {/* CARD 3: WEEKLY TREND (2x2 on Desktop - Expanded to fill void) */}
+        {/* CARD 3: WEEKLY TREND (2x2 on Desktop) */}
         <div className={`col-span-1 md:col-span-2 row-span-1 p-6 rounded-[2.5rem] border shadow-xl flex flex-col ${
           isLight ? 'bg-white border-zinc-100' : 'bg-[#0c0c0e] border-zinc-800'
         }`}>
@@ -204,9 +253,64 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Sessões</div>
         </div>
         <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
-           <CalendarDays size={24} className="text-purple-500 mb-1" />
-           <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{Object.keys(state.cronograma).filter(k => state.cronograma[parseInt(k)]?.materias.length > 0).length}/7</div>
-           <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Dias/Semana</div>
+           <Flame size={24} className="text-orange-500 mb-1" />
+           <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{insights.maxStreak}</div>
+           <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Recorde Seq.</div>
+        </div>
+
+        {/* NOVA SEÇÃO: CURVA DE EVOLUÇÃO + RADAR */}
+        <div className={`col-span-1 md:col-span-2 p-6 rounded-[2.5rem] border shadow-xl flex flex-col ${
+          isLight ? 'bg-white border-zinc-100' : 'bg-[#0c0c0e] border-zinc-800'
+        }`}>
+           <div className="flex items-center gap-2 mb-6">
+              <Mountain size={18} className="text-emerald-500" />
+              <h3 className={`font-black uppercase tracking-widest text-xs ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>Curva de Evolução (30 Dias)</h3>
+           </div>
+           <div className="flex-1 min-h-[250px]">
+             <ResponsiveContainer width="100%" height="100%">
+               <AreaChart data={cumulativeData}>
+                 <defs>
+                   <linearGradient id="colorHours" x1="0" y1="0" x2="0" y2="1">
+                     <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
+                     <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                   </linearGradient>
+                 </defs>
+                 <Tooltip 
+                    contentStyle={{ borderRadius: '12px', border: 'none', background: isLight ? '#fff' : '#18181b', color: isLight ? '#000' : '#fff' }}
+                    labelStyle={{ color: isLight ? '#94a3b8' : '#71717a', fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }}
+                 />
+                 <Area type="monotone" dataKey="accumulatedHours" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorHours)" />
+               </AreaChart>
+             </ResponsiveContainer>
+           </div>
+        </div>
+
+        <div className={`col-span-1 md:col-span-2 p-6 rounded-[2.5rem] border shadow-xl flex flex-col ${
+          isLight ? 'bg-white border-zinc-100' : 'bg-[#0c0c0e] border-zinc-800'
+        }`}>
+           <div className="flex items-center gap-2 mb-6">
+              <Radar size={18} className="text-indigo-500" />
+              <h3 className={`font-black uppercase tracking-widest text-xs ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>Radar de Competências</h3>
+           </div>
+           <div className="flex-1 min-h-[250px] flex items-center justify-center">
+             {radarData.length > 2 ? (
+               <ResponsiveContainer width="100%" height="100%">
+                 <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
+                   <PolarGrid stroke={isLight ? "#e2e8f0" : "#27272a"} />
+                   <PolarAngleAxis dataKey="subject" tick={{ fill: isLight ? '#64748b' : '#a1a1aa', fontSize: 10, fontWeight: 900 }} />
+                   <PolarRadiusAxis angle={30} domain={[0, 'auto']} tick={false} axisLine={false} />
+                   <ReRadar name="Horas" dataKey="hours" stroke="#6366f1" strokeWidth={2} fill="#6366f1" fillOpacity={0.4} />
+                   <Tooltip 
+                      contentStyle={{ borderRadius: '12px', border: 'none', background: isLight ? '#fff' : '#18181b', color: isLight ? '#000' : '#fff' }}
+                   />
+                 </RadarChart>
+               </ResponsiveContainer>
+             ) : (
+               <div className="text-center opacity-40">
+                 <p className="text-xs font-bold uppercase tracking-widest">Estude mais matérias para gerar o radar.</p>
+               </div>
+             )}
+           </div>
         </div>
 
         {/* CARD 4: CRONOBIOLOGIA + HEATMAP (Combined Row) */}

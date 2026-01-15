@@ -81,6 +81,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
   const isDivine = achievement?.difficulty === 'divine';
   const isLegendary = achievement?.difficulty === 'legendary';
   const isHard = achievement?.difficulty === 'hard';
+  const isEasy = achievement?.difficulty === 'easy';
 
   const getDifficultyStyles = (diff: string) => {
     switch (diff) {
@@ -111,6 +112,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
     if (isDivine) return 'text-white drop-shadow-[0_0_8px_rgba(245,158,11,0.8)]';
     if (isLegendary) return 'text-red-500';
     if (isHard) return 'text-yellow-400';
+    if (isEasy) return 'text-emerald-500';
     return isLight ? 'text-slate-800' : 'text-white';
   };
 
@@ -221,7 +223,17 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                   <div className={`flex items-center justify-center text-white font-black shadow-lg z-20 transition-all duration-500 ${
                     layoutMode === 'stories' ? 'w-10 h-10 rounded-xl text-xl' : 'w-12 h-12 rounded-2xl text-2xl'
                   } ${
-                    isLegendary ? 'bg-red-600 shadow-red-600/40' : (isHard ? 'bg-yellow-500 shadow-yellow-500/30' : (isDivine ? 'bg-gradient-to-br from-amber-400 to-purple-600 shadow-amber-500/50 scale-110 ring-2 ring-white/20' : 'bg-indigo-600 shadow-indigo-600/20'))
+                    isLegendary 
+                      ? 'bg-red-600 shadow-red-600/40' 
+                      : (isHard 
+                        ? 'bg-yellow-500 shadow-yellow-500/30' 
+                        : (isDivine 
+                          ? 'bg-gradient-to-br from-amber-400 to-purple-600 shadow-amber-500/50 scale-110 ring-2 ring-white/20' 
+                          : (isEasy 
+                            ? 'bg-emerald-500 shadow-emerald-500/30' 
+                            : 'bg-indigo-600 shadow-indigo-600/20')
+                        )
+                      )
                   }`}>F</div>
                   <div className="z-20">
                     <div className="flex items-center gap-2">

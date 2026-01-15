@@ -18,14 +18,13 @@ import ShareView from './components/ShareView';
 import HelpView from './components/HelpView';
 import ExamsView from './components/ExamsView';
 import ManageSubjectsView from './components/ManageSubjectsView';
-import AITutorView from './components/AITutorView';
 import ScheduleView from './components/ScheduleView';
 import RevisionView from './components/RevisionView';
 import ProjectsView from './components/ProjectsView';
 import RoadmapsView from './components/RoadmapsView';
 import LibraryView from './components/LibraryView';
 import NotebookView from './components/NotebookView';
-import SummaryView from './components/SummaryView'; // Importado
+import SummaryView from './components/SummaryView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -66,14 +65,269 @@ const INITIAL_STATE: AppState = {
   questionLogs: [],
   unlockedAchievements: [],
   viewedAchievements: [],
-  settings: { theme: 'dark', username: 'Estudante', language: 'pt-BR' },
+  settings: { theme: 'dark', username: 'Estudante', language: 'pt-BR', defaultPomoDuration: 50, defaultBreakDuration: 10 },
   metasSemanais: [],
-  metasMensais: [], // Added
+  metasMensais: [], 
   cronograma: { 0: { materias: [] }, 1: { materias: [] }, 2: { materias: [] }, 3: { materias: [] }, 4: { materias: [] }, 5: { materias: [] }, 6: { materias: [] } },
   studyBlocks: [],
   revisoes: [],
   projetos: [],
-  roteiros: [],
+  roteiros: [
+    {
+      id: 'frontend-roadmap-origamid',
+      titulo: 'Frontend Completo',
+      modulos: [
+        {
+          id: 'fe-m1',
+          titulo: 'Módulo 1: Início',
+          tarefas: [
+            { id: '1.1', titulo: 'Aula 1.1: HTML e CSS para Iniciantes', concluido: false },
+            { id: '1.2', titulo: 'Aula 1.2: HTML, CSS e JavaScript', concluido: false },
+            { id: '1.3', titulo: 'Aula 1.3: Editor de Código', concluido: false },
+            { id: '1.4', titulo: 'Aula 1.4: Browser', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m2',
+          titulo: 'Módulo 2: HTML e CSS Básico',
+          tarefas: [
+            { id: '2.1', titulo: 'Aula 2.1: Tags', concluido: false },
+            { id: '2.2', titulo: 'Aula 2.2: Tags Iniciais', concluido: false },
+            { id: '2.3', titulo: 'Aula 2.3: Estrutura HTML', concluido: false },
+            { id: '2.4', titulo: 'Aula 2.4: Editor Plugins', concluido: false },
+            { id: '2.5', titulo: 'Aula 2.5: Editor Atalhos', concluido: false },
+            { id: '2.6', titulo: 'Aula 2.6: Link Caminhos', concluido: false },
+            { id: '2.7', titulo: 'Aula 2.7: CSS Básico', concluido: false },
+            { id: '2.8', titulo: 'Aula 2.8: CSS Seletores', concluido: false },
+            { id: '2.9', titulo: 'Aula 2.9: HTML Exercício', concluido: false },
+            { id: '2.10', titulo: 'Aula 2.10: Background e Cores', concluido: false },
+            { id: '2.11a', titulo: 'Aula 2.11: Box Model 1', concluido: false },
+            { id: '2.11b', titulo: 'Aula 2.11: Box Model 2', concluido: false },
+            { id: '2.12', titulo: 'Aula 2.12: Estilos do Browser', concluido: false },
+            { id: '2.13', titulo: 'Aula 2.13: Display', concluido: false },
+            { id: '2.14', titulo: 'Aula 2.14: Display Exercício', concluido: false },
+            { id: '2.15', titulo: 'Aula 2.15: Documentação', concluido: false },
+            { id: '2.16a', titulo: 'Aula 2.16: Imagens 1', concluido: false },
+            { id: '2.16b', titulo: 'Aula 2.16: Imagens 2', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m3',
+          titulo: 'Módulo 3: Posicionamento e Layout',
+          tarefas: [
+            { id: '3.1', titulo: 'Aula 3.1: Top, Right, Bottom, Left', concluido: false },
+            { id: '3.2a', titulo: 'Aula 3.2: Grid Columns 1', concluido: false },
+            { id: '3.2b', titulo: 'Aula 3.2: Grid Columns 2', concluido: false },
+            { id: '3.3', titulo: 'Aula 3.3: Align e Justify Content', concluido: false },
+            { id: '3.4a', titulo: 'Aula 3.4: Grid Column 1', concluido: false },
+            { id: '3.4b', titulo: 'Aula 3.4: Grid Column 2', concluido: false },
+            { id: '3.5', titulo: 'Aula 3.5: Align e Justify Items', concluido: false },
+            { id: '3.6', titulo: 'Aula 3.6: Grid Template Rows', concluido: false },
+            { id: '3.7a', titulo: 'Aula 3.7: Flexbox 1', concluido: false },
+            { id: '3.7b', titulo: 'Aula 3.7: Flexbox 2', concluido: false },
+            { id: '3.7c', titulo: 'Aula 3.7: Flexbox 3', concluido: false },
+            { id: '3.8a', titulo: 'Aula 3.8: Position 1', concluido: false },
+            { id: '3.8b', titulo: 'Aula 3.8: Position 2', concluido: false },
+            { id: '3.9a', titulo: 'Aula 3.9: Posicionamento Exercício 1', concluido: false },
+            { id: '3.9b', titulo: 'Aula 3.9: Posicionamento Exercício 2', concluido: false },
+            { id: '3.9c', titulo: 'Aula 3.9: Posicionamento Exercício 3', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m4',
+          titulo: 'Módulo 4: HTML Semântico',
+          tarefas: [
+            { id: '4.1', titulo: 'Aula 4.1: Semântica e Acessibilidade', concluido: false },
+            { id: '4.2a', titulo: 'Aula 4.2: Pontos de Referência 1', concluido: false },
+            { id: '4.2b', titulo: 'Aula 4.2: Pontos de Referência 2', concluido: false },
+            { id: '4.2c', titulo: 'Aula 4.2: Pontos de Referência 3', concluido: false },
+            { id: '4.3', titulo: 'Aula 4.3: Listas', concluido: false },
+            { id: '4.4', titulo: 'Aula 4.4: Navegação', concluido: false },
+            { id: '4.5', titulo: 'Aula 4.5: blockquote, q, cite, em, strong', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m5',
+          titulo: 'Módulo 5: CSS Avançado',
+          tarefas: [
+            { id: '5.1a', titulo: 'Aula 5.1: Unidades 1', concluido: false },
+            { id: '5.1b', titulo: 'Aula 5.1: Unidades 2', concluido: false },
+            { id: '5.2', titulo: 'Aula 5.2: Tipografia', concluido: false },
+            { id: '5.3a', titulo: 'Aula 5.3: Background 1', concluido: false },
+            { id: '5.3b', titulo: 'Aula 5.3: Background 2', concluido: false },
+            { id: '5.4a', titulo: 'Aula 5.4: Pseudo Classes 1', concluido: false },
+            { id: '5.4b', titulo: 'Aula 5.4: Pseudo Classes 2', concluido: false },
+            { id: '5.5', titulo: 'Aula 5.5: Pseudo Elements', concluido: false },
+            { id: '5.6a', titulo: 'Aula 5.6: Refatorar Exercício 1', concluido: false },
+            { id: '5.6b', titulo: 'Aula 5.6: Refatorar Exercício 2', concluido: false },
+            { id: '5.6c', titulo: 'Aula 5.6: Refatorar Exercício 3', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m6',
+          titulo: 'Módulo 6: Responsividade',
+          tarefas: [
+            { id: '6.1', titulo: 'Aula 6.1: Responsivo', concluido: false },
+            { id: '6.2', titulo: 'Aula 6.2: Media Queries', concluido: false },
+            { id: '6.3', titulo: 'Aula 6.3: Grid', concluido: false },
+            { id: '6.4', titulo: 'Aula 6.4: Object Fit', concluido: false },
+            { id: '6.5', titulo: 'Aula 6.5: Max Width', concluido: false },
+            { id: '6.6', titulo: 'Aula 6.6: Responsivo Exercício', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m7',
+          titulo: 'Módulo 7: Prática UI',
+          tarefas: [
+            { id: '7.1', titulo: 'Aula 7.1: Primeiros Passos', concluido: false },
+            { id: '7.2', titulo: 'Aula 7.2: Design e Código', concluido: false },
+            { id: '7.3', titulo: 'Aula 7.3: Estilos Iniciais', concluido: false },
+            { id: '7.4', titulo: 'Aula 7.4: Header', concluido: false },
+            { id: '7.5', titulo: 'Aula 7.5: Introdução', concluido: false },
+            { id: '7.6', titulo: 'Aula 7.6: Experiência HTML', concluido: false },
+            { id: '7.7a', titulo: 'Aula 7.7: Experiência CSS 1', concluido: false },
+            { id: '7.7b', titulo: 'Aula 7.7: Experiência CSS 2', concluido: false },
+            { id: '7.8', titulo: 'Aula 7.8: Formação HTML', concluido: false },
+            { id: '7.9a', titulo: 'Aula 7.9: Formação CSS 1', concluido: false },
+            { id: '7.9b', titulo: 'Aula 7.9: Formação CSS 2', concluido: false },
+            { id: '7.10', titulo: 'Aula 7.10: Footer', concluido: false },
+            { id: '7.11', titulo: 'Aula 7.11: Otimizações', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m8',
+          titulo: 'Módulo 8: Ferramentas',
+          tarefas: [
+            { id: '8.1', titulo: 'Aula 8.1: Instalar Ferramentas', concluido: false },
+            { id: '8.2', titulo: 'Aula 8.2: Linha de Comando', concluido: false },
+            { id: '8.3', titulo: 'Aula 8.3: NPM e CleanCSS', concluido: false },
+            { id: '8.4a', titulo: 'Aula 8.4: Git 1', concluido: false },
+            { id: '8.4b', titulo: 'Aula 8.4: Git 2', concluido: false },
+            { id: '8.5', titulo: 'Aula 8.5: Fonts', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m9',
+          titulo: 'Módulo 9: Formulários e CSS Avançado',
+          tarefas: [
+            { id: '9.1a', titulo: 'Aula 9.1: Formulários 1', concluido: false },
+            { id: '9.1b', titulo: 'Aula 9.1: Formulários 2', concluido: false },
+            { id: '9.1c', titulo: 'Aula 9.1: Formulários 3', concluido: false },
+            { id: '9.1d', titulo: 'Aula 9.1: Formulários 4', concluido: false },
+            { id: '9.2', titulo: 'Aula 9.2: Outros Seletores', concluido: false },
+            { id: '9.3', titulo: 'Aula 9.3: Especificidade', concluido: false },
+            { id: '9.4', titulo: 'Aula 9.4: Propriedades Customizadas', concluido: false },
+            { id: '9.5', titulo: 'Aula 9.5: Modo Claro e Escuro', concluido: false },
+            { id: '9.6a', titulo: 'Aula 9.6: CSS Utilitário 1', concluido: false },
+            { id: '9.6b', titulo: 'Aula 9.6: CSS Utilitário 2', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m10',
+          titulo: 'Módulo 10: Projeto Bikcraft',
+          tarefas: [
+            { id: '10.1', titulo: 'Aula 10.1: Análise Projeto', concluido: false },
+            { id: '10.2', titulo: 'Aula 10.2: Estrutura Inicial', concluido: false },
+            { id: '10.3', titulo: 'Aula 10.3: Repositório Git', concluido: false },
+            { id: '10.4a', titulo: 'Aula 10.4: Header e Menu 1', concluido: false },
+            { id: '10.4b', titulo: 'Aula 10.4: Header e Menu 2', concluido: false },
+            { id: '10.5a', titulo: 'Aula 10.5: Introdução 1', concluido: false },
+            { id: '10.5b', titulo: 'Aula 10.5: Introdução 2', concluido: false },
+            { id: '10.6', titulo: 'Aula 10.6: Box Shadow', concluido: false },
+            { id: '10.7', titulo: 'Aula 10.7: Introdução Responsiva', concluido: false },
+            { id: '10.8', titulo: 'Aula 10.8: Tipografia', concluido: false },
+            { id: '10.9', titulo: 'Aula 10.9: Import CSS', concluido: false },
+            { id: '10.10', titulo: 'Aula 10.10: CSS Utilitário', concluido: false },
+            { id: '10.11a', titulo: 'Aula 10.11: Tipografia Utilitária 1', concluido: false },
+            { id: '10.11b', titulo: 'Aula 10.11: Tipografia Utilitária 2', concluido: false },
+            { id: '10.12a', titulo: 'Aula 10.12: Bicicletas Lista 1', concluido: false },
+            { id: '10.12b', titulo: 'Aula 10.12: Bicicletas Lista 2', concluido: false },
+            { id: '10.13', titulo: 'Aula 10.13: Container', concluido: false },
+            { id: '10.14a', titulo: 'Aula 10.14: Tecnologia 1', concluido: false },
+            { id: '10.14b', titulo: 'Aula 10.14: Tecnologia 2', concluido: false },
+            { id: '10.15', titulo: 'Aula 10.15: Parceiros', concluido: false },
+            { id: '10.16', titulo: 'Aula 10.16: Depoimento', concluido: false },
+            { id: '10.17', titulo: 'Aula 10.17: Seguros', concluido: false },
+            { id: '10.18', titulo: 'Aula 10.18: Footer', concluido: false },
+            { id: '10.19', titulo: 'Aula 10.19: Termos', concluido: false },
+            { id: '10.20a', titulo: 'Aula 10.20: Bicicletas 1', concluido: false },
+            { id: '10.20b', titulo: 'Aula 10.20: Bicicletas 2', concluido: false },
+            { id: '10.20c', titulo: 'Aula 10.20: Bicicletas 3', concluido: false },
+            { id: '10.21a', titulo: 'Aula 10.21: Seguros 1', concluido: false },
+            { id: '10.21b', titulo: 'Aula 10.21: Seguros 2', concluido: false },
+            { id: '10.22a', titulo: 'Aula 10.22: Bicicleta Interna 1', concluido: false },
+            { id: '10.22b', titulo: 'Aula 10.22: Bicicleta Interna 2', concluido: false },
+            { id: '10.23', titulo: 'Aula 10.23: Bicicleta Outras', concluido: false },
+            { id: '10.24', titulo: 'Aula 10.24: Bicicleta Seguro', concluido: false },
+            { id: '10.25a', titulo: 'Aula 10.25: Contato Dados 1', concluido: false },
+            { id: '10.25b', titulo: 'Aula 10.25: Contato Dados 2', concluido: false },
+            { id: '10.26', titulo: 'Aula 10.26: Contato Formulário', concluido: false },
+            { id: '10.27', titulo: 'Aula 10.27: Contato Lojas', concluido: false },
+            { id: '10.28a', titulo: 'Aula 10.28: Orçamento 1', concluido: false },
+            { id: '10.28b', titulo: 'Aula 10.28: Orçamento 2', concluido: false },
+            { id: '10.28c', titulo: 'Aula 10.28: Orçamento 3', concluido: false },
+            { id: '10.28d', titulo: 'Aula 10.28: Orçamento 4', concluido: false },
+            { id: '10.28e', titulo: 'Aula 10.28: Orçamento 5', concluido: false },
+            { id: '10.29', titulo: 'Aula 10.29: Decoração', concluido: false },
+            { id: '10.30', titulo: 'Aula 10.30: Otimizações', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m11',
+          titulo: 'Módulo 11: JavaScript Básico',
+          tarefas: [
+            { id: '11.1', titulo: 'Aula 11.1: JavaScript', concluido: false },
+            { id: '11.2', titulo: 'Aula 11.2: Manipular DOM', concluido: false },
+            { id: '11.3', titulo: 'Aula 11.3: Tipos de Dados', concluido: false },
+            { id: '11.4', titulo: 'Aula 11.4: Objetos', concluido: false },
+            { id: '11.5a', titulo: 'Aula 11.5: Funções 1', concluido: false },
+            { id: '11.5b', titulo: 'Aula 11.5: Funções 2', concluido: false },
+            { id: '11.6a', titulo: 'Aula 11.6: Eventos 1', concluido: false },
+            { id: '11.6b', titulo: 'Aula 11.6: Eventos 2', concluido: false },
+            { id: '11.6c', titulo: 'Aula 11.6: Eventos 3', concluido: false },
+            { id: '11.7a', titulo: 'Aula 11.7: Condicionais 1', concluido: false },
+            { id: '11.7b', titulo: 'Aula 11.7: Condicionais 2', concluido: false },
+            { id: '11.8a', titulo: 'Aula 11.8: Arrays e Loops 1', concluido: false },
+            { id: '11.8b', titulo: 'Aula 11.8: Arrays e Loops 2', concluido: false },
+            { id: '11.8c', titulo: 'Aula 11.8: Arrays e Loops 3', concluido: false },
+            { id: '11.9', titulo: 'Aula 11.9: Solucionar Problemas', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m12',
+          titulo: 'Módulo 12: JavaScript no Projeto',
+          tarefas: [
+            { id: '12.1', titulo: 'Aula 12.1: Menu Ativo', concluido: false },
+            { id: '12.2', titulo: 'Aula 12.2: Parâmetros URL', concluido: false },
+            { id: '12.3', titulo: 'Aula 12.3: Perguntas Frequentes', concluido: false },
+            { id: '12.4', titulo: 'Aula 12.4: Galeria Imagens', concluido: false },
+            { id: '12.5', titulo: 'Aula 12.5: Plugin Animar', concluido: false },
+            { id: '12.6', titulo: 'Aula 12.6: Plugin Externo', concluido: false },
+            { id: '12.7', titulo: 'Aula 12.7: JavaScript Desativado', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m13',
+          titulo: 'Módulo 13: Publicação e Extras',
+          tarefas: [
+            { id: '13.1', titulo: 'Aula 13.1: Otimizar Produção', concluido: false },
+            { id: '13.2a', titulo: 'Aula 13.2: Hospedagem 1', concluido: false },
+            { id: '13.2b', titulo: 'Aula 13.2: Hospedagem 2', concluido: false },
+            { id: '13.3', titulo: 'Aula 13.3: Acessar Servidor', concluido: false },
+            { id: '13.4', titulo: 'Aula 13.4: Formulário PHP', concluido: false },
+            { id: '13.5', titulo: 'Aula 13.5: Formulário JavaScript', concluido: false }
+          ]
+        },
+        {
+          id: 'fe-m14',
+          titulo: 'Módulo 14: Conclusão',
+          tarefas: [
+            { id: '14.1', titulo: 'Aula 14.1: HTML e CSS para Iniciantes — Conclusão', concluido: false }
+          ]
+        }
+      ]
+    }
+  ],
   biblioteca: [],
   caderno: [],
   suggestions: [] 
@@ -81,11 +335,60 @@ const INITIAL_STATE: AppState = {
 
 const ALARM_SOUND_URL = 'https://actions.google.com/sounds/v1/alarms/beep_short.ogg';
 
+const SOUNDS = {
+  rain: 'https://actions.google.com/sounds/v1/weather/rain_heavy_loud.ogg',
+  coffee: 'https://actions.google.com/sounds/v1/ambiences/coffee_shop.ogg',
+  ocean: 'https://actions.google.com/sounds/v1/water/waves_crashing_on_rock_beach.ogg'
+};
+
 const App: React.FC = () => {
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [appData, setAppDataState] = useState<AppState>(INITIAL_STATE);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  // --- GLOBAL AUDIO STATE ---
+  const [activeSound, setActiveSound] = useState<'rain' | 'coffee' | 'ocean' | null>(null);
+  const [volume, setVolume] = useState(0.5);
+  const ambientAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Audio Effect Handler
+  useEffect(() => {
+    if (ambientAudioRef.current) {
+      ambientAudioRef.current.pause();
+    }
+
+    if (activeSound) {
+      if (!ambientAudioRef.current) {
+        ambientAudioRef.current = new Audio(SOUNDS[activeSound]);
+        ambientAudioRef.current.loop = true;
+      } else {
+        if (ambientAudioRef.current.src !== SOUNDS[activeSound]) {
+           ambientAudioRef.current.src = SOUNDS[activeSound];
+        }
+      }
+      
+      const adjustedVolume = activeSound === 'coffee' ? volume * 0.8 : volume;
+      ambientAudioRef.current.volume = adjustedVolume;
+      
+      const playPromise = ambientAudioRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(error => console.log("Ambient Audio play blocked", error));
+      }
+    } 
+    
+    if (!activeSound && ambientAudioRef.current) {
+       ambientAudioRef.current.pause();
+    }
+  }, [activeSound]);
+
+  useEffect(() => {
+    if (ambientAudioRef.current) {
+      const adjustedVolume = activeSound === 'coffee' ? volume * 0.8 : volume;
+      ambientAudioRef.current.volume = adjustedVolume;
+    }
+  }, [volume, activeSound]);
+
 
   // --- TIMER STATE ---
   const [timerMode, setTimerMode] = useState<TimerMode>('pomodoro');
@@ -101,10 +404,8 @@ const App: React.FC = () => {
   const [sessionCorrect, setSessionCorrect] = useState<number | string>(0);
   const [sessionIncorrect, setSessionIncorrect] = useState<number | string>(0);
   
-  // Elevado para o App para controle global de vinculação
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
 
-  // REFACTOR: Use refs for absolute time tracking to solve background throttling issues
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pomoTargetRef = useRef<number | null>(null);
   const stopwatchStartRef = useRef<number | null>(null);
@@ -114,7 +415,18 @@ const App: React.FC = () => {
     const load = async () => {
       const saved = await getData('focus-app-data');
       if (saved) {
-        setAppDataState(prev => ({ ...prev, ...saved }));
+        setAppDataState(prev => {
+          const newState = { ...prev, ...saved };
+          // Load default timer settings if available
+          if (newState.settings.defaultPomoDuration) {
+             setPomoPreset(newState.settings.defaultPomoDuration);
+             if (!pomoActive && pomoState === 'work') setPomoTimeLeft(newState.settings.defaultPomoDuration * 60);
+          }
+          if (newState.settings.defaultBreakDuration) {
+             setBreakPreset(newState.settings.defaultBreakDuration);
+          }
+          return newState;
+        });
       }
       setIsDataLoaded(true);
     };
@@ -129,7 +441,6 @@ const App: React.FC = () => {
     });
   }, []);
 
-  // --- SUBJECT MANAGEMENT LOGIC ---
   const handleDeleteSubject = (name: string) => {
     if (!confirm(`Tem certeza que deseja excluir "${name}" e todos os seus dados?`)) return;
     updateState(prev => {
@@ -141,7 +452,6 @@ const App: React.FC = () => {
     });
   };
 
-  // --- DAILY & WEEKLY RESET LOGIC ---
   useEffect(() => {
     if (!isDataLoaded) return;
     const today = getTodayISO();
@@ -202,23 +512,19 @@ const App: React.FC = () => {
 
   // --- TIMER LOGIC (GLOBAL) ---
   
-  // 1. Sync Refs
   useEffect(() => {
     if (pomoActive) {
-      // If we are starting/resuming, set the target
       if (!pomoTargetRef.current) {
          pomoTargetRef.current = Date.now() + (pomoTimeLeft * 1000);
       }
     } else {
       pomoTargetRef.current = null;
     }
-  }, [pomoActive]); // Dependency only on active state toggling
+  }, [pomoActive]);
 
-  // Ensure target ref updates when preset changes or manual adjustment
   useEffect(() => {
       if (!pomoActive) {
-          // If not active, just let the state sit. 
-          // If active, the interval handles the countdown.
+          // Passive state
       }
   }, [pomoTimeLeft]);
 
@@ -230,12 +536,9 @@ const App: React.FC = () => {
     }
   }, [stopwatchActive]);
 
-  // --- AUTO START ON LINKING ---
-  // Se um bloco for vinculado (activeBlockId muda) e o modo for trabalho e o timer estiver parado, inicia o timer
   useEffect(() => {
     if (activeBlockId && timerMode === 'pomodoro' && !pomoActive) {
        if (pomoState === 'work') {
-           // Reseta o tempo para o preset do bloco e inicia
            setPomoTimeLeft(pomoPreset * 60);
            pomoTargetRef.current = Date.now() + (pomoPreset * 60 * 1000);
            setPomoActive(true);
@@ -246,24 +549,19 @@ const App: React.FC = () => {
   const completeActiveBlock = () => {
     if (!activeBlockId) return;
     
-    // 1. Calculate Next Block Synchronously using current AppState
-    // This fixes the issue where calculations inside updateState were not available for setActiveBlockId immediately
     const blocks = appData.studyBlocks || [];
     const currentBlockIndex = blocks.findIndex(b => b.id === activeBlockId);
     
     let nextBlockId: string | null = null;
 
-    // Find next open block (looking ahead)
     const nextBlock = blocks.find((b, idx) => idx > currentBlockIndex && b.status === 'open');
     if (nextBlock) {
       nextBlockId = nextBlock.id;
     } else {
-      // Fallback: Check if there are any open blocks at all (wrapping around or missed), excluding current
       const anyOpen = blocks.find((b) => b.status === 'open' && b.id !== activeBlockId);
       if (anyOpen) nextBlockId = anyOpen.id;
     }
 
-    // 2. Mark current block as completed in State/DB
     updateState(prev => {
       const newBlocks = (prev.studyBlocks || []).map(b => 
         b.id === activeBlockId 
@@ -273,18 +571,17 @@ const App: React.FC = () => {
       return { ...prev, studyBlocks: newBlocks };
     });
     
-    // 3. Auto-link next block (This triggers the useEffect above to auto-start if in work mode)
     setActiveBlockId(nextBlockId);
   };
 
   const playAlarm = () => {
     try {
       const audio = new Audio(ALARM_SOUND_URL);
+      audio.volume = 1.0; 
       audio.play().catch(e => console.log("Audio play blocked", e));
     } catch (e) { console.error(e); }
   };
 
-  // 2. The Interval Loop & Completion Check
   useEffect(() => {
     if (!pomoActive && !stopwatchActive) {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -298,14 +595,11 @@ const App: React.FC = () => {
         const diff = Math.ceil((pomoTargetRef.current - now) / 1000);
         
         if (diff <= 0) {
-          // --- TIMER FINISHED ---
-          playAlarm(); // Emitir som
+          playAlarm();
           
           if (pomoState === 'work') {
-            // WORK ENDED -> AUTO START BREAK
             const sessionDuration = pomoPreset * 60; 
             
-            // Logic to save session manually inside the interval context
             const newLog: StudyLog = {
                 id: Date.now(),
                 date: new Date().toISOString(),
@@ -327,35 +621,24 @@ const App: React.FC = () => {
                 }
             }));
             
-            // Handle Block Completion (Finds next block AND sets activeBlockId for the NEXT cycle)
-            // This happens BEFORE break starts, so the UI updates to "Linked: Next Subject" during break
             if (activeBlockId) {
                 completeActiveBlock();
             }
 
-            // Transition to Break
             setPomoState('break');
             const breakSeconds = breakPreset * 60;
             setPomoTimeLeft(breakSeconds);
-            
-            // Manually update the Ref immediately so the NEXT tick sees the correct target.
             pomoTargetRef.current = Date.now() + (breakSeconds * 1000);
             
-            // Reset Session Stats
             setSessionCorrect(0);
             setSessionIncorrect(0);
-            
-            // Keep Active = True for auto-start break
             setPomoActive(true); 
             
           } else {
-            // BREAK ENDED -> STOP AND WAIT FOR USER
             setPomoTimeLeft(0);
             setPomoState('work');
             setPomoTimeLeft(pomoPreset * 60);
             
-            // CONTINUOUS FLOW: If there's a next block (activeBlockId is set from previous step), auto-start Work
-            // The activeBlockId was updated when the previous Work session finished.
             if (activeBlockId) {
                pomoTargetRef.current = Date.now() + (pomoPreset * 60 * 1000);
                setPomoActive(true);
@@ -380,7 +663,6 @@ const App: React.FC = () => {
     };
   }, [pomoActive, stopwatchActive, pomoState, activeBlockId, pomoPreset, breakPreset, selectedSubject, selectedTopic, sessionCorrect, sessionIncorrect]);
 
-  // Handle active block selection sync
   useEffect(() => {
     if (activeBlockId) {
       const block = appData.studyBlocks?.find(b => b.id === activeBlockId);
@@ -391,7 +673,14 @@ const App: React.FC = () => {
   }, [activeBlockId, appData.studyBlocks]);
 
   const onSaveSession = () => {
-    // Manual save button logic (User clicked stop/save early)
+    if (timerMode === 'pomodoro' && pomoState === 'break') {
+      setPomoActive(false);
+      setPomoState('work');
+      setPomoTimeLeft(pomoPreset * 60);
+      pomoTargetRef.current = null;
+      return; 
+    }
+
     const duration = timerMode === 'pomodoro' ? (pomoPreset * 60 - pomoTimeLeft) : stopwatchTime;
     
     if (duration < 10) return;
@@ -421,14 +710,27 @@ const App: React.FC = () => {
       setStopwatchActive(false);
       setStopwatchTime(0);
     } else {
-        // If saving early in Pomodoro, we reset to initial state
         setPomoActive(false);
+        setPomoState('work'); 
         setPomoTimeLeft(pomoPreset * 60);
         pomoTargetRef.current = null;
     }
     
     setSessionCorrect(0);
     setSessionIncorrect(0);
+  };
+
+  const handleResetTimer = () => {
+    setPomoActive(false);
+    pomoTargetRef.current = null;
+    
+    if (timerMode === 'stopwatch') {
+      setStopwatchActive(false);
+      setStopwatchTime(0);
+    } else {
+      const duration = pomoState === 'work' ? pomoPreset : breakPreset;
+      setPomoTimeLeft(duration * 60);
+    }
   };
 
   const handleAddManualSession = (subject: string, duration: number, date: string) => {
@@ -454,10 +756,8 @@ const App: React.FC = () => {
       let newRevisoes = [...prev.revisoes];
       
       if (exists) {
-        // Remove if unchecked
         newRevisoes = newRevisoes.filter(r => !(r.materia === subject && r.assunto === topicName));
       } else {
-        // Add if checked
         const tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);
         const newItem: RevisaoItem = {
@@ -583,19 +883,17 @@ const App: React.FC = () => {
             setSessionIncorrect={setSessionIncorrect}
             onSaveSession={onSaveSession}
             onStartBreak={() => { setPomoState('break'); setPomoTimeLeft(breakPreset * 60); setPomoActive(true); }}
+            onReset={handleResetTimer}
             activeBlockId={activeBlockId}
             setActiveBlockId={setActiveBlockId}
+            // Audio Props passing
+            activeSound={activeSound}
+            setActiveSound={setActiveSound}
+            volume={volume}
+            setVolume={setVolume}
           />
         )}
 
-        {activeTab === 'aitutor' && (
-          <AITutorView 
-            state={appData} 
-            theme={appData.settings.theme} 
-            t={t} 
-            onUpdateStats={handleUpdateQuestion}
-          />
-        )}
         {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
@@ -677,16 +975,19 @@ const App: React.FC = () => {
             onDeleteTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].filter(i => i !== t) } }))}
             onRenameTopic={(s, oldT, newT) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].map(i => i === oldT ? newT : i) } }))}
             onUpdateQuestion={handleUpdateQuestion}
-            onUpdateTopicMetadata={(subject, topic, meta) => updateState(p => ({
-              ...p,
-              topicMetadata: {
-                ...p.topicMetadata,
-                [subject]: {
-                  ...(p.topicMetadata?.[subject] || {}),
-                  [topic]: meta
+            onUpdateTopicMetadata={(subject, topic, meta) => updateState(p => {
+              const currentSubMeta = p.topicMetadata?.[subject] || {};
+              return {
+                ...p,
+                topicMetadata: {
+                  ...p.topicMetadata,
+                  [subject]: {
+                    ...currentSubMeta,
+                    [topic]: meta
+                  }
                 }
-              }
-            }))}
+              };
+            })}
             onToggleTopicRevision={handleToggleTopicRevision}
             t={t}
             theme={appData.settings.theme}
@@ -696,7 +997,20 @@ const App: React.FC = () => {
         {activeTab === 'settings' && (
           <Settings 
             settings={appData.settings} 
-            onUpdate={(s) => updateState(p => ({...p, settings: {...p.settings, ...s}}))} 
+            onUpdate={(s) => {
+              updateState(p => ({...p, settings: {...p.settings, ...s}}));
+              // Atualização reativa dos presets do timer
+              if (s.defaultPomoDuration) {
+                 setPomoPreset(s.defaultPomoDuration);
+                 // Se o timer não estiver rodando e estiver no modo Foco, atualiza o tempo restante também
+                 if (pomoState === 'work' && !pomoActive) setPomoTimeLeft(s.defaultPomoDuration * 60);
+              }
+              if (s.defaultBreakDuration) {
+                 setBreakPreset(s.defaultBreakDuration);
+                 // Se o timer não estiver rodando e estiver no modo Pausa, atualiza o tempo restante também
+                 if (pomoState === 'break' && !pomoActive) setPomoTimeLeft(s.defaultBreakDuration * 60);
+              }
+            }} 
             appState={appData} 
             t={t} 
             theme={appData.settings.theme} 
@@ -705,7 +1019,6 @@ const App: React.FC = () => {
               const url = URL.createObjectURL(blob);
               const a = document.createElement('a');
               a.href = url;
-              // Alterado para apenas "Focus.json" conforme solicitado
               a.download = `Focus.json`;
               a.click();
             }} 

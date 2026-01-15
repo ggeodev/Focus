@@ -194,9 +194,12 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
               }`}
             >
               <div className="flex justify-between items-start mb-2">
-                <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-md ${
-                  isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-950 text-zinc-500'
-                }`} style={{ color: state.subjectColors[note.subject] }}>
+                <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-md`} 
+                  style={{ 
+                    backgroundColor: state.subjectColors[note.subject] + '20',
+                    color: state.subjectColors[note.subject] || (isLight ? '#71717a' : '#a1a1aa')
+                  }}
+                >
                   {note.subject}
                 </span>
                 {note.isPinned && <Pin size={14} className="text-amber-500 fill-amber-500 rotate-45" />}

@@ -28,7 +28,6 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isOpen, setti
         { id: 'dashboard', icon: Layout, label: t.dashboard },
         { id: 'weekly', icon: Target, label: 'Metas Semanais' },
         { id: 'focus', icon: Zap, label: t.focus },
-        { id: 'aitutor', icon: Sparkles, label: t.aitutor, special: true },
       ]
     },
     {
@@ -79,13 +78,15 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isOpen, setti
             {group.items.map(item => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
+              // @ts-ignore
+              const isSpecial = item.special; 
               return (
                 <button
                   key={item.id}
                   onClick={() => onTabChange(item.id as Tab)}
                   className={`w-full flex items-center p-2.5 rounded-xl transition-all group ${
                     isActive 
-                      ? (item.special ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white' : 'bg-indigo-600 text-white shadow-lg')
+                      ? (isSpecial ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white' : 'bg-indigo-600 text-white shadow-lg')
                       : isLight ? 'text-zinc-500 hover:bg-zinc-100' : 'text-zinc-500 hover:text-white hover:bg-zinc-900'
                   }`}
                 >

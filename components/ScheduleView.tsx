@@ -1,7 +1,8 @@
 
-import React, { useState } from 'react';
-import { Clock, Plus, Minus, Calendar, Trash2 } from 'lucide-react';
-import { AppState, StudyBlock } from '../types';
+import React, { useState, useMemo } from 'react';
+import { Clock, Plus, Minus, Calendar, Trash2, Zap, BarChart3, ChevronDown } from 'lucide-react';
+import { AppState, StudyBlock, CronogramaDia } from '../types';
+import { formatTimeShort } from '../utils';
 
 interface ScheduleViewProps {
   state: AppState;
@@ -15,6 +16,27 @@ const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sáb
 const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, t }) => {
   const isLight = theme === 'light';
   const [addingToDay, setAddingToDay] = useState<number | null>(null);
+
+  // Duração do bloco em minutos (padrão 50 se não definido)
+  const blockDuration = state.settings.defaultPomoDuration || 50;
+
+  // Cálculos Gerais da Semana
+  const weeklyStats = useMemo(() => {
+    let totalBlocks = 0;
+    const distribution: Record<string, number> = {};
+
+    Object.values(state.cronograma).forEach((day: CronogramaDia) => {
+      day.materias.forEach(m => {
+        totalBlocks += m.blocos;
+        distribution[m.nome] = (distribution[m.nome] || 0) + m.blocos;
+      });
+    });
+
+    const totalMinutes = totalBlocks * blockDuration;
+    const totalHours = totalMinutes / 60;
+
+    return { totalBlocks, totalHours, distribution };
+  }, [state.cronograma, blockDuration]);
 
   const updateBlocks = (dayIndex: number, subject: string, delta: number) => {
     updateState(prev => {
@@ -34,14 +56,12 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         materias.push({ nome: subject, blocos: delta });
       }
 
-      // 2. Atualizar os StudyBlocks (Blocos Reais) APENAS se for o dia de hoje
-      // Lógica Incremental: Não reseta o array, apenas adiciona ou remove o necessário.
+      // 2. Atualizar os StudyBlocks (Blocos Reais) se for hoje
       let newStudyBlocks = [...(prev.studyBlocks || [])];
       const todayIndex = new Date().getDay();
       
       if (dayIndex === todayIndex) {
         if (delta > 0) {
-          // Adicionar novos blocos
           for (let i = 0; i < delta; i++) {
             newStudyBlocks.push({
               id: Date.now().toString() + Math.random(),
@@ -51,16 +71,9 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
             });
           }
         } else {
-          // Remover blocos (delta é negativo)
           let countToRemove = Math.abs(delta);
-          
           while (countToRemove > 0) {
-            // Estratégia de Remoção Inteligente:
-            // 1. Tenta remover o último bloco ABERTO desta matéria (para não apagar o que já foi feito).
-            // 2. Se não houver aberto, remove o último bloco CONCLUÍDO.
-            
             let removeIdx = -1;
-            
             // Busca reverso pelo último aberto
             for (let i = newStudyBlocks.length - 1; i >= 0; i--) {
               if (newStudyBlocks[i].subject === subject && newStudyBlocks[i].status === 'open') {
@@ -68,7 +81,6 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                 break;
               }
             }
-
             // Fallback: Busca reverso por qualquer um
             if (removeIdx === -1) {
                for (let i = newStudyBlocks.length - 1; i >= 0; i--) {
@@ -83,7 +95,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
               newStudyBlocks.splice(removeIdx, 1);
               countToRemove--;
             } else {
-              break; // Não há mais blocos dessa matéria para remover
+              break;
             }
           }
         }
@@ -102,87 +114,199 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     setAddingToDay(null);
   };
 
+  // Helper para formatar horas (ex: 1.5h)
+  const formatHours = (blocks: number) => {
+    const hours = (blocks * blockDuration) / 60;
+    // Se for inteiro, não mostra decimal. Se tiver decimal, mostra 1 casa.
+    return hours % 1 === 0 ? `${hours}h` : `${hours.toFixed(1)}h`;
+  };
+
   return (
-    <div className="space-y-8 animate-fade-in pb-20">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
-            <Clock size={24} />
+    <div className="space-y-10 animate-fade-in pb-20">
+      
+      {/* HEADER HERO SECTION */}
+      <div className="flex flex-col md:flex-row gap-8 items-start justify-between">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-3">
+            <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+              <Clock size={24} />
+            </div>
+            <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.cronograma}</h1>
           </div>
-          <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.cronograma}</h1>
+          <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Planeje sua semana bloco a bloco ({blockDuration}min).</p>
         </div>
-        <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Planejamento macro de blocos de estudo.</p>
+
+        {/* Weekly Stats Card */}
+        <div className={`flex items-center gap-6 px-8 py-6 rounded-[2rem] border shadow-xl ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/60 border-zinc-800'}`}>
+           <div className="flex flex-col">
+              <span className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Carga Semanal</span>
+              <div className="flex items-baseline gap-1">
+                <span className={`text-3xl font-black font-mono ${isLight ? 'text-slate-800' : 'text-white'}`}>{weeklyStats.totalHours.toFixed(1)}</span>
+                <span className={`text-sm font-bold ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>horas</span>
+              </div>
+           </div>
+           <div className={`h-12 w-px ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'}`}></div>
+           <div className="flex flex-col">
+              <span className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Blocos</span>
+              <div className="flex items-baseline gap-1">
+                <span className={`text-3xl font-black font-mono ${isLight ? 'text-indigo-600' : 'text-indigo-400'}`}>{weeklyStats.totalBlocks}</span>
+              </div>
+           </div>
+        </div>
       </div>
 
+      {/* GRID DE DIAS */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {DAYS.map((dayName, dayIdx) => {
           const dayData = state.cronograma[dayIdx] || { materias: [] };
           const activeSubjects = dayData.materias.filter(m => m.blocos > 0);
           
-          return (
-            <div key={dayIdx} className={`p-6 rounded-[2rem] border shadow-xl transition-all flex flex-col h-full ${
-              isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/40 border-zinc-800'
-            }`}>
-              <div className="flex items-center gap-2 mb-6 border-b border-zinc-800/50 pb-4">
-                <Calendar size={18} className="text-indigo-500" />
-                <h3 className={`font-black uppercase tracking-widest text-xs ${isLight ? 'text-slate-900' : 'text-zinc-300'}`}>{dayName}</h3>
-              </div>
+          const totalDayBlocks = activeSubjects.reduce((acc, m) => acc + m.blocos, 0);
+          const totalDayMinutes = totalDayBlocks * blockDuration;
+          const totalDayHours = totalDayMinutes / 60;
+          
+          // Visual Density Calculation
+          const isHeavyDay = totalDayHours >= 4;
+          const isMediumDay = totalDayHours >= 2 && totalDayHours < 4;
 
-              <div className="space-y-4 flex-1">
-                {activeSubjects.length > 0 ? activeSubjects.map(m => (
-                  <div key={m.nome} className="flex items-center justify-between group">
-                    <span className={`text-sm font-bold truncate pr-2 ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>{m.nome}</span>
-                    <div className="flex items-center gap-3">
-                      <button 
-                        onClick={() => updateBlocks(dayIdx, m.nome, -1)}
-                        className={`p-1.5 rounded-lg border transition-all ${isLight ? 'hover:bg-zinc-100 hover:text-red-500' : 'hover:bg-zinc-800 border-zinc-800 text-zinc-500 hover:text-red-400'}`}
-                      >
-                        {m.blocos === 1 ? <Trash2 size={14} /> : <Minus size={14} />}
-                      </button>
-                      <span className={`text-sm font-black font-mono w-4 text-center text-indigo-500`}>{m.blocos}</span>
-                      <button 
-                        onClick={() => updateBlocks(dayIdx, m.nome, 1)}
-                        className={`p-1.5 rounded-lg border transition-all ${isLight ? 'hover:bg-zinc-100' : 'hover:bg-zinc-800 border-zinc-800 text-zinc-500'}`}
-                      >
-                        <Plus size={14} />
-                      </button>
-                    </div>
-                  </div>
-                )) : (
-                   <div className={`text-center py-6 text-xs italic ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>
-                      Dia livre.
-                   </div>
-                )}
-              </div>
+          return (
+            <div key={dayIdx} className={`rounded-[2rem] border shadow-lg transition-all flex flex-col relative overflow-hidden group ${
+              isLight ? 'bg-white border-zinc-100 hover:border-indigo-200' : 'bg-[#0c0c0e] border-zinc-800 hover:border-zinc-700'
+            }`}>
               
-              <div className="mt-6 pt-4 border-t border-zinc-800/30">
-                 {addingToDay === dayIdx ? (
-                   <div className="animate-slide-down">
-                     <select 
-                       className={`w-full p-2 rounded-xl text-xs font-bold mb-2 outline-none ${isLight ? 'bg-zinc-100 text-zinc-700' : 'bg-zinc-800 text-zinc-300'}`}
-                       onChange={(e) => {
-                         if(e.target.value) handleAddSubject(dayIdx, e.target.value);
-                       }}
-                       defaultValue=""
-                       autoFocus
-                       onBlur={() => setAddingToDay(null)}
+              {/* Barra de Composição Visual no Topo */}
+              {totalDayBlocks > 0 && (
+                <div className="flex w-full h-1.5 absolute top-0 left-0 right-0">
+                  {activeSubjects.map((m, idx) => (
+                    <div 
+                      key={idx}
+                      style={{ 
+                        width: `${(m.blocos / totalDayBlocks) * 100}%`,
+                        backgroundColor: state.subjectColors[m.nome] || '#6366f1'
+                      }}
+                      className="h-full first:rounded-bl-md last:rounded-br-md"
+                    />
+                  ))}
+                </div>
+              )}
+
+              <div className="p-6 flex flex-col h-full">
+                {/* Cabeçalho do Dia */}
+                <div className="flex justify-between items-start mb-6">
+                  <div>
+                    <h3 className={`font-black text-lg ${isLight ? 'text-slate-800' : 'text-zinc-100'}`}>{dayName}</h3>
+                    {totalDayBlocks > 0 ? (
+                      <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${
+                        isHeavyDay 
+                          ? (isLight ? 'bg-rose-100 text-rose-600' : 'bg-rose-900/30 text-rose-400') 
+                          : isMediumDay 
+                            ? (isLight ? 'bg-amber-100 text-amber-600' : 'bg-amber-900/30 text-amber-400')
+                            : (isLight ? 'bg-emerald-100 text-emerald-600' : 'bg-emerald-900/30 text-emerald-400')
+                      }`}>
+                        {formatHours(totalDayBlocks)} Planejadas
+                      </span>
+                    ) : (
+                      <span className={`text-[10px] font-bold uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>
+                        Livre
+                      </span>
+                    )}
+                  </div>
+                  <div className={`p-2 rounded-xl transition-colors ${
+                    isLight ? 'bg-zinc-50 text-zinc-400' : 'bg-zinc-900 text-zinc-600'
+                  }`}>
+                    <Calendar size={16} />
+                  </div>
+                </div>
+
+                {/* Lista de Matérias - REFORMULADO PARA ÊNFASE NA QUANTIDADE */}
+                <div className="space-y-3 flex-1">
+                  {activeSubjects.length > 0 ? activeSubjects.map(m => {
+                    const subColor = state.subjectColors[m.nome] || '#6366f1';
+                    return (
+                      <div key={m.nome} className={`flex items-center justify-between p-2 pr-3 rounded-2xl border transition-all hover:scale-[1.02] ${
+                        isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/30 border-zinc-800/50'
+                      }`}>
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          {/* BADGE DE QUANTIDADE COM ÊNFASE */}
+                          <div 
+                            className="w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 transition-transform group-hover:scale-105"
+                            style={{ backgroundColor: `${subColor}15`, color: subColor }} // 15 = ~10% opacity hex
+                          >
+                            <span className="text-xl font-black leading-none">{m.blocos}</span>
+                            <span className="text-[7px] font-black uppercase opacity-60 tracking-wider">Blocos</span>
+                          </div>
+
+                          <div className="flex flex-col overflow-hidden">
+                            <span className={`text-xs font-bold truncate leading-tight ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}>
+                              {m.nome}
+                            </span>
+                            <span className={`text-[10px] font-medium mt-0.5 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                              Duração: {formatHours(m.blocos)}
+                            </span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-1 pl-2">
+                          <button 
+                            onClick={() => updateBlocks(dayIdx, m.nome, -1)}
+                            className={`p-1.5 rounded-lg hover:bg-red-500/20 hover:text-red-500 transition-colors ${isLight ? 'text-zinc-300' : 'text-zinc-600'}`}
+                          >
+                            <Minus size={16} />
+                          </button>
+                          <button 
+                            onClick={() => updateBlocks(dayIdx, m.nome, 1)}
+                            className={`p-1.5 rounded-lg hover:bg-emerald-500/20 hover:text-emerald-500 transition-colors ${isLight ? 'text-zinc-300' : 'text-zinc-600'}`}
+                          >
+                            <Plus size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }) : (
+                     <div className="h-full flex flex-col items-center justify-center opacity-30 py-8">
+                        <Zap size={24} className="mb-2" />
+                        <span className="text-[10px] uppercase font-bold tracking-widest">Descanso</span>
+                     </div>
+                  )}
+                </div>
+                
+                {/* Botão de Adicionar */}
+                <div className="mt-6">
+                   {addingToDay === dayIdx ? (
+                     <div className="animate-slide-down relative z-20">
+                       <select 
+                         className={`w-full p-3 rounded-xl text-xs font-bold outline-none shadow-xl border ${
+                           isLight 
+                             ? 'bg-white border-indigo-200 text-zinc-800' 
+                             : 'bg-zinc-800 border-indigo-500/50 text-white'
+                         }`}
+                         onChange={(e) => {
+                           if(e.target.value) handleAddSubject(dayIdx, e.target.value);
+                         }}
+                         defaultValue=""
+                         autoFocus
+                         onBlur={() => setAddingToDay(null)}
+                       >
+                         <option value="" disabled>Selecionar Matéria...</option>
+                         {state.subjects.filter(s => !activeSubjects.some(active => active.nome === s)).map(s => (
+                           <option key={s} value={s}>{s}</option>
+                         ))}
+                       </select>
+                       <button onClick={() => setAddingToDay(null)} className="absolute right-3 top-3 text-zinc-500"><ChevronDown size={14} className="rotate-180" /></button>
+                     </div>
+                   ) : (
+                     <button 
+                      onClick={() => setAddingToDay(dayIdx)}
+                      className={`w-full py-3 rounded-xl border border-dashed flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 ${
+                        isLight 
+                          ? 'border-zinc-300 text-zinc-400 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50' 
+                          : 'border-zinc-800 text-zinc-600 hover:border-zinc-700 hover:text-zinc-300 hover:bg-zinc-800'
+                      }`}
                      >
-                       <option value="" disabled>Escolha a matéria...</option>
-                       {state.subjects.filter(s => !activeSubjects.some(active => active.nome === s)).map(s => (
-                         <option key={s} value={s}>{s}</option>
-                       ))}
-                     </select>
-                   </div>
-                 ) : (
-                   <button 
-                    onClick={() => setAddingToDay(dayIdx)}
-                    className={`w-full py-2 rounded-xl border border-dashed flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest transition-all ${
-                      isLight ? 'border-zinc-300 text-zinc-400 hover:border-indigo-400 hover:text-indigo-600' : 'border-zinc-800 text-zinc-600 hover:border-zinc-700 hover:text-zinc-400'
-                    }`}
-                   >
-                     <Plus size={12} /> Adicionar
-                   </button>
-                 )}
+                       <Plus size={12} /> Adicionar Matéria
+                     </button>
+                   )}
+                </div>
               </div>
             </div>
           );

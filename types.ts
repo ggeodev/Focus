@@ -2,7 +2,7 @@
 export type Tab = 
   | 'dashboard' | 'focus' | 'resumo' | 'weekly' | 'stats' 
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
-  | 'share' | 'ajuda' | 'provas' | 'subjects_manage' | 'aitutor'
+  | 'share' | 'ajuda' | 'provas' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
   | 'caderno';
 
@@ -125,6 +125,22 @@ export interface Note {
   isPinned?: boolean;
 }
 
+// --- AI TYPES ---
+export interface AIAnalysis {
+  status: string;
+  weakness: string;
+  strength: string;
+  strategy: string;
+  quote: string;
+  weeklyTargets: string[];
+}
+
+export interface AIMonthlyAnalysis {
+  monthSummary: string;
+  monthlyTargets: string[];
+  focusCorrection: string;
+}
+
 // --- ESTADO GLOBAL ---
 export interface AppState {
   subjects: string[];
@@ -164,22 +180,9 @@ export interface UserSettings {
   language: Language;
   isTestMode?: boolean;
   isEpicMode?: boolean;
+  defaultPomoDuration?: number;
+  defaultBreakDuration?: number;
 }
 
 export type TimerMode = 'pomodoro' | 'stopwatch';
 export type PomoState = 'work' | 'break';
-
-export interface AIAnalysis {
-  status: string;
-  weakness: string;
-  strength: string;
-  strategy: string;
-  quote: string;
-  weeklyTargets: string[]; 
-}
-
-export interface AIMonthlyAnalysis {
-  monthSummary: string;
-  monthlyTargets: string[];
-  focusCorrection: string;
-}

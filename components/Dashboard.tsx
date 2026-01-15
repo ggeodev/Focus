@@ -22,12 +22,13 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, u
 
   const stats = useMemo(() => {
     const now = new Date();
-    // Week
-    const day = now.getDay();
-    const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+    // Week (Start on Sunday)
+    const day = now.getDay(); // 0 (Sun) to 6 (Sat)
+    const diff = now.getDate() - day; // Go back to Sunday
     const startOfWeek = new Date(now.setDate(diff));
     startOfWeek.setHours(0,0,0,0);
     const startOfWeekStr = toLocalISO(startOfWeek);
+    
     const logsWeek = logs.filter(l => toLocalISO(new Date(l.date)) >= startOfWeekStr);
     const totalSecWeek = logsWeek.reduce((a, b) => a + b.duration, 0);
 

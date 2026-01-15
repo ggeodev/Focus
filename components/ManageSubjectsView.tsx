@@ -94,10 +94,14 @@ const TopicItem = ({
       </div>
       
       <div className="flex items-center gap-4">
-         {/* Percentage Badge */}
-         <div className={`px-3 py-1 rounded-lg text-[10px] font-black border flex items-center gap-1.5 ${statColor} ${!isLight && stats.total > 0 ? 'bg-opacity-10 border-opacity-20' : ''}`}>
-            <PieChart size={12} />
-            {stats.total > 0 ? `${stats.percentage}%` : '-'}
+         {/* Stats Badge - UPDATED with Counts */}
+         <div className={`px-3 py-1 rounded-lg text-[10px] font-black border flex items-center gap-2 ${statColor} ${!isLight && stats.total > 0 ? 'bg-opacity-10 border-opacity-20' : ''}`}>
+            <span className="flex items-center gap-1"><PieChart size={12} /> {stats.total > 0 ? `${stats.percentage}%` : '-'}</span>
+            {stats.total > 0 && (
+              <span className="opacity-70 font-mono border-l border-current pl-2 ml-1">
+                C: {stats.correct} | E: {stats.incorrect}
+              </span>
+            )}
          </div>
 
          <div className="flex items-center gap-2">
@@ -185,6 +189,8 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
     const total = data.correct + data.incorrect;
     return {
       total,
+      correct: data.correct,
+      incorrect: data.incorrect,
       percentage: total > 0 ? Math.round((data.correct / total) * 100) : 0
     };
   };
@@ -214,12 +220,16 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   const openTopicSettings = (sub: string, topic: string) => {
     setEditingTopicId({ sub, topic });
     setEditTopicValue(topic);
-    setTopicNotes(topicMetadata[sub]?.[topic]?.notes || '');
+    // Safer access to notes
+    setTopicNotes(topicMetadata?.[sub]?.[topic]?.notes || '');
   };
 
   const saveTopicSettings = () => {
     if (editingTopicId && editTopicValue.trim()) {
+      // 1. Update Notes
       onUpdateTopicMetadata(editingTopicId.sub, editingTopicId.topic, { notes: topicNotes });
+      
+      // 2. Rename if changed (Handle rename after metadata update to preserve keys flow if needed by parent)
       if (editTopicValue.trim() !== editingTopicId.topic) {
         onRenameTopic(editingTopicId.sub, editingTopicId.topic, editTopicValue.trim());
       }

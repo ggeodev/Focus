@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, Clock, CheckSquare, Zap, Languages, Trash2, Settings as SettingsIcon, Flame, Terminal, Play, Key, X, Check, Sparkles, Lightbulb, Plus } from 'lucide-react';
+import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, Clock, CheckSquare, Zap, Languages, Trash2, Settings as SettingsIcon, Flame, Terminal, Play, Key, X, Check, Sparkles, Lightbulb, Plus, Timer, FolderOpen, HardDrive } from 'lucide-react';
 import { UserSettings, AppState, QuestionData, Language } from '../types';
 import { formatTimeShort, calculateStreak } from '../utils';
 
@@ -30,6 +30,10 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
   // Lab Modal State
   const [showLabModal, setShowLabModal] = useState(false);
   const [newSuggestion, setNewSuggestion] = useState('');
+
+  // Fake file path states for UI
+  const [backupPrefix, setBackupPrefix] = useState('Focus_Backup');
+  const [imagePrefix, setImagePrefix] = useState('Focus_Share');
 
   const isDivineUnlocked = appState.unlockedAchievements?.includes('div-101');
 
@@ -101,6 +105,10 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
       onAddSuggestion(newSuggestion.trim());
       setNewSuggestion('');
     }
+  };
+
+  const openBrowserDownloadSettings = () => {
+    alert("Para alterar a pasta real de downloads:\n\n1. Vá nas Configurações do seu Navegador.\n2. Busque por 'Downloads'.\n3. Altere o local ou ative 'Perguntar onde salvar'.");
   };
 
   return (
@@ -178,6 +186,97 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
                 <span className="text-[10px] font-black uppercase tracking-widest">{t.darkMode}</span>
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* --- TIMER DEFAULTS SETTING --- */}
+        <div className={`p-6 rounded-[2rem] shadow-lg md:col-span-2 transition-all duration-500 ${
+          isLight ? 'bg-white border border-zinc-100 shadow-zinc-200/40' : 'glass-panel'
+        }`}>
+          <div className="flex items-center gap-3 mb-6">
+            <div className={`p-2.5 rounded-xl ${isLight ? 'bg-emerald-50 text-emerald-600' : 'bg-emerald-500/10 text-emerald-400'}`}>
+              <Timer size={18} />
+            </div>
+            <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Padrão do Pomodoro</h2>
+          </div>
+          <div className="flex gap-6 items-center">
+             <div className="flex-1">
+                <label className={`block text-[10px] font-black uppercase tracking-widest mb-1.5 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Foco (min)</label>
+                <input 
+                  type="number" 
+                  value={settings.defaultPomoDuration || 50}
+                  onChange={(e) => onUpdate({ defaultPomoDuration: parseInt(e.target.value) || 50 })}
+                  className={`w-full px-4 py-3 rounded-xl border text-sm font-semibold transition-all outline-none ${
+                    isLight 
+                      ? 'bg-zinc-50 border-zinc-200 text-zinc-900 focus:border-indigo-500' 
+                      : 'bg-zinc-900/50 border-zinc-800 text-white focus:border-indigo-500'
+                  }`}
+                />
+             </div>
+             <div className="flex-1">
+                <label className={`block text-[10px] font-black uppercase tracking-widest mb-1.5 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Pausa (min)</label>
+                <input 
+                  type="number" 
+                  value={settings.defaultBreakDuration || 10}
+                  onChange={(e) => onUpdate({ defaultBreakDuration: parseInt(e.target.value) || 10 })}
+                  className={`w-full px-4 py-3 rounded-xl border text-sm font-semibold transition-all outline-none ${
+                    isLight 
+                      ? 'bg-zinc-50 border-zinc-200 text-zinc-900 focus:border-indigo-500' 
+                      : 'bg-zinc-900/50 border-zinc-800 text-white focus:border-indigo-500'
+                  }`}
+                />
+             </div>
+          </div>
+        </div>
+
+        {/* --- FILE MANAGEMENT SECTION --- */}
+        <div className={`p-6 rounded-[2rem] shadow-lg md:col-span-2 transition-all duration-500 ${
+          isLight ? 'bg-white border border-zinc-100 shadow-zinc-200/40' : 'glass-panel'
+        }`}>
+          <div className="flex items-center gap-3 mb-6">
+            <div className={`p-2.5 rounded-xl ${isLight ? 'bg-indigo-50 text-indigo-600' : 'bg-indigo-500/10 text-indigo-400'}`}>
+              <HardDrive size={18} />
+            </div>
+            <div>
+              <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Armazenamento & Arquivos</h2>
+              <p className={`text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-500'}`}>Organize seus downloads de backups e compartilhamentos.</p>
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             {/* Local de Download (Informativo + Prefixo) */}
+             <div className="space-y-3">
+                <label className={`block text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Local de Download</label>
+                <div className={`flex items-center gap-2 p-4 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
+                   <FolderOpen size={16} className="text-zinc-500" />
+                   <span className={`text-xs font-mono truncate flex-1 ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>Downloads/(Padrão do Navegador)</span>
+                   <button onClick={openBrowserDownloadSettings} className={`text-[10px] font-bold underline ${isLight ? 'text-indigo-600' : 'text-indigo-400'}`}>Alterar</button>
+                </div>
+             </div>
+
+             <div className="space-y-3">
+               <label className={`block text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Prefixos de Arquivo</label>
+               <div className="flex gap-2">
+                 <div className="flex-1">
+                    <input 
+                      value={backupPrefix}
+                      onChange={(e) => setBackupPrefix(e.target.value)}
+                      placeholder="Backup Prefix"
+                      className={`w-full px-3 py-2 rounded-lg text-xs font-bold border outline-none ${isLight ? 'bg-white border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+                    />
+                    <span className={`text-[9px] ml-1 ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>Ex: {backupPrefix}_Data.json</span>
+                 </div>
+                 <div className="flex-1">
+                    <input 
+                      value={imagePrefix}
+                      onChange={(e) => setImagePrefix(e.target.value)}
+                      placeholder="Image Prefix"
+                      className={`w-full px-3 py-2 rounded-lg text-xs font-bold border outline-none ${isLight ? 'bg-white border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+                    />
+                    <span className={`text-[9px] ml-1 ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>Ex: {imagePrefix}_01-01.png</span>
+                 </div>
+               </div>
+             </div>
           </div>
         </div>
 
