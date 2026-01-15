@@ -171,13 +171,13 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
           const isMediumDay = totalDayHours >= 2 && totalDayHours < 4;
 
           return (
-            <div key={dayIdx} className={`rounded-[2rem] border shadow-lg transition-all flex flex-col relative overflow-hidden group ${
+            <div key={dayIdx} className={`rounded-[2rem] border shadow-lg transition-all flex flex-col relative group ${
               isLight ? `bg-white border-zinc-100 hover:border-${primaryColor}-200` : 'bg-[#0c0c0e] border-zinc-800 hover:border-zinc-700'
             }`}>
               
               {/* Barra de Composição Visual no Topo */}
               {totalDayBlocks > 0 && (
-                <div className="flex w-full h-1.5 absolute top-0 left-0 right-0">
+                <div className="flex w-full h-1.5 absolute top-0 left-0 right-0 overflow-hidden rounded-t-[2rem]">
                   {activeSubjects.map((m, idx) => (
                     <div 
                       key={idx}
@@ -185,7 +185,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                         width: `${(m.blocos / totalDayBlocks) * 100}%`,
                         backgroundColor: state.subjectColors[m.nome] || '#6366f1'
                       }}
-                      className="h-full first:rounded-bl-md last:rounded-br-md"
+                      className="h-full"
                     />
                   ))}
                 </div>
@@ -219,46 +219,45 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                   </div>
                 </div>
 
-                {/* Lista de Matérias - REFORMULADO PARA ÊNFASE NA QUANTIDADE */}
-                <div className="space-y-3 flex-1">
+                {/* Lista de Matérias - REFORMULADO PARA ÊNFASE NA QUANTIDADE E LEGIBILIDADE */}
+                <div className="space-y-3 flex-1 overflow-y-auto custom-scrollbar max-h-[400px]">
                   {activeSubjects.length > 0 ? activeSubjects.map(m => {
                     const subColor = state.subjectColors[m.nome] || '#6366f1';
                     return (
-                      <div key={m.nome} className={`flex items-center justify-between p-2 pr-3 rounded-2xl border transition-all hover:scale-[1.02] ${
+                      <div key={m.nome} className={`flex items-center justify-between p-3 rounded-2xl border transition-all hover:scale-[1.02] ${
                         isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/30 border-zinc-800/50'
                       }`}>
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                           {/* BADGE DE QUANTIDADE COM ÊNFASE */}
                           <div 
-                            className="w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 transition-transform group-hover:scale-105"
+                            className="w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 transition-transform group-hover:scale-105"
                             style={{ backgroundColor: `${subColor}15`, color: subColor }} // 15 = ~10% opacity hex
                           >
-                            <span className="text-xl font-black leading-none">{m.blocos}</span>
-                            <span className="text-[7px] font-black uppercase opacity-60 tracking-wider">Blocos</span>
+                            <span className="text-lg font-black leading-none">{m.blocos}</span>
                           </div>
 
-                          <div className="flex flex-col overflow-hidden">
-                            <span className={`text-xs font-bold truncate leading-tight ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}>
+                          <div className="flex flex-col min-w-0">
+                            <span className={`text-xs font-bold leading-tight whitespace-normal break-words ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}>
                               {m.nome}
                             </span>
                             <span className={`text-[10px] font-medium mt-0.5 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
-                              Duração: {formatHours(m.blocos)}
+                              {formatHours(m.blocos)}
                             </span>
                           </div>
                         </div>
                         
-                        <div className="flex items-center gap-1 pl-2">
+                        <div className="flex items-center gap-1 pl-2 shrink-0">
                           <button 
                             onClick={() => updateBlocks(dayIdx, m.nome, -1)}
                             className={`p-1.5 rounded-lg hover:bg-red-500/20 hover:text-red-500 transition-colors ${isLight ? 'text-zinc-300' : 'text-zinc-600'}`}
                           >
-                            <Minus size={16} />
+                            <Minus size={14} />
                           </button>
                           <button 
                             onClick={() => updateBlocks(dayIdx, m.nome, 1)}
                             className={`p-1.5 rounded-lg hover:bg-emerald-500/20 hover:text-emerald-500 transition-colors ${isLight ? 'text-zinc-300' : 'text-zinc-600'}`}
                           >
-                            <Plus size={16} />
+                            <Plus size={14} />
                           </button>
                         </div>
                       </div>
