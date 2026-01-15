@@ -219,21 +219,21 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                   </div>
                 </div>
 
-                {/* Lista de Matérias - REFORMULADO PARA ÊNFASE NA QUANTIDADE E LEGIBILIDADE */}
-                <div className="space-y-3 flex-1 overflow-y-auto custom-scrollbar max-h-[400px] pr-2">
+                {/* Lista de Matérias - COMPACTADA */}
+                <div className="space-y-3 flex-1 overflow-y-auto custom-scrollbar max-h-[400px] pr-1">
                   {activeSubjects.length > 0 ? activeSubjects.map(m => {
                     const subColor = state.subjectColors[m.nome] || '#6366f1';
                     return (
-                      <div key={m.nome} className={`flex items-center justify-between p-3 rounded-2xl border transition-all hover:scale-[1.02] ${
+                      <div key={m.nome} className={`flex items-center justify-between p-2 rounded-xl border transition-all hover:scale-[1.02] ${
                         isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/30 border-zinc-800/50'
                       }`}>
-                        <div className="flex items-center gap-3 flex-1 min-w-0">
-                          {/* BADGE DE QUANTIDADE COM ÊNFASE */}
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          {/* BADGE DE QUANTIDADE REDUZIDO */}
                           <div 
-                            className="w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 transition-transform group-hover:scale-105"
-                            style={{ backgroundColor: `${subColor}15`, color: subColor }} // 15 = ~10% opacity hex
+                            className="w-8 h-8 rounded-lg flex flex-col items-center justify-center shrink-0 transition-transform group-hover:scale-105"
+                            style={{ backgroundColor: `${subColor}15`, color: subColor }}
                           >
-                            <span className="text-lg font-black leading-none">{m.blocos}</span>
+                            <span className="text-sm font-black leading-none">{m.blocos}</span>
                           </div>
 
                           <div className="flex flex-col min-w-0">
@@ -243,24 +243,25 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                             >
                               {m.nome}
                             </span>
-                            <span className={`text-[10px] font-medium mt-0.5 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                            <span className={`text-[9px] font-medium mt-0.5 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
                               {formatHours(m.blocos)}
                             </span>
                           </div>
                         </div>
                         
-                        <div className="flex items-center gap-1 pl-2 shrink-0">
+                        {/* BOTÕES DE AÇÃO COMPACTOS */}
+                        <div className="flex items-center gap-1 pl-1 shrink-0">
                           <button 
                             onClick={() => updateBlocks(dayIdx, m.nome, -1)}
-                            className={`p-1.5 rounded-lg hover:bg-red-500/20 hover:text-red-500 transition-colors ${isLight ? 'text-zinc-300' : 'text-zinc-600'}`}
+                            className={`p-1 rounded-md hover:bg-red-500/20 hover:text-red-500 transition-colors ${isLight ? 'text-zinc-300' : 'text-zinc-600'}`}
                           >
-                            <Minus size={14} />
+                            <Minus size={12} />
                           </button>
                           <button 
                             onClick={() => updateBlocks(dayIdx, m.nome, 1)}
-                            className={`p-1.5 rounded-lg hover:bg-emerald-500/20 hover:text-emerald-500 transition-colors ${isLight ? 'text-zinc-300' : 'text-zinc-600'}`}
+                            className={`p-1 rounded-md hover:bg-emerald-500/20 hover:text-emerald-500 transition-colors ${isLight ? 'text-zinc-300' : 'text-zinc-600'}`}
                           >
-                            <Plus size={14} />
+                            <Plus size={12} />
                           </button>
                         </div>
                       </div>
