@@ -219,7 +219,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                   </div>
                 </div>
 
-                {/* Lista de Matérias - COMPACTADA */}
+                {/* Lista de Matérias - COMPACTADA & OTIMIZADA */}
                 <div className="space-y-3 flex-1 overflow-y-auto custom-scrollbar max-h-[400px] pr-1">
                   {activeSubjects.length > 0 ? activeSubjects.map(m => {
                     const subColor = state.subjectColors[m.nome] || '#6366f1';
@@ -228,7 +228,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                         isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/30 border-zinc-800/50'
                       }`}>
                         <div className="flex items-center gap-2 flex-1 min-w-0">
-                          {/* BADGE DE QUANTIDADE REDUZIDO */}
+                          {/* BADGE DE QUANTIDADE */}
                           <div 
                             className="w-8 h-8 rounded-lg flex flex-col items-center justify-center shrink-0 transition-transform group-hover:scale-105"
                             style={{ backgroundColor: `${subColor}15`, color: subColor }}
@@ -236,9 +236,9 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                             <span className="text-sm font-black leading-none">{m.blocos}</span>
                           </div>
 
-                          <div className="flex flex-col min-w-0">
+                          <div className="flex flex-col min-w-0 flex-1">
                             <span 
-                              className={`text-xs font-bold leading-tight truncate ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}
+                              className={`text-xs font-bold leading-tight line-clamp-2 ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}
                               title={m.nome}
                             >
                               {m.nome}
