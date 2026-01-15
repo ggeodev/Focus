@@ -227,7 +227,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                       <div key={m.nome} className={`flex items-center justify-between p-3 rounded-2xl border transition-all hover:scale-[1.02] ${
                         isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/30 border-zinc-800/50'
                       }`}>
-                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="flex items-center gap-3 flex-1">
                           {/* BADGE DE QUANTIDADE COM ÊNFASE */}
                           <div 
                             className="w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 transition-transform group-hover:scale-105"
@@ -236,8 +236,8 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                             <span className="text-lg font-black leading-none">{m.blocos}</span>
                           </div>
 
-                          <div className="flex flex-col min-w-0">
-                            <span className={`text-xs font-bold leading-tight break-words ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}>
+                          <div className="flex flex-col">
+                            <span className={`text-xs font-bold leading-tight ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}>
                               {m.nome}
                             </span>
                             <span className={`text-[10px] font-medium mt-0.5 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
