@@ -436,6 +436,14 @@ const App: React.FC = () => {
           if (!newState.settings.primaryColor) {
              newState.settings.primaryColor = 'indigo';
           }
+          
+          // Ensure Frontend Roadmap is present (Migration for existing users)
+          const defaultRoadmap = INITIAL_STATE.roteiros[0];
+          const currentRoadmaps = newState.roteiros || [];
+          if (!currentRoadmaps.some((r: any) => r.id === defaultRoadmap.id)) {
+             newState.roteiros = [...currentRoadmaps, defaultRoadmap];
+          }
+
           return newState;
         });
       }

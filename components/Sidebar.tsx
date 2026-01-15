@@ -27,6 +27,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isOpen, setti
       title: 'Principal',
       items: [
         { id: 'dashboard', icon: Layout, label: t.dashboard },
+        { id: 'aitutor', icon: Sparkles, label: t.aitutor },
         { id: 'weekly', icon: Target, label: 'Metas Semanais' },
         { id: 'focus', icon: Zap, label: t.focus },
       ]
