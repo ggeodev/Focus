@@ -74,7 +74,7 @@ const CustomTooltip = ({ active, payload, label, isLight }: any) => {
   return null;
 };
 
-const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSession, theme = 'dark', t, primaryColor = 'indigo' }) => {
+const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors, onAddSession, theme = 'dark', t, primaryColor = 'indigo' }) => {
   const isLight = theme === 'light';
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualSubject, setManualSubject] = useState('');
@@ -363,6 +363,6 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
       )}
     </div>
   );
-};
+});
 
 export default Stats;

@@ -14,7 +14,7 @@ interface DashboardProps {
   primaryColor?: string;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, username = 'Usuário', theme = 'dark', t, primaryColor = 'indigo' }) => {
+const Dashboard: React.FC<DashboardProps> = React.memo(({ logs, subjects, questions = {}, username = 'Usuário', theme = 'dark', t, primaryColor = 'indigo' }) => {
   const isLight = theme === 'light';
   
   const today = getTodayISO();
@@ -202,6 +202,6 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, u
       </div>
     </div>
   );
-};
+});
 
 export default Dashboard;

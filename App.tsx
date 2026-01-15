@@ -24,7 +24,6 @@ import RoadmapsView from './components/RoadmapsView';
 import LibraryView from './components/LibraryView';
 import NotebookView from './components/NotebookView';
 import SummaryView from './components/SummaryView';
-import AITutorView from './components/AITutorView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -460,7 +459,7 @@ const App: React.FC = () => {
     });
   }, []);
 
-  const handleDeleteSubject = (name: string) => {
+  const handleDeleteSubject = useCallback((name: string) => {
     if (!confirm(`Tem certeza que deseja excluir "${name}" e todos os seus dados?`)) return;
     updateState(prev => {
       const newSubjects = prev.subjects.filter(s => s !== name);
@@ -469,7 +468,7 @@ const App: React.FC = () => {
       const newGoals = { ...prev.goals }; delete newGoals[name];
       return { ...prev, subjects: newSubjects, questions: newQuestions, topics: newTopics, goals: newGoals };
     });
-  };
+  }, [updateState]);
 
   useEffect(() => {
     if (!isDataLoaded) return;
@@ -565,33 +564,40 @@ const App: React.FC = () => {
     }
   }, [activeBlockId]);
 
-  const completeActiveBlock = () => {
+  const completeActiveBlock = useCallback(() => {
     if (!activeBlockId) return;
     
-    const blocks = appData.studyBlocks || [];
-    const currentBlockIndex = blocks.findIndex(b => b.id === activeBlockId);
+    // We need to use functional update to get latest state inside callback if used in interval?
+    // Actually this is called inside the interval effect which depends on activeBlockId.
+    // But since this function is inside the component, it captures state.
+    // To make it stable for use in effects without re-triggering, we rely on the effect dependencies.
     
-    let nextBlockId: string | null = null;
-
-    const nextBlock = blocks.find((b, idx) => idx > currentBlockIndex && b.status === 'open');
-    if (nextBlock) {
-      nextBlockId = nextBlock.id;
-    } else {
-      const anyOpen = blocks.find((b) => b.status === 'open' && b.id !== activeBlockId);
-      if (anyOpen) nextBlockId = anyOpen.id;
-    }
-
     updateState(prev => {
-      const newBlocks = (prev.studyBlocks || []).map(b => 
-        b.id === activeBlockId 
-          ? { ...b, status: 'completed', tasks: b.tasks.map(t => ({...t, done: true})) } as StudyBlock
-          : b
-      );
-      return { ...prev, studyBlocks: newBlocks };
+        const blocks = prev.studyBlocks || [];
+        const currentBlockIndex = blocks.findIndex(b => b.id === activeBlockId);
+        
+        let nextBlockId: string | null = null;
+        const nextBlock = blocks.find((b, idx) => idx > currentBlockIndex && b.status === 'open');
+        if (nextBlock) {
+          nextBlockId = nextBlock.id;
+        } else {
+          const anyOpen = blocks.find((b) => b.status === 'open' && b.id !== activeBlockId);
+          if (anyOpen) nextBlockId = anyOpen.id;
+        }
+        
+        // This is a side effect inside setState updater - ideally we should set nextBlockId outside.
+        // But since we need `prev` state to determine next block... 
+        // We will schedule the setActiveBlockId update.
+        setTimeout(() => setActiveBlockId(nextBlockId), 0);
+
+        const newBlocks = (prev.studyBlocks || []).map(b => 
+            b.id === activeBlockId 
+            ? { ...b, status: 'completed', tasks: b.tasks.map(t => ({...t, done: true})) } as StudyBlock
+            : b
+        );
+        return { ...prev, studyBlocks: newBlocks };
     });
-    
-    setActiveBlockId(nextBlockId);
-  };
+  }, [activeBlockId, updateState]);
 
   const playAlarm = () => {
     try {
@@ -680,7 +686,7 @@ const App: React.FC = () => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [pomoActive, stopwatchActive, pomoState, activeBlockId, pomoPreset, breakPreset, selectedSubject, selectedTopic, sessionCorrect, sessionIncorrect]);
+  }, [pomoActive, stopwatchActive, pomoState, activeBlockId, pomoPreset, breakPreset, selectedSubject, selectedTopic, sessionCorrect, sessionIncorrect, completeActiveBlock, updateState]);
 
   useEffect(() => {
     if (activeBlockId) {
@@ -691,7 +697,7 @@ const App: React.FC = () => {
     }
   }, [activeBlockId, appData.studyBlocks]);
 
-  const onSaveSession = () => {
+  const onSaveSession = useCallback(() => {
     if (timerMode === 'pomodoro' && pomoState === 'break') {
       setPomoActive(false);
       setPomoState('work');
@@ -737,9 +743,9 @@ const App: React.FC = () => {
     
     setSessionCorrect(0);
     setSessionIncorrect(0);
-  };
+  }, [timerMode, pomoState, pomoPreset, pomoTimeLeft, stopwatchTime, selectedSubject, selectedTopic, sessionCorrect, sessionIncorrect, updateState]);
 
-  const handleResetTimer = () => {
+  const handleResetTimer = useCallback(() => {
     setPomoActive(false);
     pomoTargetRef.current = null;
     
@@ -750,9 +756,9 @@ const App: React.FC = () => {
       const duration = pomoState === 'work' ? pomoPreset : breakPreset;
       setPomoTimeLeft(duration * 60);
     }
-  };
+  }, [timerMode, pomoState, pomoPreset, breakPreset]);
 
-  const handleAddManualSession = (subject: string, duration: number, date: string) => {
+  const handleAddManualSession = useCallback((subject: string, duration: number, date: string) => {
     const newLog: StudyLog = {
       id: Date.now(),
       date: new Date(date + 'T12:00:00').toISOString(),
@@ -762,14 +768,14 @@ const App: React.FC = () => {
       type: 'Cronômetro'
     };
     updateState(prev => ({ ...prev, logs: [...prev.logs, newLog] }));
-  };
+  }, [updateState]);
 
-  const handleDeleteLog = (logId: number) => {
+  const handleDeleteLog = useCallback((logId: number) => {
     if (!confirm("Tem certeza que deseja excluir este registro? Isso afetará suas estatísticas.")) return;
     updateState(prev => ({ ...prev, logs: prev.logs.filter(l => l.id !== logId) }));
-  };
+  }, [updateState]);
 
-  const handleToggleTopicRevision = (subject: string, topicName: string) => {
+  const handleToggleTopicRevision = useCallback((subject: string, topicName: string) => {
     updateState(prev => {
       const exists = prev.revisoes.some(r => r.materia === subject && r.assunto === topicName);
       let newRevisoes = [...prev.revisoes];
@@ -792,15 +798,15 @@ const App: React.FC = () => {
       }
       return { ...prev, revisoes: newRevisoes };
     });
-  };
+  }, [updateState]);
 
-  const handleUpdateQuestion = (subject: string, data: QuestionData, logChange: { correct: number, incorrect: number, topic?: string }) => {
+  const handleUpdateQuestion = useCallback((subject: string, data: QuestionData, logChange: { correct: number, incorrect: number, topic?: string }) => {
     updateState(prev => ({
       ...prev, 
       questions: {...prev.questions, [subject]: data}, 
       questionLogs: [...prev.questionLogs, {id: Date.now(), date: new Date().toISOString(), subject: subject, ...logChange}]
     }));
-  };
+  }, [updateState]);
 
   const checkAchievements = useCallback(() => {
     const newlyUnlocked: string[] = [];
@@ -818,7 +824,7 @@ const App: React.FC = () => {
 
   const t = useMemo(() => TRANSLATIONS[appData.settings.language || 'pt-BR'], [appData.settings.language]);
 
-  const handleUpdateBlocks = (newBlocks: StudyBlock[]) => {
+  const handleUpdateBlocks = useCallback((newBlocks: StudyBlock[]) => {
     updateState(prev => {
       const oldBlocks = prev.studyBlocks || [];
       if (newBlocks.length < oldBlocks.length) {
@@ -837,7 +843,21 @@ const App: React.FC = () => {
       }
       return { ...prev, studyBlocks: newBlocks };
     });
-  };
+  }, [updateState]);
+
+  const handleTabChange = useCallback((t: Tab) => {
+    setActiveTab(t);
+    setIsSidebarOpen(false);
+  }, []);
+
+  // Stable handlers for WeeklyGoals
+  const handleSetGoal = useCallback((s: string, h: number) => updateState(p => ({ ...p, goals: { ...p.goals, [s]: h } })), [updateState]);
+  const handleAddMeta = useCallback((text: string) => updateState(p => ({ ...p, metasSemanais: [...(p.metasSemanais || []), { id: Date.now().toString(), texto: text, concluido: false }] })), [updateState]);
+  const handleToggleMeta = useCallback((id: string) => updateState(p => ({ ...p, metasSemanais: (p.metasSemanais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m) })), [updateState]);
+  const handleDeleteMeta = useCallback((id: string) => updateState(p => ({ ...p, metasSemanais: (p.metasSemanais || []).filter(m => m.id !== id) })), [updateState]);
+  const handleAddMetaMensal = useCallback((text: string) => updateState(p => ({ ...p, metasMensais: [...(p.metasMensais || []), { id: Date.now().toString(), texto: text, concluido: false }] })), [updateState]);
+  const handleToggleMetaMensal = useCallback((id: string) => updateState(p => ({ ...p, metasMensais: (p.metasMensais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m) })), [updateState]);
+  const handleDeleteMetaMensal = useCallback((id: string) => updateState(p => ({ ...p, metasMensais: (p.metasMensais || []).filter(m => m.id !== id) })), [updateState]);
 
   if (!isDataLoaded) return null;
 
@@ -845,7 +865,7 @@ const App: React.FC = () => {
     <div className={`flex h-screen overflow-hidden ${appData.settings.theme === 'light' ? 'bg-[#f4f4f5] text-zinc-900' : 'bg-[#09090b] text-[#f4f4f5]'}`}>
       <Sidebar 
         activeTab={activeTab} 
-        onTabChange={(t) => { setActiveTab(t); setIsSidebarOpen(false); }} 
+        onTabChange={handleTabChange} 
         settings={appData.settings}
         unlockedAchievements={appData.unlockedAchievements || []}
         t={t}
@@ -915,7 +935,6 @@ const App: React.FC = () => {
           />
         )}
 
-        {activeTab === 'aitutor' && <AITutorView state={appData} theme={appData.settings.theme} t={t} />}
         {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
@@ -931,33 +950,15 @@ const App: React.FC = () => {
             subjects={appData.subjects} 
             logs={appData.logs} 
             goals={appData.goals} 
-            onSetGoal={(s, h) => updateState(p => ({ ...p, goals: { ...p.goals, [s]: h } }))}
+            onSetGoal={handleSetGoal}
             metas={appData.metasSemanais || []}
             metasMensais={appData.metasMensais || []} // Pass monthly metas
-            onAddMeta={(text) => updateState(p => ({ 
-              ...p, 
-              metasSemanais: [...(p.metasSemanais || []), { id: Date.now().toString(), texto: text, concluido: false }] 
-            }))}
-            onToggleMeta={(id) => updateState(p => ({
-              ...p,
-              metasSemanais: (p.metasSemanais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m)
-            }))}
-            onDeleteMeta={(id) => updateState(p => ({
-              ...p,
-              metasSemanais: (p.metasSemanais || []).filter(m => m.id !== id)
-            }))}
-            onAddMetaMensal={(text) => updateState(p => ({ 
-              ...p, 
-              metasMensais: [...(p.metasMensais || []), { id: Date.now().toString(), texto: text, concluido: false }] 
-            }))}
-            onToggleMetaMensal={(id) => updateState(p => ({
-              ...p,
-              metasMensais: (p.metasMensais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m)
-            }))}
-            onDeleteMetaMensal={(id) => updateState(p => ({
-              ...p,
-              metasMensais: (p.metasMensais || []).filter(m => m.id !== id)
-            }))}
+            onAddMeta={handleAddMeta}
+            onToggleMeta={handleToggleMeta}
+            onDeleteMeta={handleDeleteMeta}
+            onAddMetaMensal={handleAddMetaMensal}
+            onToggleMetaMensal={handleToggleMetaMensal}
+            onDeleteMetaMensal={handleDeleteMetaMensal}
             theme={appData.settings.theme} 
             t={t} 
             primaryColor={appData.settings.primaryColor || 'indigo'}

@@ -4,7 +4,7 @@ export type Tab =
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
   | 'share' | 'provas' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
-  | 'caderno' | 'aitutor';
+  | 'caderno';
 
 export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
 
@@ -137,8 +137,8 @@ export interface AIAnalysis {
 
 export interface AIMonthlyAnalysis {
   monthSummary: string;
-  monthlyTargets: string[];
   focusCorrection: string;
+  monthlyTargets: string[];
 }
 
 // --- ESTADO GLOBAL ---

@@ -5,7 +5,6 @@ export const TRANSLATIONS: any = {
     language: 'pt-BR',
     dashboard: 'Painel',
     focus: 'Foco',
-    aitutor: 'Mentor IA',
     questions: 'Questões',
     stats: 'Estatísticas',
     calendar: 'Calendário',

@@ -22,7 +22,7 @@ interface WeeklyGoalsProps {
   primaryColor?: string;
 }
 
-const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({ 
+const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({ 
   subjects, logs, goals, onSetGoal, 
   metas = [], metasMensais = [], 
   onAddMeta, onToggleMeta, onDeleteMeta,
@@ -250,6 +250,6 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({
       </div>
     </div>
   );
-};
+});
 
 export default WeeklyGoals;

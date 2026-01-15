@@ -12,7 +12,7 @@ interface CalendarViewProps {
   primaryColor?: string;
 }
 
-const CalendarView: React.FC<CalendarViewProps> = ({ logs, onDeleteLog, theme = 'dark', t, primaryColor = 'indigo' }) => {
+const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLog, theme = 'dark', t, primaryColor = 'indigo' }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const isLight = theme === 'light';
@@ -307,6 +307,6 @@ const CalendarView: React.FC<CalendarViewProps> = ({ logs, onDeleteLog, theme = 
       )}
     </div>
   );
-};
+});
 
 export default CalendarView;
