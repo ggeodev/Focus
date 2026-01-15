@@ -2,7 +2,7 @@
 export type Tab = 
   | 'dashboard' | 'focus' | 'resumo' | 'weekly' | 'stats' 
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
-  | 'share' | 'help' | 'provas' | 'subjects_manage'
+  | 'share' | 'provas' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
   | 'caderno';
 

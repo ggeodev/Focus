@@ -15,7 +15,6 @@ import DailySummary from './components/DailySummary';
 import Achievements from './components/Achievements';
 import Settings from './components/Settings';
 import ShareView from './components/ShareView';
-import HelpView from './components/HelpView';
 import ExamsView from './components/ExamsView';
 import ManageSubjectsView from './components/ManageSubjectsView';
 import ScheduleView from './components/ScheduleView';
@@ -25,6 +24,7 @@ import RoadmapsView from './components/RoadmapsView';
 import LibraryView from './components/LibraryView';
 import NotebookView from './components/NotebookView';
 import SummaryView from './components/SummaryView';
+import AITutorView from './components/AITutorView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -907,6 +907,7 @@ const App: React.FC = () => {
           />
         )}
 
+        {activeTab === 'aitutor' && <AITutorView state={appData} theme={appData.settings.theme} t={t} />}
         {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
@@ -1044,8 +1045,6 @@ const App: React.FC = () => {
             onDeleteSuggestion={(index) => updateState(p => ({...p, suggestions: (p.suggestions || []).filter((_, i) => i !== index)}))}
           />
         )}
-        
-        {activeTab === 'help' && <HelpView theme={appData.settings.theme} t={t} primaryColor={appData.settings.primaryColor || 'indigo'} />}
       </main>
     </div>
   );

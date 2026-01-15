@@ -331,8 +331,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                  {formatTime(currentTime)}
                </div>
                
-               {/* Controls - Balanced Grid Layout */}
-               <div className="flex items-center justify-center gap-8 mt-6 w-full max-w-[300px]">
+               {/* Controls - Balanced Grid Layout - REDUCED MT TO PREVENT OVERFLOW */}
+               <div className="flex items-center justify-center gap-8 mt-4 w-full max-w-[300px]">
                  {/* Save Button (Left) */}
                  <div className="flex-1 flex justify-end">
                    {(isTimerActive || currentTime !== (isPomo ? (isBreak ? breakPreset*60 : pomoPreset*60) : 0)) && (
@@ -554,7 +554,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                                type="time" 
                                value={block.startTime || ''} 
                                onChange={(e) => handleBlockTimeChange(block.id, e.target.value)}
-                               className={`bg-transparent text-xs font-bold outline-none w-16 ${isCompleted ? (isLight ? 'text-emerald-600' : 'text-emerald-400') : (isLight ? 'text-zinc-500' : 'text-zinc-500')} hover:text-indigo-500 focus:text-indigo-500 transition-colors`}
+                               className={`bg-transparent text-xs font-bold outline-none w-auto min-w-[5rem] p-1 rounded hover:bg-zinc-100/10 cursor-pointer ${isCompleted ? (isLight ? 'text-emerald-600' : 'text-emerald-400') : (isLight ? 'text-zinc-500' : 'text-zinc-500')} hover:text-indigo-500 focus:text-indigo-500 transition-colors`}
                              />
                           </div>
                         </div>

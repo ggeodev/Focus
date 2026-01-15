@@ -78,8 +78,10 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
   const isLight = theme === 'light';
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualSubject, setManualSubject] = useState('');
-  const [manualHours, setManualHours] = useState(0);
-  const [manualMinutes, setManualMinutes] = useState(0);
+  
+  // Changed to strings to allow empty input state
+  const [manualHours, setManualHours] = useState('');
+  const [manualMinutes, setManualMinutes] = useState('');
   const [manualDate, setManualDate] = useState(new Date().toISOString().split('T')[0]);
 
   const handleManualSubmit = () => {
@@ -87,7 +89,11 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
       alert("Selecione uma disciplina.");
       return;
     }
-    const totalSeconds = (manualHours * 3600) + (manualMinutes * 60);
+    
+    const h = parseInt(manualHours) || 0;
+    const m = parseInt(manualMinutes) || 0;
+    
+    const totalSeconds = (h * 3600) + (m * 60);
     if (totalSeconds <= 0) {
       alert("A duração deve ser maior que zero.");
       return;
@@ -97,8 +103,8 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
       onAddSession(manualSubject, totalSeconds, manualDate);
       setShowManualModal(false);
       setManualSubject('');
-      setManualHours(0);
-      setManualMinutes(0);
+      setManualHours('');
+      setManualMinutes('');
     }
   };
 
@@ -327,8 +333,9 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
                   <input 
                     type="number"
                     min="0"
+                    placeholder="0"
                     value={manualHours}
-                    onChange={(e) => setManualHours(parseInt(e.target.value) || 0)}
+                    onChange={(e) => setManualHours(e.target.value)}
                     className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500 text-zinc-800` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500 text-white`}`}
                   />
                 </div>
@@ -338,8 +345,9 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
                     type="number"
                     min="0"
                     max="59"
+                    placeholder="0"
                     value={manualMinutes}
-                    onChange={(e) => setManualMinutes(parseInt(e.target.value) || 0)}
+                    onChange={(e) => setManualMinutes(e.target.value)}
                     className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500 text-zinc-800` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500 text-white`}`}
                   />
                 </div>

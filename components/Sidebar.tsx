@@ -57,7 +57,6 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isOpen, setti
         { id: 'conquistas', icon: Trophy, label: t.achievements },
         { id: 'resumo', icon: PieChart, label: 'Resumo Geral' },
         { id: 'settings', icon: Settings, label: t.settings },
-        { id: 'help', icon: HelpCircle, label: t.help },
       ]
     }
   ];
