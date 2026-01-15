@@ -14,6 +14,7 @@ interface AchievementsProps {
 
 const Achievements: React.FC<AchievementsProps> = ({ state, onSelectHighlight, onMarkSeen, theme = 'dark', t }) => {
   const isLight = theme === 'light';
+  const primaryColor = state.settings.primaryColor || 'indigo';
 
   const unlockedList = useMemo(() => {
     return new Set(state.unlockedAchievements || []);
@@ -72,7 +73,7 @@ const Achievements: React.FC<AchievementsProps> = ({ state, onSelectHighlight, o
     <div className="space-y-12 animate-fade-in pb-20">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+          <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
             <Trophy size={24} />
           </div>
           <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.achievements}</h1>
@@ -113,7 +114,7 @@ const Achievements: React.FC<AchievementsProps> = ({ state, onSelectHighlight, o
               className={`h-full transition-all duration-1000 ease-out ${
                 isDivineComplete 
                   ? 'bg-gradient-to-r from-amber-500 to-amber-200 shadow-[0_0_15px_rgba(245,158,11,0.6)]' 
-                  : 'bg-indigo-600 shadow-md'
+                  : `bg-${primaryColor}-600 shadow-md`
               }`}
               style={{ width: `${stats.percent}%` }}
             />

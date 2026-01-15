@@ -15,6 +15,7 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
   const [selectedSubject, setSelectedSubject] = useState<string>('Todos');
   const [search, setSearch] = useState('');
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const primaryColor = state.settings.primaryColor || 'indigo';
   
   // Editor State
   const [editorTitle, setEditorTitle] = useState('');
@@ -124,7 +125,7 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
         {/* Header Left */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+            <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
               <NotebookPen size={24} />
             </div>
             <div>
@@ -134,7 +135,7 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
           </div>
           <button 
             onClick={createNote}
-            className="p-3 bg-indigo-600 text-white rounded-xl shadow-lg hover:bg-indigo-500 transition-all active:scale-95"
+            className={`p-3 bg-${primaryColor}-600 text-white rounded-xl shadow-lg hover:bg-${primaryColor}-500 transition-all active:scale-95`}
           >
             <Plus size={20} />
           </button>
@@ -147,7 +148,7 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
               onClick={() => setSelectedSubject('Todos')}
               className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest whitespace-nowrap transition-all border ${
                 selectedSubject === 'Todos' 
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-md' 
+                  ? `bg-${primaryColor}-600 text-white border-${primaryColor}-600 shadow-md` 
                   : isLight ? 'bg-white border-zinc-200 text-zinc-500 hover:bg-zinc-50' : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:bg-zinc-800'
               }`}
             >
@@ -189,8 +190,8 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
               onClick={() => selectNote(note)}
               className={`p-5 rounded-2xl border cursor-pointer transition-all group relative ${
                 activeNoteId === note.id 
-                  ? (isLight ? 'bg-indigo-50 border-indigo-200 shadow-md' : 'bg-zinc-800 border-zinc-700 shadow-md') 
-                  : (isLight ? 'bg-white border-zinc-100 hover:border-indigo-200 hover:shadow-sm' : 'bg-zinc-900/40 border-zinc-800 hover:bg-zinc-800/60')
+                  ? (isLight ? `bg-${primaryColor}-50 border-${primaryColor}-200 shadow-md` : 'bg-zinc-800 border-zinc-700 shadow-md') 
+                  : (isLight ? `bg-white border-zinc-100 hover:border-${primaryColor}-200 hover:shadow-sm` : 'bg-zinc-900/40 border-zinc-800 hover:bg-zinc-800/60')
               }`}
             >
               <div className="flex justify-between items-start mb-2">
@@ -249,7 +250,7 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
                  <select 
                    value={editorSubject}
                    onChange={(e) => setEditorSubject(e.target.value)}
-                   className={`bg-transparent text-xs font-black uppercase tracking-widest outline-none cursor-pointer hover:opacity-80 transition-opacity ${isLight ? 'text-indigo-600' : 'text-indigo-400'}`}
+                   className={`bg-transparent text-xs font-black uppercase tracking-widest outline-none cursor-pointer hover:opacity-80 transition-opacity ${isLight ? `text-${primaryColor}-600` : `text-${primaryColor}-400`}`}
                  >
                    {state.subjects.map(s => <option key={s} value={s}>{s}</option>)}
                  </select>
@@ -260,7 +261,7 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
                </div>
                <button 
                  onClick={saveNote}
-                 className="flex items-center gap-2 px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg transition-all active:scale-95"
+                 className={`flex items-center gap-2 px-6 py-2 bg-${primaryColor}-600 hover:bg-${primaryColor}-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg transition-all active:scale-95`}
                >
                  <Save size={16} /> Salvar
                </button>

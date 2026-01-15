@@ -16,6 +16,7 @@ const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sáb
 const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, t }) => {
   const isLight = theme === 'light';
   const [addingToDay, setAddingToDay] = useState<number | null>(null);
+  const primaryColor = state.settings.primaryColor || 'indigo';
 
   // Duração do bloco em minutos (padrão 50 se não definido)
   const blockDuration = state.settings.defaultPomoDuration || 50;
@@ -128,7 +129,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
       <div className="flex flex-col md:flex-row gap-8 items-start justify-between">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+            <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
               <Clock size={24} />
             </div>
             <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.cronograma}</h1>
@@ -149,7 +150,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
            <div className="flex flex-col">
               <span className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Blocos</span>
               <div className="flex items-baseline gap-1">
-                <span className={`text-3xl font-black font-mono ${isLight ? 'text-indigo-600' : 'text-indigo-400'}`}>{weeklyStats.totalBlocks}</span>
+                <span className={`text-3xl font-black font-mono ${isLight ? `text-${primaryColor}-600` : `text-${primaryColor}-400`}`}>{weeklyStats.totalBlocks}</span>
               </div>
            </div>
         </div>
@@ -171,7 +172,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
 
           return (
             <div key={dayIdx} className={`rounded-[2rem] border shadow-lg transition-all flex flex-col relative overflow-hidden group ${
-              isLight ? 'bg-white border-zinc-100 hover:border-indigo-200' : 'bg-[#0c0c0e] border-zinc-800 hover:border-zinc-700'
+              isLight ? `bg-white border-zinc-100 hover:border-${primaryColor}-200` : 'bg-[#0c0c0e] border-zinc-800 hover:border-zinc-700'
             }`}>
               
               {/* Barra de Composição Visual no Topo */}
@@ -277,8 +278,8 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                        <select 
                          className={`w-full p-3 rounded-xl text-xs font-bold outline-none shadow-xl border ${
                            isLight 
-                             ? 'bg-white border-indigo-200 text-zinc-800' 
-                             : 'bg-zinc-800 border-indigo-500/50 text-white'
+                             ? `bg-white border-${primaryColor}-200 text-zinc-800` 
+                             : `bg-zinc-800 border-${primaryColor}-500/50 text-white`
                          }`}
                          onChange={(e) => {
                            if(e.target.value) handleAddSubject(dayIdx, e.target.value);
@@ -299,8 +300,8 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                       onClick={() => setAddingToDay(dayIdx)}
                       className={`w-full py-3 rounded-xl border border-dashed flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 ${
                         isLight 
-                          ? 'border-zinc-300 text-zinc-400 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50' 
-                          : 'border-zinc-800 text-zinc-600 hover:border-zinc-700 hover:text-zinc-300 hover:bg-zinc-800'
+                          ? `border-zinc-300 text-zinc-400 hover:border-${primaryColor}-400 hover:text-${primaryColor}-600 hover:bg-${primaryColor}-50` 
+                          : `border-zinc-800 text-zinc-600 hover:border-zinc-700 hover:text-zinc-300 hover:bg-zinc-800`
                       }`}
                      >
                        <Plus size={12} /> Adicionar Matéria

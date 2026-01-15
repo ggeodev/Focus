@@ -19,6 +19,7 @@ interface WeeklyGoalsProps {
   onDeleteMetaMensal: (id: string) => void;
   theme?: 'dark' | 'light';
   t: any;
+  primaryColor?: string;
 }
 
 const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({ 
@@ -26,7 +27,7 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({
   metas = [], metasMensais = [], 
   onAddMeta, onToggleMeta, onDeleteMeta,
   onAddMetaMensal, onToggleMetaMensal, onDeleteMetaMensal,
-  theme = 'dark', t 
+  theme = 'dark', t, primaryColor = 'indigo'
 }) => {
   const isLight = theme === 'light';
   const [newMeta, setNewMeta] = useState('');
@@ -134,8 +135,8 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({
             placeholder="Nova meta..."
             className={`flex-1 px-4 py-3 rounded-xl border outline-none font-bold text-xs transition-all ${
               isLight 
-                ? 'bg-zinc-50 border-zinc-200 text-zinc-900 focus:border-indigo-500 focus:bg-white' 
-                : 'bg-zinc-900 border-zinc-800 text-white focus:border-indigo-500 focus:bg-zinc-900'
+                ? `bg-zinc-50 border-zinc-200 text-zinc-900 focus:border-${primaryColor}-500 focus:bg-white` 
+                : `bg-zinc-900 border-zinc-800 text-white focus:border-${primaryColor}-500 focus:bg-zinc-900`
             }`}
           />
           <button 
@@ -154,7 +155,7 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({
     <div className="space-y-12 animate-fade-in pb-20">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+          <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
             <Target size={24} />
           </div>
           <h1 className={`text-3xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>{t.weeklyGoalsTitle || 'Metas e Objetivos'}</h1>
@@ -185,8 +186,8 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({
             onToggleMetaMensal, 
             onDeleteMetaMensal, 
             <CalendarRange size={20} />, 
-            "indigo", // Using indigo instead of purple for better Tailwind default support, or add custom safelist if needed. Indigo is usually safe.
-            "bg-indigo-500"
+            primaryColor === 'indigo' ? 'indigo' : primaryColor, // Use primary color for strategic goals if not default
+            `bg-${primaryColor}-500`
         )}
       </div>
 
@@ -213,7 +214,7 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({
                       min="0"
                       value={goal} 
                       onChange={(e) => onSetGoal(sub, parseFloat(e.target.value) || 0)} 
-                      className={`w-20 border rounded-xl px-3 py-1.5 text-center text-sm font-bold text-indigo-500 outline-none focus:border-indigo-500 transition-colors ${
+                      className={`w-20 border rounded-xl px-3 py-1.5 text-center text-sm font-bold text-${primaryColor}-500 outline-none focus:border-${primaryColor}-500 transition-colors ${
                         isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-950/50 border-zinc-700'
                       }`}
                     />
@@ -228,7 +229,7 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = ({
                   </div>
                   <div className={`h-3 rounded-full overflow-hidden shadow-inner ${isLight ? 'bg-zinc-100' : 'bg-zinc-900'}`}>
                     <div 
-                      className={`h-full rounded-full transition-all duration-1000 ${pct >= 100 ? 'bg-emerald-500' : 'bg-indigo-600'}`}
+                      className={`h-full rounded-full transition-all duration-1000 ${pct >= 100 ? 'bg-emerald-500' : `bg-${primaryColor}-600`}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>

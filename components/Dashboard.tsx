@@ -11,9 +11,10 @@ interface DashboardProps {
   username?: string;
   theme?: 'dark' | 'light';
   t: any;
+  primaryColor?: string;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, username = 'Usuário', theme = 'dark', t }) => {
+const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, username = 'Usuário', theme = 'dark', t, primaryColor = 'indigo' }) => {
   const isLight = theme === 'light';
   
   const today = getTodayISO();
@@ -77,7 +78,7 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, u
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+            <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
               <Layout size={24} />
             </div>
             <h1 className={`text-3xl font-black tracking-tight ${isLight ? 'text-zinc-900' : 'text-white'}`}>
@@ -93,7 +94,7 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, u
         <div className={`p-6 rounded-[2rem] border transition-all ${
           isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900/40 border-zinc-800'
         }`}>
-           <div className="flex items-center gap-2 mb-2 text-indigo-500">
+           <div className={`flex items-center gap-2 mb-2 text-${primaryColor}-500`}>
              <Clock size={16} />
              <span className="text-[10px] font-black uppercase tracking-widest">Hoje</span>
            </div>
@@ -153,12 +154,12 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, u
           isLight ? 'bg-white border-zinc-200 shadow-zinc-300/20' : 'glass-panel'
         }`}>
           <h3 className={`font-black text-xl mb-6 flex items-center gap-2 uppercase tracking-tighter ${isLight ? 'text-zinc-900' : 'text-white'}`}>
-            <Clock className="text-indigo-600" size={20} /> {t.recentSubjects}
+            <Clock className={`text-${primaryColor}-600`} size={20} /> {t.recentSubjects}
           </h3>
           <div className="space-y-3">
             {recentSubjects.length > 0 ? recentSubjects.map(log => (
               <div key={log.id} className={`flex items-center justify-between p-4 rounded-2xl border transition-all ${
-                isLight ? 'bg-zinc-50 border-zinc-200 hover:border-indigo-300' : 'bg-zinc-800/30 border-zinc-800/50'
+                isLight ? `bg-zinc-50 border-zinc-200 hover:border-${primaryColor}-300` : 'bg-zinc-800/30 border-zinc-800/50'
               }`}>
                 <span className={`font-bold text-sm truncate pr-2 ${isLight ? 'text-zinc-800' : 'text-zinc-300'}`}>{log.subject}</span>
                 <span className={`text-[10px] font-black font-mono shrink-0 ${isLight ? 'text-zinc-500' : 'text-zinc-500'}`}>
@@ -176,7 +177,7 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, u
         isLight ? 'bg-white border-zinc-300 shadow-zinc-300/20' : 'glass-panel'
       }`}>
         <h3 className={`font-black text-xl mb-6 flex items-center gap-2 uppercase tracking-tighter ${isLight ? 'text-zinc-900' : 'text-white'}`}>
-          <Activity className="text-indigo-600" size={20} /> {t.recentSessions}
+          <Activity className={`text-${primaryColor}-600`} size={20} /> {t.recentSessions}
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
@@ -192,7 +193,7 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, u
                 <tr key={log.id} className="group">
                   <td className={`py-4 text-sm font-bold ${isLight ? 'text-zinc-800' : 'text-zinc-300'}`}>{log.subject}</td>
                   <td className={`py-4 text-xs font-bold ${isLight ? 'text-zinc-500' : 'text-zinc-500'}`}>{log.type}</td>
-                  <td className="py-4 text-sm text-right font-black font-mono text-indigo-600">{formatTimeShort(log.duration)}</td>
+                  <td className={`py-4 text-sm text-right font-black font-mono text-${primaryColor}-600`}>{formatTimeShort(log.duration)}</td>
                 </tr>
               ))}
             </tbody>

@@ -858,6 +858,7 @@ const App: React.FC = () => {
             username={appData.settings.username} 
             t={t} 
             theme={appData.settings.theme} 
+            primaryColor={appData.settings.primaryColor || 'indigo'}
           />
         )}
         
@@ -902,6 +903,7 @@ const App: React.FC = () => {
             setActiveSound={setActiveSound}
             volume={volume}
             setVolume={setVolume}
+            primaryColor={appData.settings.primaryColor || 'indigo'}
           />
         )}
 
@@ -911,7 +913,7 @@ const App: React.FC = () => {
         {activeTab === 'roteiros' && <RoadmapsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'biblioteca' && <LibraryView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'caderno' && <NotebookView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} />}
+        {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} primaryColor={appData.settings.primaryColor || 'indigo'} />}
         {activeTab === 'resumo' && <SummaryView state={appData} theme={appData.settings.theme} t={t} />}
         {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
         
@@ -949,6 +951,7 @@ const App: React.FC = () => {
             }))}
             theme={appData.settings.theme} 
             t={t} 
+            primaryColor={appData.settings.primaryColor || 'indigo'}
           />
         )}
 
@@ -960,6 +963,7 @@ const App: React.FC = () => {
             theme={appData.settings.theme} 
             t={t} 
             onAddSession={handleAddManualSession}
+            primaryColor={appData.settings.primaryColor || 'indigo'}
           />
         )}
         {activeTab === 'share' && <ShareView state={appData} theme={appData.settings.theme} t={t} />}
@@ -1002,6 +1006,7 @@ const App: React.FC = () => {
             onToggleTopicRevision={handleToggleTopicRevision}
             t={t}
             theme={appData.settings.theme}
+            primaryColor={appData.settings.primaryColor || 'indigo'}
           />
         )}
 
@@ -1039,6 +1044,8 @@ const App: React.FC = () => {
             onDeleteSuggestion={(index) => updateState(p => ({...p, suggestions: (p.suggestions || []).filter((_, i) => i !== index)}))}
           />
         )}
+        
+        {activeTab === 'help' && <HelpView theme={appData.settings.theme} t={t} primaryColor={appData.settings.primaryColor || 'indigo'} />}
       </main>
     </div>
   );

@@ -23,6 +23,7 @@ interface StatsProps {
   onAddSession?: (subject: string, duration: number, date: string) => void;
   theme?: 'dark' | 'light';
   t: any;
+  primaryColor?: string;
 }
 
 const adjustColor = (hex: string, percent: number) => {
@@ -73,7 +74,7 @@ const CustomTooltip = ({ active, payload, label, isLight }: any) => {
   return null;
 };
 
-const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSession, theme = 'dark', t }) => {
+const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSession, theme = 'dark', t, primaryColor = 'indigo' }) => {
   const isLight = theme === 'light';
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualSubject, setManualSubject] = useState('');
@@ -152,7 +153,7 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+            <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
               <BarChart2 size={24} />
             </div>
             <h1 className={`text-3xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>Estatísticas</h1>
@@ -164,7 +165,7 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
           <button 
             onClick={() => setShowManualModal(true)}
             className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-lg active:scale-95 ${
-              isLight ? 'bg-white border border-zinc-200 text-indigo-600 hover:bg-zinc-50' : 'bg-zinc-900 border border-zinc-800 text-indigo-400 hover:bg-zinc-800'
+              isLight ? `bg-white border border-zinc-200 text-${primaryColor}-600 hover:bg-zinc-50` : `bg-zinc-900 border border-zinc-800 text-${primaryColor}-400 hover:bg-zinc-800`
             }`}
           >
             <Plus size={16} /> Add Sessão
@@ -186,7 +187,7 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
           }`}>
             <div className="flex items-center justify-between mb-12">
               <h3 className={`font-black text-xl flex items-center gap-4 uppercase tracking-tighter ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}>
-                <Layers size={24} className="text-indigo-500" /> {t.timeDistribution}
+                <Layers size={24} className={`text-${primaryColor}-500`} /> {t.timeDistribution}
               </h3>
               <div className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest ${isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-900 text-zinc-500'}`}>
                 <Clock size={12} /> {t.totalHours}
@@ -279,7 +280,7 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
                       <div className="w-1.5 h-6 rounded-full" style={{ backgroundColor: item.color }} />
                       <span className={`text-sm font-bold truncate max-w-[120px] ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`}>{item.name}</span>
                     </div>
-                    <span className="text-sm font-black text-indigo-500">{percentage}%</span>
+                    <span className={`text-sm font-black text-${primaryColor}-500`}>{percentage}%</span>
                   </div>
                 );
               })}
@@ -303,7 +304,7 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
                 <select
                   value={manualSubject}
                   onChange={(e) => setManualSubject(e.target.value)}
-                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500 text-zinc-800' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500 text-white'}`}
+                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500 text-zinc-800` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500 text-white`}`}
                 >
                   <option value="">Selecione...</option>
                   {subjects.map(s => <option key={s} value={s}>{s}</option>)}
@@ -316,7 +317,7 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
                   type="date"
                   value={manualDate}
                   onChange={(e) => setManualDate(e.target.value)}
-                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500 text-zinc-800' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500 text-white'}`}
+                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500 text-zinc-800` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500 text-white`}`}
                 />
               </div>
 
@@ -328,7 +329,7 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
                     min="0"
                     value={manualHours}
                     onChange={(e) => setManualHours(parseInt(e.target.value) || 0)}
-                    className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500 text-zinc-800' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500 text-white'}`}
+                    className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500 text-zinc-800` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500 text-white`}`}
                   />
                 </div>
                 <div>
@@ -339,7 +340,7 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
                     max="59"
                     value={manualMinutes}
                     onChange={(e) => setManualMinutes(parseInt(e.target.value) || 0)}
-                    className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500 text-zinc-800' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500 text-white'}`}
+                    className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500 text-zinc-800` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500 text-white`}`}
                   />
                 </div>
               </div>
@@ -347,7 +348,7 @@ const Stats: React.FC<StatsProps> = ({ subjects, logs, subjectColors, onAddSessi
 
             <div className="flex gap-4 pt-2">
               <button onClick={() => setShowManualModal(false)} className={`flex-1 py-4 rounded-xl font-bold border transition-all ${isLight ? 'border-zinc-200 text-zinc-500 hover:bg-zinc-50' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900'}`}>Cancelar</button>
-              <button onClick={handleManualSubmit} className="flex-1 py-4 bg-indigo-600 text-white rounded-xl font-bold shadow-lg hover:bg-indigo-500 transition-all flex items-center justify-center gap-2"><Save size={18} /> Salvar</button>
+              <button onClick={handleManualSubmit} className={`flex-1 py-4 bg-${primaryColor}-600 text-white rounded-xl font-bold shadow-lg hover:bg-${primaryColor}-500 transition-all flex items-center justify-center gap-2`}><Save size={18} /> Salvar</button>
             </div>
           </div>
         </div>

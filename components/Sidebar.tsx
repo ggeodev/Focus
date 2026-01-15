@@ -20,6 +20,7 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isOpen, settings, t }) => {
   const isLight = settings.theme === 'light';
+  const primaryColor = settings.primaryColor || 'indigo';
 
   const groups = [
     {
@@ -54,7 +55,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isOpen, setti
       items: [
         { id: 'share', icon: Camera, label: t.shareTitle },
         { id: 'conquistas', icon: Trophy, label: t.achievements },
-        { id: 'resumo', icon: PieChart, label: 'Resumo Geral' }, // Nova aba adicionada
+        { id: 'resumo', icon: PieChart, label: 'Resumo Geral' },
         { id: 'settings', icon: Settings, label: t.settings },
       ]
     }
@@ -67,7 +68,8 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isOpen, setti
       ${isLight ? 'bg-white border-r border-zinc-200' : 'bg-[#000000] border-r border-zinc-900'}
     `}>
       <div className="p-6 border-b border-zinc-900 flex items-center gap-3">
-        <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center font-black">F</div>
+        {/* Dynamic Logo Color */}
+        <div className={`w-8 h-8 bg-${primaryColor}-600 rounded-lg flex items-center justify-center font-black text-white`}>F</div>
         <span className="font-black text-xl tracking-tighter">Focus</span>
       </div>
 
@@ -78,15 +80,14 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isOpen, setti
             {group.items.map(item => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
-              // @ts-ignore
-              const isSpecial = item.special; 
+              
               return (
                 <button
                   key={item.id}
                   onClick={() => onTabChange(item.id as Tab)}
                   className={`w-full flex items-center p-2.5 rounded-xl transition-all group ${
                     isActive 
-                      ? (isSpecial ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white' : 'bg-indigo-600 text-white shadow-lg')
+                      ? `bg-${primaryColor}-600 text-white shadow-lg`
                       : isLight ? 'text-zinc-500 hover:bg-zinc-100' : 'text-zinc-500 hover:text-white hover:bg-zinc-900'
                   }`}
                 >

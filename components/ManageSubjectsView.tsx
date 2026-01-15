@@ -23,6 +23,7 @@ interface ManageSubjectsViewProps {
   onToggleTopicRevision: (subject: string, topicName: string) => void;
   theme?: 'dark' | 'light';
   t: any;
+  primaryColor?: string;
 }
 
 const COLOR_PALETTE = [
@@ -42,7 +43,8 @@ const TopicItem = ({
   onUpdateQ, 
   isLight,
   isInRevision,
-  onToggleRevision
+  onToggleRevision,
+  primaryColor = 'indigo'
 }: any) => {
   const [correctInput, setCorrectInput] = useState('');
   const [incorrectInput, setIncorrectInput] = useState('');
@@ -121,7 +123,7 @@ const TopicItem = ({
            />
            <button 
              onClick={handleSave}
-             className={`p-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition-all shadow-md active:scale-95`}
+             className={`p-2 rounded-lg bg-${primaryColor}-600 text-white hover:bg-${primaryColor}-500 transition-all shadow-md active:scale-95`}
              title="Salvar Questões"
            >
              <RefreshCw size={14} />
@@ -153,7 +155,8 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   onUpdateTopicMetadata,
   onToggleTopicRevision,
   theme = 'dark', 
-  t 
+  t,
+  primaryColor = 'indigo'
 }) => {
   const [newSub, setNewSub] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -254,7 +257,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
     <div className="max-w-4xl mx-auto space-y-10 animate-fade-in pb-20">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+          <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
             <BookOpen size={24} />
           </div>
           <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Disciplinas & Questões</h1>
@@ -271,14 +274,14 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
           placeholder="Adicionar nova disciplina..." 
           className={`flex-1 border rounded-[1.2rem] px-5 py-4 text-base font-bold outline-none transition-all shadow-sm ${
             isLight 
-              ? 'bg-white border-zinc-200 text-slate-900 focus:border-indigo-500' 
-              : 'bg-zinc-900 border-zinc-800 text-white focus:border-indigo-500'
+              ? `bg-white border-zinc-200 text-slate-900 focus:border-${primaryColor}-500` 
+              : `bg-zinc-900 border-zinc-800 text-white focus:border-${primaryColor}-500`
           }`}
         />
         <button 
           onClick={handleAddSubject}
           disabled={!newSub.trim()}
-          className={`bg-indigo-600 w-14 h-14 rounded-[1.2rem] flex items-center justify-center hover:bg-indigo-500 transition-all text-white shadow-xl shadow-indigo-600/30 active:scale-90 shrink-0 ${!newSub.trim() ? 'opacity-40 cursor-not-allowed' : 'animate-shine'}`}
+          className={`bg-${primaryColor}-600 w-14 h-14 rounded-[1.2rem] flex items-center justify-center hover:bg-${primaryColor}-500 transition-all text-white shadow-xl shadow-${primaryColor}-600/30 active:scale-90 shrink-0 ${!newSub.trim() ? 'opacity-40 cursor-not-allowed' : 'animate-shine'}`}
         >
           <Plus size={28} strokeWidth={3} />
         </button>
@@ -314,15 +317,15 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                         if (e.key === 'Escape') setEditingId(null);
                       }}
                       className={`flex-1 px-4 py-2 rounded-xl border text-base font-bold outline-none ${
-                        isLight ? 'bg-white border-indigo-500 text-slate-900' : 'bg-zinc-950 border-indigo-500 text-white'
+                        isLight ? `bg-white border-${primaryColor}-500 text-slate-900` : `bg-zinc-950 border-${primaryColor}-500 text-white`
                       }`}
                     />
-                    <button onClick={() => { if (editValue.trim() && editValue.trim() !== s) onRenameSubject(s, editValue.trim()); setEditingId(null); }} className="p-3 bg-emerald-600 text-white rounded-xl"><Check size={18} /></button>
+                    <button onClick={() => { if (editValue.trim() && editValue.trim() !== s) onRenameSubject(s, editValue.trim()); setEditingId(null); }} className={`p-3 bg-${primaryColor}-600 text-white rounded-xl`}><Check size={18} /></button>
                   </div>
                 ) : (
                   <>
                     <div className="flex items-center gap-4 flex-1 cursor-pointer" onClick={() => toggleExpand(s)}>
-                      <div className="w-10 h-10 rounded-xl flex items-center justify-center transition-all shrink-0 bg-indigo-500/10 text-indigo-500">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shrink-0 bg-${primaryColor}-500/10 text-${primaryColor}-500`}>
                         {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                       </div>
                       <div className="flex flex-col">
@@ -371,6 +374,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                          isLight={isLight}
                          isInRevision={revisions.some(r => r.materia === s && r.assunto === topic)}
                          onToggleRevision={onToggleTopicRevision}
+                         primaryColor={primaryColor}
                        />
                     )) : (
                       <p className="text-center text-xs font-bold text-zinc-500 py-4 uppercase tracking-widest">Nenhum tópico criado</p>
@@ -384,10 +388,10 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                       onKeyDown={(e) => e.key === 'Enter' && handleAddTopic(s)}
                       placeholder="Novo tópico..."
                       className={`flex-1 px-4 py-3 rounded-xl border text-sm font-bold outline-none transition-all ${
-                        isLight ? 'bg-white border-zinc-200 focus:border-indigo-500' : 'bg-zinc-950 border-zinc-800 focus:border-indigo-500'
+                        isLight ? `bg-white border-zinc-200 focus:border-${primaryColor}-500` : `bg-zinc-950 border-zinc-800 focus:border-${primaryColor}-500`
                       }`}
                     />
-                    <button onClick={() => handleAddTopic(s)} className="bg-indigo-600 px-4 rounded-xl text-white hover:bg-indigo-500 transition-all"><Plus size={18} /></button>
+                    <button onClick={() => handleAddTopic(s)} className={`bg-${primaryColor}-600 px-4 rounded-xl text-white hover:bg-${primaryColor}-500 transition-all`}><Plus size={18} /></button>
                   </div>
                 </div>
               )}
@@ -417,7 +421,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                 <input 
                   value={editTopicValue}
                   onChange={(e) => setEditTopicValue(e.target.value)}
-                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500 text-zinc-800' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500 text-white'}`}
+                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500 text-zinc-800` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500 text-white`}`}
                 />
               </div>
 
@@ -427,14 +431,14 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                   value={topicNotes}
                   onChange={(e) => setTopicNotes(e.target.value)}
                   placeholder="Fórmulas, conceitos chave..."
-                  className={`w-full p-4 h-40 rounded-xl font-medium outline-none border resize-none ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500 text-zinc-700' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500 text-zinc-300'}`}
+                  className={`w-full p-4 h-40 rounded-xl font-medium outline-none border resize-none ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500 text-zinc-700` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500 text-zinc-300`}`}
                 />
               </div>
             </div>
 
             <div className="flex gap-4">
               <button onClick={() => setEditingTopicId(null)} className={`flex-1 py-4 rounded-xl font-bold border transition-all ${isLight ? 'border-zinc-200 text-zinc-500 hover:bg-zinc-50' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900'}`}>Cancelar</button>
-              <button onClick={saveTopicSettings} className="flex-1 py-4 bg-indigo-600 text-white rounded-xl font-bold shadow-lg hover:bg-indigo-500 transition-all flex items-center justify-center gap-2"><Save size={18} /> Salvar</button>
+              <button onClick={saveTopicSettings} className={`flex-1 py-4 bg-${primaryColor}-600 text-white rounded-xl font-bold shadow-lg hover:bg-${primaryColor}-500 transition-all flex items-center justify-center gap-2`}><Save size={18} /> Salvar</button>
             </div>
           </div>
         </div>

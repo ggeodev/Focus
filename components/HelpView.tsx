@@ -5,9 +5,10 @@ import { HelpCircle, ChevronDown, ChevronUp, BookOpen, ShieldCheck, Zap, Databas
 interface HelpViewProps {
   theme: 'dark' | 'light';
   t: any;
+  primaryColor?: string;
 }
 
-const HelpView: React.FC<HelpViewProps> = ({ theme, t }) => {
+const HelpView: React.FC<HelpViewProps> = ({ theme, t, primaryColor = 'indigo' }) => {
   const isLight = theme === 'light';
   const [openIndex, setOpenIndex] = useState<number | null>(4); // Deixa o item do Streak aberto como no print
 
@@ -17,7 +18,7 @@ const HelpView: React.FC<HelpViewProps> = ({ theme, t }) => {
     <div className="max-w-4xl mx-auto space-y-10 animate-fade-in pb-20">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+          <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
             <HelpCircle size={24} />
           </div>
           <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.help}</h1>
@@ -36,8 +37,8 @@ const HelpView: React.FC<HelpViewProps> = ({ theme, t }) => {
               key={index} 
               className={`rounded-3xl border transition-all duration-500 overflow-hidden ${
                 isLight 
-                  ? (isOpen ? 'bg-white border-indigo-200 shadow-xl shadow-slate-200/50' : 'bg-white/50 border-slate-100 hover:border-slate-200') 
-                  : (isOpen ? 'bg-[#0c0c0e] border-indigo-500/30 shadow-2xl shadow-black/40' : 'bg-[#09090b] border-zinc-800/60 hover:border-zinc-700')
+                  ? (isOpen ? `bg-white border-${primaryColor}-200 shadow-xl shadow-slate-200/50` : 'bg-white/50 border-slate-100 hover:border-slate-200') 
+                  : (isOpen ? `bg-[#0c0c0e] border-${primaryColor}-500/30 shadow-2xl shadow-black/40` : 'bg-[#09090b] border-zinc-800/60 hover:border-zinc-700')
               }`}
             >
               <button 
@@ -47,21 +48,21 @@ const HelpView: React.FC<HelpViewProps> = ({ theme, t }) => {
                 <div className="flex items-center gap-4">
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
                     isLight 
-                      ? (isOpen ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-400') 
-                      : (isOpen ? 'bg-indigo-600 text-white' : 'bg-zinc-800/40 text-zinc-600')
+                      ? (isOpen ? `bg-${primaryColor}-600 text-white` : 'bg-slate-100 text-slate-400') 
+                      : (isOpen ? `bg-${primaryColor}-600 text-white` : 'bg-zinc-800/40 text-zinc-600')
                   }`}>
                     <Icon size={18} />
                   </div>
                   <span className={`font-bold text-sm md:text-base tracking-tight ${
                     isLight 
-                      ? (isOpen ? 'text-indigo-600' : 'text-slate-700') 
+                      ? (isOpen ? `text-${primaryColor}-600` : 'text-slate-700') 
                       : (isOpen ? 'text-white' : 'text-zinc-300')
                   }`}>
                     {faq.q}
                   </span>
                 </div>
                 {isOpen ? (
-                  <ChevronUp size={20} className="text-indigo-500 shrink-0" />
+                  <ChevronUp size={20} className={`text-${primaryColor}-500 shrink-0`} />
                 ) : (
                   <ChevronDown size={20} className="text-zinc-600 shrink-0" />
                 )}

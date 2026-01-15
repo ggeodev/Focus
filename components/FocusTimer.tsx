@@ -53,6 +53,8 @@ interface FocusTimerProps {
   setActiveSound: (sound: 'rain' | 'coffee' | 'ocean' | null) => void;
   volume: number;
   setVolume: (v: number) => void;
+  
+  primaryColor?: string;
 }
 
 const FocusTimer: React.FC<FocusTimerProps> = ({ 
@@ -86,7 +88,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   activeSound,
   setActiveSound,
   volume,
-  setVolume
+  setVolume,
+  primaryColor = 'indigo'
 }) => {
   const isLight = theme === 'light';
   const isPomo = mode === 'pomodoro';
@@ -201,16 +204,16 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
       label: 'PAUSA REGENERATIVA'
     };
     if (mode === 'stopwatch') return {
-      primary: 'text-cyan-500',
-      bg: 'bg-cyan-500',
-      glow: 'shadow-cyan-500/50',
-      ringId: 'stopwatchGradient',
+      primary: `text-${primaryColor}-500`,
+      bg: `bg-${primaryColor}-500`,
+      glow: `shadow-${primaryColor}-500/50`,
+      ringId: 'workGradient', // Use work gradient to match primary color
       label: 'CRONÔMETRO LIVRE'
     };
     return {
-      primary: 'text-indigo-500',
-      bg: 'bg-indigo-600',
-      glow: 'shadow-indigo-500/50',
+      primary: `text-${primaryColor}-500`,
+      bg: `bg-${primaryColor}-600`,
+      glow: `shadow-${primaryColor}-500/50`,
       ringId: 'workGradient',
       label: 'MODO FOCO'
     };
@@ -248,7 +251,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
              onClick={() => setMode('pomodoro')} 
              className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
                mode === 'pomodoro' 
-                 ? (isLight ? 'bg-indigo-600 text-white shadow-lg' : 'bg-indigo-600 text-white shadow-lg') 
+                 ? (isLight ? `bg-${primaryColor}-600 text-white shadow-lg` : `bg-${primaryColor}-600 text-white shadow-lg`) 
                  : (isLight ? 'text-zinc-400 hover:bg-zinc-50' : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800')
              }`}
            >
@@ -258,7 +261,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
              onClick={() => setMode('stopwatch')} 
              className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
                mode === 'stopwatch' 
-                 ? (isLight ? 'bg-cyan-500 text-white shadow-lg' : 'bg-cyan-600 text-white shadow-lg') 
+                 ? (isLight ? `bg-${primaryColor}-500 text-white shadow-lg` : `bg-${primaryColor}-600 text-white shadow-lg`) 
                  : (isLight ? 'text-zinc-400 hover:bg-zinc-50' : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800')
              }`}
            >
@@ -270,9 +273,9 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         <div className={`mb-8 px-6 py-2 rounded-full border text-xs font-black uppercase tracking-[0.2em] flex items-center gap-3 transition-all duration-500 ${
           isBreak 
             ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
-            : (isTimerActive ? 'bg-indigo-500/10 border-indigo-500/20 text-indigo-500 animate-pulse' : 'bg-zinc-500/10 border-zinc-500/20 text-zinc-500')
+            : (isTimerActive ? `bg-${primaryColor}-500/10 border-${primaryColor}-500/20 text-${primaryColor}-500 animate-pulse` : 'bg-zinc-500/10 border-zinc-500/20 text-zinc-500')
         }`}>
-           <div className={`w-2 h-2 rounded-full ${isBreak ? 'bg-emerald-500' : (isTimerActive ? 'bg-indigo-500' : 'bg-zinc-500')}`}></div>
+           <div className={`w-2 h-2 rounded-full ${isBreak ? 'bg-emerald-500' : (isTimerActive ? `bg-${primaryColor}-500` : 'bg-zinc-500')}`}></div>
            {isZenMode ? selectedSubject || (isBreak ? 'PAUSA' : themeColors.label) : (isTimerActive ? themeColors.label : 'AGUARDANDO INÍCIO')}
         </div>
 
@@ -288,17 +291,15 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
             <svg className="w-full h-full transform -rotate-90 drop-shadow-2xl" viewBox="0 0 300 300">
               <defs>
                 <linearGradient id="workGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#6366f1" />
-                  <stop offset="100%" stopColor="#a855f7" />
+                  {/* Using currentColor strategy via classes isn't easy here, sticking to primary color logic */}
+                  <stop offset="0%" stopColor={primaryColor === 'red' ? '#dc2626' : (primaryColor === 'emerald' ? '#10b981' : (primaryColor === 'orange' ? '#f97316' : '#6366f1'))} />
+                  <stop offset="100%" stopColor={primaryColor === 'red' ? '#ef4444' : (primaryColor === 'emerald' ? '#34d399' : (primaryColor === 'orange' ? '#fb923c' : '#a855f7'))} />
                 </linearGradient>
                 <linearGradient id="breakGradient" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stopColor="#10b981" />
                   <stop offset="100%" stopColor="#34d399" />
                 </linearGradient>
-                <linearGradient id="stopwatchGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#06b6d4" />
-                  <stop offset="100%" stopColor="#3b82f6" />
-                </linearGradient>
+                {/* Stopwatch uses workGradient now for consistency */}
               </defs>
 
               {/* Track */}
@@ -390,7 +391,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
               <button onClick={() => setActiveSound(null)} className={`p-3 rounded-xl transition-all ${!activeSound ? (isLight ? 'bg-zinc-100 text-zinc-900' : 'bg-zinc-800 text-white') : 'text-zinc-400'}`} title="Mudo">
                 <VolumeX size={18} />
               </button>
-              <button onClick={() => setActiveSound('rain')} className={`p-3 rounded-xl transition-all ${activeSound === 'rain' ? 'bg-indigo-500 text-white shadow-lg' : 'text-zinc-400 hover:text-indigo-500'}`} title="Chuva">
+              <button onClick={() => setActiveSound('rain')} className={`p-3 rounded-xl transition-all ${activeSound === 'rain' ? `bg-${primaryColor}-500 text-white shadow-lg` : `text-zinc-400 hover:text-${primaryColor}-500`}`} title="Chuva">
                 <CloudRain size={18} />
               </button>
               <button onClick={() => setActiveSound('coffee')} className={`p-3 rounded-xl transition-all ${activeSound === 'coffee' ? 'bg-amber-600 text-white shadow-lg' : 'text-zinc-400 hover:text-amber-500'}`} title="Cafeteria">
@@ -420,7 +421,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         {/* 4. Subject Selector - MORE PROMINENT */}
         <div className={`w-full max-w-sm relative z-20 rounded-3xl border transition-all duration-500 ${isZenMode ? 'hidden' : ''} ${isLight ? 'bg-white border-zinc-200 shadow-lg shadow-zinc-200/50' : 'bg-[#0f0f11] border-zinc-800 shadow-xl shadow-black/50'}`}>
             <div className={`relative flex items-center px-6 py-4 rounded-3xl`}>
-               <div className={`mr-4 ${isBreak ? 'text-emerald-500' : (selectedSubject ? 'text-indigo-500' : 'text-zinc-500')}`}>
+               <div className={`mr-4 ${isBreak ? 'text-emerald-500' : (selectedSubject ? `text-${primaryColor}-500` : 'text-zinc-500')}`}>
                   {isBreak ? <Coffee size={24} /> : <BookOpen size={24} />}
                </div>
                
@@ -456,12 +457,12 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
           <div className="flex items-center gap-6 mt-8 animate-slide-down">
              <div className="flex flex-col items-center">
                <span className={`text-[10px] font-black uppercase tracking-wider mb-2 ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>Foco (min)</span>
-               <div className={`flex items-center px-4 py-3 rounded-2xl border transition-all ${isLight ? 'bg-white border-zinc-200 hover:border-indigo-300' : 'bg-zinc-900 border-zinc-800 hover:border-zinc-700'}`}>
+               <div className={`flex items-center px-4 py-3 rounded-2xl border transition-all ${isLight ? `bg-white border-zinc-200 hover:border-${primaryColor}-300` : 'bg-zinc-900 border-zinc-800 hover:border-zinc-700'}`}>
                   <input 
                     type="number" 
                     value={pomoPreset} 
                     onChange={(e) => setPomoPreset(Number(e.target.value))} 
-                    className={`w-12 bg-transparent text-center font-black text-xl outline-none ${isLight ? 'text-indigo-600' : 'text-indigo-400'}`}
+                    className={`w-12 bg-transparent text-center font-black text-xl outline-none ${isLight ? `text-${primaryColor}-600` : `text-${primaryColor}-400`}`}
                   />
                </div>
              </div>
@@ -486,7 +487,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         <div className="lg:col-span-7 flex flex-col gap-6 w-full">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+              <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
                 <Layers size={24} />
               </div>
               <div>
@@ -523,7 +524,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                   onDoubleClick={() => { if (!isMenuOpen) setActiveBlockId(isActive ? null : block.id); }}
                   className={`relative group rounded-[2rem] transition-all duration-500 border overflow-visible ${
                     isActive 
-                      ? (isLight ? 'bg-white border-indigo-500 shadow-xl shadow-indigo-500/10 scale-[1.02]' : 'bg-[#0f0f11] border-indigo-500 shadow-2xl shadow-indigo-500/10 scale-[1.02]')
+                      ? (isLight ? `bg-white border-${primaryColor}-500 shadow-xl shadow-${primaryColor}-500/10 scale-[1.02]` : `bg-[#0f0f11] border-${primaryColor}-500 shadow-2xl shadow-${primaryColor}-500/10 scale-[1.02]`)
                       : isCompleted
                         ? (isLight ? 'bg-emerald-50 border-emerald-200 shadow-sm' : 'bg-emerald-950/20 border-emerald-900/40')
                         : (isLight ? 'bg-white border-zinc-200 hover:border-indigo-300 hover:shadow-lg' : 'bg-zinc-900/40 border-zinc-800 hover:bg-zinc-900/60 hover:border-zinc-700')
@@ -531,7 +532,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                 >
                   {/* Active Indicator & Status Line */}
                   <div className={`absolute left-0 top-8 bottom-8 w-1 rounded-r-full transition-all ${
-                    isActive ? 'bg-indigo-500 h-auto' : (isCompleted ? 'bg-emerald-500 h-auto' : 'bg-zinc-700 h-4 top-1/2 -translate-y-1/2 opacity-20')
+                    isActive ? `bg-${primaryColor}-500 h-auto` : (isCompleted ? 'bg-emerald-500 h-auto' : 'bg-zinc-700 h-4 top-1/2 -translate-y-1/2 opacity-20')
                   }`}></div>
 
                   <div className="p-6 pl-8 flex flex-col gap-4">
@@ -539,12 +540,12 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-4 overflow-hidden">
                         <div className={`w-10 h-10 rounded-2xl flex items-center justify-center text-sm font-black shrink-0 transition-colors ${
-                          isActive ? 'bg-indigo-600 text-white shadow-lg' : (isCompleted ? 'bg-emerald-500 text-white' : (isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-800 text-zinc-500'))
+                          isActive ? `bg-${primaryColor}-600 text-white shadow-lg` : (isCompleted ? 'bg-emerald-500 text-white' : (isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-800 text-zinc-500'))
                         }`}>
                           {isCompleted ? <Check size={18} strokeWidth={3} /> : index + 1}
                         </div>
                         <div className="flex flex-col min-w-0">
-                          <span className={`font-bold text-lg truncate ${isActive ? 'text-indigo-500' : (isCompleted ? (isLight ? 'text-emerald-700' : 'text-emerald-400') : (isLight ? 'text-slate-700' : 'text-zinc-200'))}`}>
+                          <span className={`font-bold text-lg truncate ${isActive ? `text-${primaryColor}-500` : (isCompleted ? (isLight ? 'text-emerald-700' : 'text-emerald-400') : (isLight ? 'text-slate-700' : 'text-zinc-200'))}`}>
                             {block.subject}
                           </span>
                           <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
@@ -564,14 +565,14 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                            <div className="hidden md:flex flex-col items-end mr-2">
                               <span className={`text-[9px] font-black uppercase tracking-widest ${isCompleted ? (isLight ? 'text-emerald-600' : 'text-emerald-400') : (isLight ? 'text-zinc-400' : 'text-zinc-600')}`}>{completedTasks}/{totalTasks}</span>
                               <div className={`w-12 h-1 rounded-full ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
-                                 <div className={`h-full rounded-full ${isActive ? 'bg-indigo-500' : (isCompleted ? 'bg-emerald-500' : 'bg-zinc-500')}`} style={{ width: `${progressPct}%` }}></div>
+                                 <div className={`h-full rounded-full ${isActive ? `bg-${primaryColor}-500` : (isCompleted ? 'bg-emerald-500' : 'bg-zinc-500')}`} style={{ width: `${progressPct}%` }}></div>
                               </div>
                            </div>
                          )}
                          {/* Menu Trigger */}
                          <button 
                            onClick={(e) => { e.stopPropagation(); setMenuOpenId(isMenuOpen ? null : block.id); }}
-                           className={`p-2 rounded-xl transition-all ${isLight ? 'hover:bg-zinc-100 text-zinc-400' : 'hover:bg-zinc-800 text-zinc-500'} ${isMenuOpen ? 'bg-zinc-100 dark:bg-zinc-800 text-indigo-500' : ''}`}
+                           className={`p-2 rounded-xl transition-all ${isLight ? 'hover:bg-zinc-100 text-zinc-400' : 'hover:bg-zinc-800 text-zinc-500'} ${isMenuOpen ? `bg-zinc-100 dark:bg-zinc-800 text-${primaryColor}-500` : ''}`}
                          >
                            <MoreVertical size={18} />
                          </button>
@@ -579,7 +580,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                          {/* Dropdown Menu */}
                          {isMenuOpen && (
                            <div className={`absolute right-0 top-full mt-2 w-48 rounded-2xl shadow-2xl border z-50 overflow-hidden animate-slide-in-fast ${isLight ? 'bg-white border-zinc-100' : 'bg-[#18181b] border-zinc-800'}`} onClick={e => e.stopPropagation()}>
-                              <button onClick={() => { setManagingTasksBlockId(block.id); setMenuOpenId(null); }} className="w-full text-left px-4 py-3 text-xs font-bold hover:bg-indigo-50 dark:hover:bg-indigo-900/20 flex items-center gap-2"><ListTodo size={14} /> Checklist</button>
+                              <button onClick={() => { setManagingTasksBlockId(block.id); setMenuOpenId(null); }} className={`w-full text-left px-4 py-3 text-xs font-bold hover:bg-${primaryColor}-50 dark:hover:bg-${primaryColor}-900/20 flex items-center gap-2`}><ListTodo size={14} /> Checklist</button>
                               <button onClick={() => toggleBlockStatus(block.id)} className="w-full text-left px-4 py-3 text-xs font-bold hover:bg-emerald-50 dark:hover:bg-emerald-900/20 flex items-center gap-2">{isCompleted ? <RotateCcw size={14} /> : <CheckCircle2 size={14} />} {isCompleted ? 'Reabrir' : 'Concluir'}</button>
                               <div className="h-px bg-zinc-100 dark:bg-zinc-800 mx-2 my-1"></div>
                               <button onClick={() => deleteBlock(block.id)} className="w-full text-left px-4 py-3 text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 flex items-center gap-2"><Trash2 size={14} /> Excluir</button>
@@ -617,7 +618,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                               onChange={(e) => setQuickInputText(e.target.value)}
                               onKeyDown={(e) => { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleQuickInput(block.id, quickInputText); }}}
                               placeholder="Adicionar tarefa rápida..."
-                              className={`w-full bg-transparent text-sm font-medium outline-none resize-none overflow-hidden h-8 min-h-[32px] focus:h-20 transition-all placeholder:text-zinc-500 ${isLight ? 'text-zinc-800 border-b border-zinc-200 focus:border-indigo-500' : 'text-zinc-200 border-b border-zinc-800 focus:border-indigo-500'}`}
+                              className={`w-full bg-transparent text-sm font-medium outline-none resize-none overflow-hidden h-8 min-h-[32px] focus:h-20 transition-all placeholder:text-zinc-500 ${isLight ? `text-zinc-800 border-b border-zinc-200 focus:border-${primaryColor}-500` : `text-zinc-200 border-b border-zinc-800 focus:border-${primaryColor}-500`}`}
                             />
                             <Plus size={14} className="absolute right-0 top-2 text-zinc-400 pointer-events-none" />
                           </div>
@@ -640,7 +641,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
             <div className="flex justify-between items-center">
               <div>
                 <h3 className={`text-xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Checklist</h3>
-                <p className={`text-xs font-bold text-indigo-500 uppercase tracking-widest`}>{managingBlock.subject}</p>
+                <p className={`text-xs font-bold text-${primaryColor}-500 uppercase tracking-widest`}>{managingBlock.subject}</p>
               </div>
               <button onClick={() => setManagingTasksBlockId(null)} className={`p-2 rounded-full hover:bg-zinc-800 transition-colors ${isLight ? 'text-zinc-400 hover:bg-zinc-100' : 'text-zinc-500'}`}><X size={20} /></button>
             </div>
@@ -666,9 +667,9 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                 onChange={(e) => setModalNewTask(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleAddModalTask()}
                 placeholder="Nova tarefa..."
-                className={`flex-1 p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+                className={`flex-1 p-4 rounded-xl font-bold outline-none border ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500`}`}
               />
-              <button onClick={handleAddModalTask} disabled={!modalNewTask.trim()} className="p-4 bg-indigo-600 text-white rounded-xl shadow-lg hover:bg-indigo-500 transition-all disabled:opacity-50"><Plus size={20} /></button>
+              <button onClick={handleAddModalTask} disabled={!modalNewTask.trim()} className={`p-4 bg-${primaryColor}-600 text-white rounded-xl shadow-lg hover:bg-${primaryColor}-500 transition-all disabled:opacity-50`}><Plus size={20} /></button>
             </div>
           </div>
         </div>
