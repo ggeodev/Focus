@@ -21,6 +21,8 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
   const [newItemDesc, setNewItemDesc] = useState('');
   const [newItemTags, setNewItemTags] = useState('');
 
+  const primaryColor = state.settings.primaryColor || 'indigo';
+
   const filtered = state.biblioteca.filter(i => 
     i.titulo.toLowerCase().includes(search.toLowerCase()) || 
     i.tags.some(t => t.toLowerCase().includes(search.toLowerCase())) ||
@@ -68,7 +70,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
       <div className="flex justify-between items-start">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-purple-600 rounded-2xl text-white shadow-lg shadow-purple-600/20">
+            <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
               <Library size={24} />
             </div>
             <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Biblioteca de Elite</h1>
@@ -77,7 +79,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
         </div>
         <button 
           onClick={openModal} 
-          className="p-4 bg-indigo-600 text-white rounded-2xl shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all"
+          className={`p-4 bg-${primaryColor}-600 text-white rounded-2xl shadow-xl shadow-${primaryColor}-600/20 hover:scale-105 active:scale-95 transition-all`}
         >
           <Plus size={24} />
         </button>
@@ -95,15 +97,15 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filtered.map(item => (
-          <div key={item.id} className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col justify-between group transition-all duration-300 hover:-translate-y-1 ${isLight ? 'bg-white border-zinc-100 hover:shadow-2xl' : 'bg-zinc-900/40 border-zinc-800 hover:border-indigo-500/30'}`}>
+          <div key={item.id} className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col justify-between group transition-all duration-300 hover:-translate-y-1 ${isLight ? 'bg-white border-zinc-100 hover:shadow-2xl' : `bg-zinc-900/40 border-zinc-800 hover:border-${primaryColor}-500/30`}`}>
             <div>
               <div className="flex gap-2 mb-4 flex-wrap">
                 {item.tags.length > 0 ? item.tags.map(tag => (
-                  <span key={tag} className="flex items-center gap-1.5 px-3 py-1 bg-indigo-500/10 text-indigo-500 rounded-lg text-[9px] font-black uppercase"><Tag size={10} /> {tag}</span>
+                  <span key={tag} className={`flex items-center gap-1.5 px-3 py-1 bg-${primaryColor}-500/10 text-${primaryColor}-500 rounded-lg text-[9px] font-black uppercase`}><Tag size={10} /> {tag}</span>
                 )) : <span className="px-3 py-1 bg-zinc-500/10 text-zinc-500 rounded-lg text-[9px] font-black uppercase">Geral</span>}
               </div>
               
-              <h3 className={`text-xl font-black leading-tight mb-3 group-hover:text-indigo-500 transition-colors ${isLight ? 'text-slate-900' : 'text-white'}`}>
+              <h3 className={`text-xl font-black leading-tight mb-3 group-hover:text-${primaryColor}-500 transition-colors ${isLight ? 'text-slate-900' : 'text-white'}`}>
                 {item.titulo}
               </h3>
               
@@ -120,7 +122,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
             </div>
             
             <div className="flex gap-3 mt-auto">
-              <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-2 py-3 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-indigo-600/20 hover:bg-indigo-500 transition-all">
+              <a href={item.url} target="_blank" rel="noopener noreferrer" className={`flex-1 flex items-center justify-center gap-2 py-3 bg-${primaryColor}-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-${primaryColor}-600/20 hover:bg-${primaryColor}-500 transition-all`}>
                 <ExternalLink size={14} /> Acessar
               </a>
               <button 
@@ -147,7 +149,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
           <div className={`w-full max-w-lg rounded-[2.5rem] p-8 shadow-2xl border flex flex-col gap-6 animate-slide-in ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-indigo-600/10 rounded-xl text-indigo-500"><Plus size={20} /></div>
+                <div className={`p-2 bg-${primaryColor}-600/10 rounded-xl text-${primaryColor}-500`}><Plus size={20} /></div>
                 <h3 className={`text-xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Adicionar Recurso</h3>
               </div>
               <button onClick={() => setShowModal(false)} className={`p-2 rounded-full hover:bg-zinc-800 transition-colors ${isLight ? 'text-zinc-400 hover:bg-zinc-100' : 'text-zinc-500'}`}><X size={20} /></button>
@@ -160,7 +162,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
                   value={newItemTitle}
                   onChange={(e) => setNewItemTitle(e.target.value)}
                   placeholder="Ex: Documentação React"
-                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500`}`}
                 />
               </div>
 
@@ -170,7 +172,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
                   value={newItemUrl}
                   onChange={(e) => setNewItemUrl(e.target.value)}
                   placeholder="https://..."
-                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500`}`}
                 />
               </div>
 
@@ -180,7 +182,7 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
                   value={newItemDesc}
                   onChange={(e) => setNewItemDesc(e.target.value)}
                   placeholder="Do que se trata este link? (Opcional)"
-                  className={`w-full p-4 h-24 rounded-xl font-medium outline-none border resize-none ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+                  className={`w-full p-4 h-24 rounded-xl font-medium outline-none border resize-none ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500`}`}
                 />
               </div>
 
@@ -190,14 +192,14 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
                   value={newItemTags}
                   onChange={(e) => setNewItemTags(e.target.value)}
                   placeholder="Frontend, Tutorial, Video..."
-                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-indigo-500' : 'bg-zinc-900 border-zinc-800 focus:border-indigo-500'}`}
+                  className={`w-full p-4 rounded-xl font-bold outline-none border ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500`}`}
                 />
               </div>
             </div>
 
             <div className="flex gap-4 pt-2">
               <button onClick={() => setShowModal(false)} className={`flex-1 py-4 rounded-xl font-bold border transition-all ${isLight ? 'border-zinc-200 text-zinc-500 hover:bg-zinc-50' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900'}`}>Cancelar</button>
-              <button onClick={addItem} className="flex-1 py-4 bg-indigo-600 text-white rounded-xl font-bold shadow-lg hover:bg-indigo-500 transition-all flex items-center justify-center gap-2"><Save size={18} /> Salvar</button>
+              <button onClick={addItem} className={`flex-1 py-4 bg-${primaryColor}-600 text-white rounded-xl font-bold shadow-lg hover:bg-${primaryColor}-500 transition-all flex items-center justify-center gap-2`}><Save size={18} /> Salvar</button>
             </div>
           </div>
         </div>

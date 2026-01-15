@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, Clock, CheckSquare, Zap, Languages, Trash2, Settings as SettingsIcon, Flame, Terminal, Play, Key, X, Check, Sparkles, Lightbulb, Plus, Timer, FolderOpen, HardDrive } from 'lucide-react';
+import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, Clock, CheckSquare, Zap, Languages, Trash2, Settings as SettingsIcon, Flame, Terminal, Play, Key, X, Check, Sparkles, Lightbulb, Plus, Timer, FolderOpen, HardDrive, Palette } from 'lucide-react';
 import { UserSettings, AppState, QuestionData, Language } from '../types';
 import { formatTimeShort, calculateStreak } from '../utils';
 
@@ -20,6 +20,10 @@ interface SettingsProps {
 }
 
 const TEST_MODE_PASSWORD = '705011FocusL';
+
+const COLOR_PALETTE = [
+  'indigo', 'emerald', 'rose', 'amber', 'blue', 'violet', 'cyan', 'orange'
+];
 
 const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState, onExport, onImport, onReset, onUnlockAll, onGenerateTestData, onAddSuggestion, onDeleteSuggestion, t }) => {
   const isLight = theme === 'light';
@@ -186,6 +190,32 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
                 <span className="text-[10px] font-black uppercase tracking-widest">{t.darkMode}</span>
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* --- THEME COLOR PICKER --- */}
+        <div className={`p-6 rounded-[2rem] shadow-lg md:col-span-2 transition-all duration-500 ${
+          isLight ? 'bg-white border border-zinc-100 shadow-zinc-200/40' : 'glass-panel'
+        }`}>
+          <div className="flex items-center gap-3 mb-6">
+            <div className={`p-2.5 rounded-xl ${isLight ? 'bg-indigo-50 text-indigo-600' : 'bg-indigo-500/10 text-indigo-400'}`}>
+              <Palette size={18} />
+            </div>
+            <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Cor do Tema</h2>
+          </div>
+          <div className="flex flex-wrap gap-4 justify-center">
+             {COLOR_PALETTE.map(color => (
+               <button
+                 key={color}
+                 onClick={() => onUpdate({ primaryColor: color })}
+                 className={`w-10 h-10 rounded-full border-4 transition-all duration-300 hover:scale-110 ${
+                   settings.primaryColor === color 
+                     ? (isLight ? 'border-zinc-300 scale-110 shadow-lg' : 'border-zinc-600 scale-110 shadow-lg') 
+                     : 'border-transparent'
+                 } bg-${color}-500`}
+                 aria-label={`Selecionar cor ${color}`}
+               />
+             ))}
           </div>
         </div>
 

@@ -20,6 +20,8 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
   const [qCorrect, setQCorrect] = useState('');
   const [qIncorrect, setQIncorrect] = useState('');
 
+  const primaryColor = state.settings.primaryColor || 'indigo';
+
   const todayStr = new Date().toISOString().split('T')[0];
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -123,7 +125,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     <div className="space-y-8 animate-fade-in pb-20">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-emerald-600 rounded-2xl text-white shadow-lg shadow-emerald-600/20">
+          <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
             <BookCheck size={24} />
           </div>
           <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Cérebro de Revisões</h1>
@@ -141,7 +143,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             className={`flex items-center gap-2 px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-              activeTab === tab.id ? 'bg-indigo-600 text-white shadow-lg' : 'text-zinc-500 hover:text-zinc-300'
+              activeTab === tab.id ? `bg-${primaryColor}-600 text-white shadow-lg` : 'text-zinc-500 hover:text-zinc-300'
             }`}
           >
             <tab.icon size={14} /> {tab.label}
@@ -154,12 +156,12 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
           const isOverdue = rev.dataProxima < todayStr;
           return (
             <div key={rev.id} className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col gap-6 group transition-all ${
-              isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/40 border-zinc-800 hover:border-indigo-500/20'
+              isLight ? `bg-white border-zinc-100 hover:border-${primaryColor}-200` : `bg-zinc-900/40 border-zinc-800 hover:border-${primaryColor}-500/20`
             }`}>
               <div className="flex justify-between items-start">
                 <div className="overflow-hidden">
                   <h3 className={`font-black text-lg mb-1 truncate ${isLight ? 'text-slate-800' : 'text-white'}`}>{rev.assunto}</h3>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-indigo-500 truncate block">{rev.materia}</span>
+                  <span className={`text-[10px] font-black uppercase tracking-widest truncate block text-${primaryColor}-500`}>{rev.materia}</span>
                 </div>
                 {isOverdue && (
                   <div className="px-3 py-1 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-full text-[10px] font-black uppercase animate-pulse">
@@ -175,15 +177,13 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
                 </div>
                 <div className="text-right">
                   <span className="text-[10px] font-black text-zinc-500 uppercase">Intervalo</span>
-                  <span className="text-sm font-bold text-indigo-500">{rev.intervaloDias} dias</span>
+                  <span className={`text-sm font-bold text-${primaryColor}-500`}>{rev.intervaloDias} dias</span>
                 </div>
               </div>
 
               <button 
                 onClick={() => setReviewingItem(rev)}
-                className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg active:scale-95 ${
-                  isLight ? 'bg-indigo-600 text-white hover:bg-indigo-500' : 'bg-indigo-600 text-white hover:bg-indigo-500'
-                }`}
+                className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg active:scale-95 bg-${primaryColor}-600 text-white hover:bg-${primaryColor}-500`}
               >
                 Registrar Revisão
               </button>
@@ -191,7 +191,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
           );
         }) : (
           <div className="col-span-full py-20 flex flex-col items-center gap-4 opacity-40">
-            <CheckCircle2 size={48} className="text-emerald-500" />
+            <CheckCircle2 size={48} className={`text-${primaryColor}-500`} />
             <p className="font-black uppercase tracking-widest text-xs">Nenhuma revisão pendente para este filtro.</p>
           </div>
         )}
@@ -212,18 +212,18 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
 
             <div className="text-center mb-2">
               <h3 className={`text-xl font-black mb-1 ${isLight ? 'text-slate-900' : 'text-white'}`}>{reviewingItem.assunto}</h3>
-              <p className="text-xs font-bold uppercase tracking-widest text-indigo-500">{reviewingItem.materia}</p>
+              <p className={`text-xs font-bold uppercase tracking-widest text-${primaryColor}-500`}>{reviewingItem.materia}</p>
             </div>
 
             {!reviewMode ? (
               <div className="grid grid-cols-2 gap-4">
                 <button 
                   onClick={() => setReviewMode('flashcard')}
-                  className={`p-6 rounded-3xl border-2 border-dashed flex flex-col items-center gap-4 transition-all hover:border-indigo-500 group ${
-                    isLight ? 'border-zinc-300 hover:bg-indigo-50' : 'border-zinc-700 hover:bg-indigo-900/20'
+                  className={`p-6 rounded-3xl border-2 border-dashed flex flex-col items-center gap-4 transition-all hover:border-${primaryColor}-500 group ${
+                    isLight ? `border-zinc-300 hover:bg-${primaryColor}-50` : `border-zinc-700 hover:bg-${primaryColor}-900/20`
                   }`}
                 >
-                  <Layers size={32} className="text-indigo-500 group-hover:scale-110 transition-transform" />
+                  <Layers size={32} className={`text-${primaryColor}-500 group-hover:scale-110 transition-transform`} />
                   <span className={`font-black text-sm uppercase tracking-widest ${isLight ? 'text-zinc-600' : 'text-zinc-300'}`}>Flashcards</span>
                 </button>
                 <button 
@@ -282,7 +282,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
 
                 <div className="flex gap-3">
                   <button onClick={() => setReviewMode(null)} className={`flex-1 py-4 rounded-xl font-bold border transition-all ${isLight ? 'border-zinc-200 text-zinc-500' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900'}`}>Voltar</button>
-                  <button onClick={handleQuestionReview} disabled={!questionPreview} className="flex-1 py-4 bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-black uppercase tracking-widest shadow-lg hover:bg-indigo-500 transition-all flex items-center justify-center gap-2">
+                  <button onClick={handleQuestionReview} disabled={!questionPreview} className={`flex-1 py-4 bg-${primaryColor}-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-black uppercase tracking-widest shadow-lg hover:bg-${primaryColor}-500 transition-all flex items-center justify-center gap-2`}>
                     <Save size={16} /> Salvar
                   </button>
                 </div>
@@ -292,11 +292,11 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
         </div>
       )}
 
-      <div className="p-8 rounded-[2.5rem] bg-indigo-600/10 border border-indigo-500/20 flex gap-6 items-center">
-        <Info className="text-indigo-500 shrink-0" size={32} />
+      <div className={`p-8 rounded-[2.5rem] bg-${primaryColor}-600/10 border border-${primaryColor}-500/20 flex gap-6 items-center`}>
+        <Info className={`text-${primaryColor}-500 shrink-0`} size={32} />
         <div className="text-sm">
-          <p className="font-bold text-indigo-100 mb-1">Como funciona a lógica de Questões?</p>
-          <ul className="text-indigo-400 space-y-1 text-xs leading-relaxed list-disc pl-4">
+          <p className={`font-bold text-${primaryColor}-100 mb-1`}>Como funciona a lógica de Questões?</p>
+          <ul className={`text-${primaryColor}-400 space-y-1 text-xs leading-relaxed list-disc pl-4`}>
             <li>80% - 100%: Dobra o intervalo (2x)</li>
             <li>70% - 79%: Aumenta em 50% (1.5x)</li>
             <li>50% - 69%: Mantém o intervalo (1x)</li>

@@ -16,6 +16,8 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
   const [newTaskValues, setNewTaskValues] = useState<Record<string, string>>({});
 
+  const primaryColor = state.settings.primaryColor || 'indigo';
+
   const toggleModule = (id: string) => setExpandedModules(prev => ({ ...prev, [id]: !prev[id] }));
 
   // --- CRUD OPERATIONS ---
@@ -207,7 +209,7 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
       <div className="space-y-8 animate-fade-in pb-20">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-amber-600 rounded-2xl text-white shadow-lg shadow-amber-600/20">
+            <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
               <Route size={24} />
             </div>
             <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Roadmaps de Elite</h1>
@@ -228,8 +230,8 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                 onClick={() => setSelectedRoadmapId(roadmap.id)}
                 className={`relative p-8 rounded-[2.5rem] border shadow-xl flex flex-col justify-between text-left group transition-all duration-300 hover:scale-[1.02] cursor-pointer ${
                   isLight 
-                    ? 'bg-white border-zinc-100 hover:border-indigo-200' 
-                    : 'bg-zinc-900/40 border-zinc-800 hover:border-indigo-500/30'
+                    ? `bg-white border-zinc-100 hover:border-${primaryColor}-200` 
+                    : `bg-zinc-900/40 border-zinc-800 hover:border-${primaryColor}-500/30`
                 }`}
               >
                 <div className="mb-8">
@@ -251,7 +253,7 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                         </button>
                      </div>
                   </div>
-                  <h3 className={`text-2xl font-black leading-tight mb-2 group-hover:text-indigo-500 transition-colors ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                  <h3 className={`text-2xl font-black leading-tight mb-2 group-hover:text-${primaryColor}-500 transition-colors ${isLight ? 'text-slate-900' : 'text-white'}`}>
                     {roadmap.titulo}
                   </h3>
                 </div>
@@ -259,17 +261,17 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                 <div className="space-y-3">
                   <div className="flex justify-between items-end">
                     <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Progresso</span>
-                    <span className={`text-xl font-black ${isComplete ? 'text-emerald-500' : 'text-indigo-500'}`}>
+                    <span className={`text-xl font-black ${isComplete ? 'text-emerald-500' : `text-${primaryColor}-500`}`}>
                       {progress.toFixed(0)}%
                     </span>
                   </div>
                   <div className={`w-full h-2 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
                     <div 
-                      className={`h-full transition-all duration-1000 ${isComplete ? 'bg-emerald-500' : 'bg-indigo-500'}`} 
+                      className={`h-full transition-all duration-1000 ${isComplete ? 'bg-emerald-500' : `bg-${primaryColor}-500`}`} 
                       style={{ width: `${progress}%` }} 
                     />
                   </div>
-                  <div className={`mt-4 flex items-center gap-2 text-xs font-bold uppercase tracking-widest ${isLight ? 'text-indigo-600' : 'text-indigo-400'} opacity-0 group-hover:opacity-100 transition-opacity`}>
+                  <div className={`mt-4 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-${primaryColor}-600 opacity-0 group-hover:opacity-100 transition-opacity`}>
                     Abrir Roadmap <ChevronRight size={14} />
                   </div>
                 </div>
@@ -282,8 +284,8 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
             onClick={handleAddRoadmap}
             className={`p-8 rounded-[2.5rem] border-2 border-dashed flex flex-col items-center justify-center gap-4 group transition-all duration-300 min-h-[300px] ${
               isLight 
-                ? 'border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-zinc-400 hover:text-indigo-600 hover:border-indigo-300' 
-                : 'border-zinc-800 bg-zinc-900/20 hover:bg-zinc-900/40 text-zinc-600 hover:text-indigo-400 hover:border-indigo-500/30'
+                ? `border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-zinc-400 hover:text-${primaryColor}-600 hover:border-${primaryColor}-300` 
+                : `border-zinc-800 bg-zinc-900/20 hover:bg-zinc-900/40 text-zinc-600 hover:text-${primaryColor}-400 hover:border-${primaryColor}-500/30`
             }`}
           >
             <div className="p-4 rounded-full bg-current bg-opacity-10">
@@ -342,13 +344,13 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                 <span className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
                   Progresso Geral
                 </span>
-                <span className={`text-2xl font-black font-mono ${progress === 100 ? 'text-emerald-500' : 'text-indigo-500'}`}>
+                <span className={`text-2xl font-black font-mono ${progress === 100 ? 'text-emerald-500' : `text-${primaryColor}-500`}`}>
                   {progress.toFixed(0)}%
                 </span>
               </div>
               <div className={`w-full h-3 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-950'}`}>
                 <div 
-                  className={`h-full transition-all duration-1000 shadow-[0_0_15px_rgba(99,102,241,0.5)] ${progress === 100 ? 'bg-emerald-500' : 'bg-indigo-600'}`} 
+                  className={`h-full transition-all duration-1000 shadow-[0_0_15px_rgba(99,102,241,0.5)] ${progress === 100 ? 'bg-emerald-500' : `bg-${primaryColor}-600`}`} 
                   style={{ width: `${progress}%` }} 
                 />
               </div>
@@ -385,7 +387,7 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                   <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 text-lg font-black transition-colors ${
                     isModDone 
                       ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20' 
-                      : (isExpanded ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : (isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-900 text-zinc-600'))
+                      : (isExpanded ? `bg-${primaryColor}-600 text-white shadow-lg shadow-${primaryColor}-600/20` : (isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-900 text-zinc-600'))
                   }`}>
                     {idx + 1}
                   </div>
@@ -488,7 +490,7 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                         onClick={() => handleAddTask(modulo.id)}
                         className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
                           (newTaskValues[modulo.id] || '').trim() 
-                            ? 'bg-indigo-600 text-white shadow-lg' 
+                            ? `bg-${primaryColor}-600 text-white shadow-lg` 
                             : 'bg-zinc-800 text-zinc-600 cursor-not-allowed opacity-50'
                         }`}
                         disabled={!(newTaskValues[modulo.id] || '').trim()}
@@ -507,8 +509,8 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
           onClick={handleAddModule}
           className={`w-full py-6 rounded-[2rem] border-2 border-dashed flex items-center justify-center gap-3 group transition-all ${
             isLight 
-              ? 'border-zinc-300 hover:border-indigo-400 hover:bg-indigo-50 text-zinc-400 hover:text-indigo-600' 
-              : 'border-zinc-800 hover:border-indigo-500/50 hover:bg-zinc-900 text-zinc-600 hover:text-indigo-400'
+              ? `border-zinc-300 hover:border-${primaryColor}-400 hover:bg-${primaryColor}-50 text-zinc-400 hover:text-${primaryColor}-600` 
+              : `border-zinc-800 hover:border-${primaryColor}-500/50 hover:bg-zinc-900 text-zinc-600 hover:text-${primaryColor}-400`
           }`}
         >
           <Plus size={20} />

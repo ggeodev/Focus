@@ -178,6 +178,7 @@ export interface UserSettings {
   theme: 'dark' | 'light';
   username: string;
   language: Language;
+  primaryColor?: string; // Global accent color
   isTestMode?: boolean;
   isEpicMode?: boolean;
   defaultPomoDuration?: number;

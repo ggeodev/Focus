@@ -65,7 +65,14 @@ const INITIAL_STATE: AppState = {
   questionLogs: [],
   unlockedAchievements: [],
   viewedAchievements: [],
-  settings: { theme: 'dark', username: 'Estudante', language: 'pt-BR', defaultPomoDuration: 50, defaultBreakDuration: 10 },
+  settings: { 
+    theme: 'dark', 
+    username: 'Estudante', 
+    language: 'pt-BR', 
+    primaryColor: 'indigo', // Default Theme Color
+    defaultPomoDuration: 50, 
+    defaultBreakDuration: 10 
+  },
   metasSemanais: [],
   metasMensais: [], 
   cronograma: { 0: { materias: [] }, 1: { materias: [] }, 2: { materias: [] }, 3: { materias: [] }, 4: { materias: [] }, 5: { materias: [] }, 6: { materias: [] } },
@@ -424,6 +431,10 @@ const App: React.FC = () => {
           }
           if (newState.settings.defaultBreakDuration) {
              setBreakPreset(newState.settings.defaultBreakDuration);
+          }
+          // Ensure primaryColor default exists if loaded from old data
+          if (!newState.settings.primaryColor) {
+             newState.settings.primaryColor = 'indigo';
           }
           return newState;
         });

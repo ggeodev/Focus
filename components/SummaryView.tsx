@@ -18,6 +18,7 @@ interface SummaryViewProps {
 
 const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
   const isLight = theme === 'light';
+  const primaryColor = state.settings.primaryColor || 'indigo';
 
   // --- 1. DADOS DE HEATMAP (Últimos 365 dias) ---
   const heatmapData = useMemo(() => {
@@ -172,7 +173,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
       {/* Header */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-gradient-to-tr from-pink-600 to-rose-600 rounded-2xl text-white shadow-lg shadow-rose-600/20">
+          <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
             <Activity size={24} />
           </div>
           <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Resumo Geral</h1>
