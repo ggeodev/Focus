@@ -27,6 +27,7 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
       title: 'Principal',
       items: [
         { id: 'dashboard', icon: Layout, label: t.dashboard },
+        { id: 'aitutor', icon: Sparkles, label: t.aitutor }, // Added AI Tutor here
         { id: 'weekly', icon: Target, label: 'Metas Semanais' },
         { id: 'focus', icon: Zap, label: t.focus },
       ]
@@ -70,37 +71,4 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
       <div className="p-6 border-b border-zinc-900 flex items-center gap-3">
         {/* Dynamic Logo Color */}
         <div className={`w-8 h-8 bg-${primaryColor}-600 rounded-lg flex items-center justify-center font-black text-white`}>F</div>
-        <span className="font-black text-xl tracking-tighter">Focus</span>
-      </div>
-
-      <nav className="flex-1 overflow-y-auto p-4 space-y-6 custom-scrollbar">
-        {groups.map((group, idx) => (
-          <div key={idx} className="space-y-1">
-            <p className="px-3 text-[10px] font-black uppercase tracking-widest text-zinc-600 mb-2">{group.title}</p>
-            {group.items.map(item => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => onTabChange(item.id as Tab)}
-                  className={`w-full flex items-center p-2.5 rounded-xl transition-all group ${
-                    isActive 
-                      ? `bg-${primaryColor}-600 text-white shadow-lg`
-                      : isLight ? 'text-zinc-500 hover:bg-zinc-100' : 'text-zinc-500 hover:text-white hover:bg-zinc-900'
-                  }`}
-                >
-                  <Icon size={18} className={isActive ? 'text-white' : 'text-zinc-600 group-hover:text-zinc-400'} />
-                  <span className={`ml-3 text-sm ${isActive ? 'font-black' : 'font-semibold'}`}>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-    </aside>
-  );
-});
-
-export default Sidebar;
+        <span className="font-black text-xl

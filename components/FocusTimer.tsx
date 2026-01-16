@@ -228,7 +228,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
     : 'grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto min-h-[85vh] items-start animate-fade-in pb-10 px-4';
 
   const TimerWrapper = isZenMode ? 'div' : 'div';
-  const timerWrapperClasses = isZenMode ? 'scale-125 md:scale-150 transition-transform duration-700' : 'lg:col-span-5 flex flex-col items-center w-full sticky top-6 z-30';
+  // Added substantial bottom margin in Zen mode to account for the scale transform overlap with bottom controls
+  const timerWrapperClasses = isZenMode ? 'scale-125 md:scale-150 transition-transform duration-700 mb-28 md:mb-40' : 'lg:col-span-5 flex flex-col items-center w-full sticky top-6 z-30';
 
   const showResetSave = isTimerActive || currentTime !== (isPomo ? (isBreak ? breakPreset*60 : pomoPreset*60) : 0);
 
@@ -392,7 +393,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         </div>
 
         {/* --- BOTTOM CONTROLS (Sound, Zen, and Zen-Specific Save/Reset) --- */}
-        <div className={`flex gap-3 mb-8 animate-slide-up items-center ${isZenMode ? 'fixed bottom-10 z-50 p-2 bg-black/40 backdrop-blur-xl rounded-3xl border border-white/10' : ''}`}>
+        {/* Changed: Removed fixed positioning in Zen mode to allow flex flow to handle overlap */}
+        <div className={`flex gap-3 mb-8 animate-slide-up items-center ${isZenMode ? 'z-50 p-2 bg-black/40 backdrop-blur-xl rounded-3xl border border-white/10' : ''}`}>
            
            {/* Zen Mode Only: Reset Button */}
            {isZenMode && showResetSave && (

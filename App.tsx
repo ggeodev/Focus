@@ -24,6 +24,7 @@ import RoadmapsView from './components/RoadmapsView';
 import LibraryView from './components/LibraryView';
 import NotebookView from './components/NotebookView';
 import SummaryView from './components/SummaryView';
+import MiniTimer from './components/MiniTimer';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -610,6 +611,9 @@ const App: React.FC = () => {
     });
   }, [updateState]);
 
+  // Mini Timer Display Logic
+  const showMiniTimer = activeTab !== 'focus' && (pomoActive || stopwatchActive || (timerMode === 'pomodoro' && pomoTimeLeft !== pomoPreset * 60 && pomoTimeLeft !== 0));
+
   if (!isDataLoaded) return null;
 
   return (
@@ -806,6 +810,24 @@ const App: React.FC = () => {
             onReset={() => { if(confirm('Resetar tudo?')) updateState(() => INITIAL_STATE); }} 
             onAddSuggestion={(text) => updateState(p => ({...p, suggestions: [...(p.suggestions || []), text]}))}
             onDeleteSuggestion={(index) => updateState(p => ({...p, suggestions: (p.suggestions || []).filter((_, i) => i !== index)}))}
+          />
+        )}
+
+        {/* Global Mini Timer Overlay */}
+        {showMiniTimer && (
+          <MiniTimer 
+            time={timerMode === 'pomodoro' ? pomoTimeLeft : stopwatchTime}
+            mode={timerMode}
+            pomoState={pomoState}
+            isActive={timerMode === 'pomodoro' ? pomoActive : stopwatchActive}
+            onToggle={() => timerMode === 'pomodoro' ? setPomoActive(!pomoActive) : setStopwatchActive(!stopwatchActive)}
+            onMaximize={() => setActiveTab('focus')}
+            onClose={() => {
+              if (timerMode === 'pomodoro') setPomoActive(false);
+              else setStopwatchActive(false);
+            }}
+            theme={appData.settings.theme}
+            primaryColor={appData.settings.primaryColor || 'indigo'}
           />
         )}
       </main>

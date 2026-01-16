@@ -4,7 +4,7 @@ export type Tab =
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
   | 'share' | 'provas' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
-  | 'caderno';
+  | 'caderno' | 'aitutor';
 
 export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
 
