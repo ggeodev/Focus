@@ -203,13 +203,18 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
             <div className={`absolute top-[-15%] right-[-10%] w-[80%] h-[80%] rounded-full blur-[120px] opacity-25 pointer-events-none ${isLight ? `bg-${primaryColor}-200` : `bg-${primaryColor}-600`}`}></div>
             <div className={`absolute bottom-[-15%] left-[-10%] w-[60%] h-[60%] rounded-full blur-[100px] opacity-15 pointer-events-none ${isLight ? 'bg-blue-100' : 'bg-blue-900'}`}></div>
             
-            {currentStreak > 0 && layoutMode === 'stories' && (
+            {/* STREAK ALWAYS VISIBLE - Updated to handle 0 */}
+            {layoutMode === 'stories' && (
               <div className="absolute top-8 right-8 flex flex-col items-center animate-bounce-subtle z-30">
                 <div className={`p-3 rounded-2xl shadow-lg relative animate-shine bg-white/10 backdrop-blur-sm border border-white/10`}>
-                  <Flame size={24} className={streakColorClass} fill="currentColor" />
+                  <Flame size={24} className={currentStreak > 0 ? streakColorClass : (isLight ? 'text-zinc-300' : 'text-zinc-700')} fill="currentColor" />
                 </div>
-                <span className={`text-xl font-black mt-1 ${streakColorClass}`}>{currentStreak}</span>
-                <span className={`text-[8px] font-black uppercase tracking-widest opacity-60 ${streakColorClass}`}>{t.day}s</span>
+                <span className={`text-xl font-black mt-1 ${currentStreak > 0 ? streakColorClass : (isLight ? 'text-zinc-400' : 'text-zinc-600')}`}>
+                  {currentStreak}
+                </span>
+                <span className={`text-[8px] font-black uppercase tracking-widest opacity-60 ${currentStreak > 0 ? streakColorClass : (isLight ? 'text-zinc-400' : 'text-zinc-600')}`}>
+                  {t.day}s
+                </span>
               </div>
             )}
 
@@ -272,14 +277,14 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                     </h2>
                   </div>
 
-                  {/* Streak Block Web */}
-                  {currentStreak > 0 && layoutMode === 'web' && (
+                  {/* Streak Block Web - Updated to handle 0 */}
+                  {layoutMode === 'web' && (
                     <div className="space-y-1 animate-fade-in">
                       <div className="flex items-center gap-2">
-                        <Flame size={16} className={streakColorClass} />
+                        <Flame size={16} className={currentStreak > 0 ? streakColorClass : (isLight ? 'text-zinc-300' : 'text-zinc-700')} />
                         <span className={`font-black uppercase tracking-[0.25em] text-[11px] ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>SEQUÊNCIA ATUAL</span>
                       </div>
-                      <h2 className={`font-black font-mono tracking-tighter text-6xl ${streakColorClass}`}>
+                      <h2 className={`font-black font-mono tracking-tighter text-6xl ${currentStreak > 0 ? streakColorClass : (isLight ? 'text-zinc-300' : 'text-zinc-800')}`}>
                         {currentStreak} {t.day.toUpperCase()}S
                       </h2>
                     </div>

@@ -2,7 +2,7 @@
 import React, { useMemo } from 'react';
 import { Clock, Activity, Flame, Layout, Calendar, TrendingUp } from 'lucide-react';
 import { StudyLog, QuestionData } from '../types';
-import { formatTime, formatTimeShort, getTodayISO, toLocalISO, calculateStreak } from '../utils';
+import { formatTimeShort, getTodayISO, toLocalISO, calculateStreak } from '../utils';
 
 interface DashboardProps {
   logs: StudyLog[];
@@ -14,10 +14,11 @@ interface DashboardProps {
   primaryColor?: string;
 }
 
-const Dashboard: React.FC<DashboardProps> = React.memo(({ logs, subjects, questions = {}, username = 'Usuário', theme = 'dark', t, primaryColor = 'indigo' }) => {
+const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, username = 'Usuário', theme = 'dark', t, primaryColor = 'indigo' }) => {
   const isLight = theme === 'light';
   
   const today = getTodayISO();
+  // Force a fresh calculation based on current logs prop
   const logsToday = logs.filter(l => toLocalISO(new Date(l.date)) === today);
   const totalSecToday = logsToday.reduce((a, b) => a + b.duration, 0);
 
@@ -202,6 +203,6 @@ const Dashboard: React.FC<DashboardProps> = React.memo(({ logs, subjects, questi
       </div>
     </div>
   );
-});
+};
 
 export default Dashboard;

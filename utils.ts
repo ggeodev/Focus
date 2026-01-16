@@ -42,7 +42,7 @@ export const calculateStreak = (logs: StudyLog[]): number => {
   // Extrai datas únicas locais e ordena (mais nova para mais velha)
   const uniqueDays = Array.from(
     new Set(logs.map(l => toLocalISO(new Date(l.date))))
-  ).sort((a, b) => b.localeCompare(a));
+  ).sort((a, b) => b.localeCompare(a)); // Descending sort ensures latest date is first
 
   if (uniqueDays.length === 0) return 0;
 
@@ -51,24 +51,23 @@ export const calculateStreak = (logs: StudyLog[]): number => {
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
   const yesterday = toLocalISO(yesterdayDate);
 
-  // Se o dia mais recente de estudo não for hoje nem ontem, a sequência quebrou
+  // Se o dia mais recente não for hoje nem ontem, a sequência quebrou
   if (uniqueDays[0] !== today && uniqueDays[0] !== yesterday) {
     return 0;
   }
 
   let streak = 0;
-  // Começamos a verificação a partir do dia de estudo mais recente encontrado
-  let checkDate = new Date(uniqueDays[0].replace(/-/g, '/'));
+  // Convert most recent log date string back to Date object for calculation
+  let checkDate = new Date(uniqueDays[0] + 'T12:00:00'); 
 
   for (const dayStr of uniqueDays) {
     const currentCheckStr = toLocalISO(checkDate);
     
     if (dayStr === currentCheckStr) {
       streak++;
-      // Prepara a data do dia anterior para a próxima iteração
+      // Go back one day
       checkDate.setDate(checkDate.getDate() - 1);
     } else {
-      // Se houver um buraco na sequência, paramos
       break;
     }
   }
@@ -92,12 +91,11 @@ export const calculateMaxStreak = (logs: StudyLog[]): number => {
   let currentStreak = 1;
 
   for (let i = 1; i < uniqueDays.length; i++) {
-    const prevDate = new Date(uniqueDays[i - 1].replace(/-/g, '/'));
-    const currDate = new Date(uniqueDays[i].replace(/-/g, '/'));
+    const prevDate = new Date(uniqueDays[i - 1] + 'T12:00:00');
+    const currDate = new Date(uniqueDays[i] + 'T12:00:00');
     
-    // Diferença em dias
     const diffTime = Math.abs(currDate.getTime() - prevDate.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+    const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24)); 
 
     if (diffDays === 1) {
       currentStreak++;
