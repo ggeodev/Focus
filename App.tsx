@@ -31,6 +31,7 @@ import { getTodayISO, toLocalISO, getStartOfWeekISO } from './utils';
 
 const INITIAL_STATE: AppState = {
   subjects: ['Português', 'Matemática', 'Direito Constitucional', 'Direito Administrativo', 'Inglês', 'Programação', 'Banco de Dados'],
+  hiddenSubjects: [], // Disciplinas passivas
   subjectColors: { 
     'Português': '#3b82f6', 
     'Matemática': '#6366f1', 
@@ -78,262 +79,7 @@ const INITIAL_STATE: AppState = {
   studyBlocks: [],
   revisoes: [],
   projetos: [],
-  roteiros: [
-    {
-      id: 'frontend-roadmap-origamid',
-      titulo: 'Frontend Completo',
-      modulos: [
-        {
-          id: 'fe-m1',
-          titulo: 'Módulo 1: Início',
-          tarefas: [
-            { id: '1.1', titulo: 'Aula 1.1: HTML e CSS para Iniciantes', concluido: false },
-            { id: '1.2', titulo: 'Aula 1.2: HTML, CSS e JavaScript', concluido: false },
-            { id: '1.3', titulo: 'Aula 1.3: Editor de Código', concluido: false },
-            { id: '1.4', titulo: 'Aula 1.4: Browser', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m2',
-          titulo: 'Módulo 2: HTML e CSS Básico',
-          tarefas: [
-            { id: '2.1', titulo: 'Aula 2.1: Tags', concluido: false },
-            { id: '2.2', titulo: 'Aula 2.2: Tags Iniciais', concluido: false },
-            { id: '2.3', titulo: 'Aula 2.3: Estrutura HTML', concluido: false },
-            { id: '2.4', titulo: 'Aula 2.4: Editor Plugins', concluido: false },
-            { id: '2.5', titulo: 'Aula 2.5: Editor Atalhos', concluido: false },
-            { id: '2.6', titulo: 'Aula 2.6: Link Caminhos', concluido: false },
-            { id: '2.7', titulo: 'Aula 2.7: CSS Básico', concluido: false },
-            { id: '2.8', titulo: 'Aula 2.8: CSS Seletores', concluido: false },
-            { id: '2.9', titulo: 'Aula 2.9: HTML Exercício', concluido: false },
-            { id: '2.10', titulo: 'Aula 2.10: Background e Cores', concluido: false },
-            { id: '2.11a', titulo: 'Aula 2.11: Box Model 1', concluido: false },
-            { id: '2.11b', titulo: 'Aula 2.11: Box Model 2', concluido: false },
-            { id: '2.12', titulo: 'Aula 2.12: Estilos do Browser', concluido: false },
-            { id: '2.13', titulo: 'Aula 2.13: Display', concluido: false },
-            { id: '2.14', titulo: 'Aula 2.14: Display Exercício', concluido: false },
-            { id: '2.15', titulo: 'Aula 2.15: Documentação', concluido: false },
-            { id: '2.16a', titulo: 'Aula 2.16: Imagens 1', concluido: false },
-            { id: '2.16b', titulo: 'Aula 2.16: Imagens 2', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m3',
-          titulo: 'Módulo 3: Posicionamento e Layout',
-          tarefas: [
-            { id: '3.1', titulo: 'Aula 3.1: Top, Right, Bottom, Left', concluido: false },
-            { id: '3.2a', titulo: 'Aula 3.2: Grid Columns 1', concluido: false },
-            { id: '3.2b', titulo: 'Aula 3.2: Grid Columns 2', concluido: false },
-            { id: '3.3', titulo: 'Aula 3.3: Align e Justify Content', concluido: false },
-            { id: '3.4a', titulo: 'Aula 3.4: Grid Column 1', concluido: false },
-            { id: '3.4b', titulo: 'Aula 3.4: Grid Column 2', concluido: false },
-            { id: '3.5', titulo: 'Aula 3.5: Align e Justify Items', concluido: false },
-            { id: '3.6', titulo: 'Aula 3.6: Grid Template Rows', concluido: false },
-            { id: '3.7a', titulo: 'Aula 3.7: Flexbox 1', concluido: false },
-            { id: '3.7b', titulo: 'Aula 3.7: Flexbox 2', concluido: false },
-            { id: '3.7c', titulo: 'Aula 3.7: Flexbox 3', concluido: false },
-            { id: '3.8a', titulo: 'Aula 3.8: Position 1', concluido: false },
-            { id: '3.8b', titulo: 'Aula 3.8: Position 2', concluido: false },
-            { id: '3.9a', titulo: 'Aula 3.9: Posicionamento Exercício 1', concluido: false },
-            { id: '3.9b', titulo: 'Aula 3.9: Posicionamento Exercício 2', concluido: false },
-            { id: '3.9c', titulo: 'Aula 3.9: Posicionamento Exercício 3', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m4',
-          titulo: 'Módulo 4: HTML Semântico',
-          tarefas: [
-            { id: '4.1', titulo: 'Aula 4.1: Semântica e Acessibilidade', concluido: false },
-            { id: '4.2a', titulo: 'Aula 4.2: Pontos de Referência 1', concluido: false },
-            { id: '4.2b', titulo: 'Aula 4.2: Pontos de Referência 2', concluido: false },
-            { id: '4.2c', titulo: 'Aula 4.2: Pontos de Referência 3', concluido: false },
-            { id: '4.3', titulo: 'Aula 4.3: Listas', concluido: false },
-            { id: '4.4', titulo: 'Aula 4.4: Navegação', concluido: false },
-            { id: '4.5', titulo: 'Aula 4.5: blockquote, q, cite, em, strong', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m5',
-          titulo: 'Módulo 5: CSS Avançado',
-          tarefas: [
-            { id: '5.1a', titulo: 'Aula 5.1: Unidades 1', concluido: false },
-            { id: '5.1b', titulo: 'Aula 5.1: Unidades 2', concluido: false },
-            { id: '5.2', titulo: 'Aula 5.2: Tipografia', concluido: false },
-            { id: '5.3a', titulo: 'Aula 5.3: Background 1', concluido: false },
-            { id: '5.3b', titulo: 'Aula 5.3: Background 2', concluido: false },
-            { id: '5.4a', titulo: 'Aula 5.4: Pseudo Classes 1', concluido: false },
-            { id: '5.4b', titulo: 'Aula 5.4: Pseudo Classes 2', concluido: false },
-            { id: '5.5', titulo: 'Aula 5.5: Pseudo Elements', concluido: false },
-            { id: '5.6a', titulo: 'Aula 5.6: Refatorar Exercício 1', concluido: false },
-            { id: '5.6b', titulo: 'Aula 5.6: Refatorar Exercício 2', concluido: false },
-            { id: '5.6c', titulo: 'Aula 5.6: Refatorar Exercício 3', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m6',
-          titulo: 'Módulo 6: Responsividade',
-          tarefas: [
-            { id: '6.1', titulo: 'Aula 6.1: Responsivo', concluido: false },
-            { id: '6.2', titulo: 'Aula 6.2: Media Queries', concluido: false },
-            { id: '6.3', titulo: 'Aula 6.3: Grid', concluido: false },
-            { id: '6.4', titulo: 'Aula 6.4: Object Fit', concluido: false },
-            { id: '6.5', titulo: 'Aula 6.5: Max Width', concluido: false },
-            { id: '6.6', titulo: 'Aula 6.6: Responsivo Exercício', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m7',
-          titulo: 'Módulo 7: Prática UI',
-          tarefas: [
-            { id: '7.1', titulo: 'Aula 7.1: Primeiros Passos', concluido: false },
-            { id: '7.2', titulo: 'Aula 7.2: Design e Código', concluido: false },
-            { id: '7.3', titulo: 'Aula 7.3: Estilos Iniciais', concluido: false },
-            { id: '7.4', titulo: 'Aula 7.4: Header', concluido: false },
-            { id: '7.5', titulo: 'Aula 7.5: Introdução', concluido: false },
-            { id: '7.6', titulo: 'Aula 7.6: Experiência HTML', concluido: false },
-            { id: '7.7a', titulo: 'Aula 7.7: Experiência CSS 1', concluido: false },
-            { id: '7.7b', titulo: 'Aula 7.7: Experiência CSS 2', concluido: false },
-            { id: '7.8', titulo: 'Aula 7.8: Formação HTML', concluido: false },
-            { id: '7.9a', titulo: 'Aula 7.9: Formação CSS 1', concluido: false },
-            { id: '7.9b', titulo: 'Aula 7.9: Formação CSS 2', concluido: false },
-            { id: '7.10', titulo: 'Aula 7.10: Footer', concluido: false },
-            { id: '7.11', titulo: 'Aula 7.11: Otimizações', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m8',
-          titulo: 'Módulo 8: Ferramentas',
-          tarefas: [
-            { id: '8.1', titulo: 'Aula 8.1: Instalar Ferramentas', concluido: false },
-            { id: '8.2', titulo: 'Aula 8.2: Linha de Comando', concluido: false },
-            { id: '8.3', titulo: 'Aula 8.3: NPM e CleanCSS', concluido: false },
-            { id: '8.4a', titulo: 'Aula 8.4: Git 1', concluido: false },
-            { id: '8.4b', titulo: 'Aula 8.4: Git 2', concluido: false },
-            { id: '8.5', titulo: 'Aula 8.5: Fonts', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m9',
-          titulo: 'Módulo 9: Formulários e CSS Avançado',
-          tarefas: [
-            { id: '9.1a', titulo: 'Aula 9.1: Formulários 1', concluido: false },
-            { id: '9.1b', titulo: 'Aula 9.1: Formulários 2', concluido: false },
-            { id: '9.1c', titulo: 'Aula 9.1: Formulários 3', concluido: false },
-            { id: '9.1d', titulo: 'Aula 9.1: Formulários 4', concluido: false },
-            { id: '9.2', titulo: 'Aula 9.2: Outros Seletores', concluido: false },
-            { id: '9.3', titulo: 'Aula 9.3: Especificidade', concluido: false },
-            { id: '9.4', titulo: 'Aula 9.4: Propriedades Customizadas', concluido: false },
-            { id: '9.5', titulo: 'Aula 9.5: Modo Claro e Escuro', concluido: false },
-            { id: '9.6a', titulo: 'Aula 9.6: CSS Utilitário 1', concluido: false },
-            { id: '9.6b', titulo: 'Aula 9.6: CSS Utilitário 2', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m10',
-          titulo: 'Módulo 10: Projeto Bikcraft',
-          tarefas: [
-            { id: '10.1', titulo: 'Aula 10.1: Análise Projeto', concluido: false },
-            { id: '10.2', titulo: 'Aula 10.2: Estrutura Inicial', concluido: false },
-            { id: '10.3', titulo: 'Aula 10.3: Repositório Git', concluido: false },
-            { id: '10.4a', titulo: 'Aula 10.4: Header e Menu 1', concluido: false },
-            { id: '10.4b', titulo: 'Aula 10.4: Header e Menu 2', concluido: false },
-            { id: '10.5a', titulo: 'Aula 10.5: Introdução 1', concluido: false },
-            { id: '10.5b', titulo: 'Aula 10.5: Introdução 2', concluido: false },
-            { id: '10.6', titulo: 'Aula 10.6: Box Shadow', concluido: false },
-            { id: '10.7', titulo: 'Aula 10.7: Introdução Responsiva', concluido: false },
-            { id: '10.8', titulo: 'Aula 10.8: Tipografia', concluido: false },
-            { id: '10.9', titulo: 'Aula 10.9: Import CSS', concluido: false },
-            { id: '10.10', titulo: 'Aula 10.10: CSS Utilitário', concluido: false },
-            { id: '10.11a', titulo: 'Aula 10.11: Tipografia Utilitária 1', concluido: false },
-            { id: '10.11b', titulo: 'Aula 10.11: Tipografia Utilitária 2', concluido: false },
-            { id: '10.12a', titulo: 'Aula 10.12: Bicicletas Lista 1', concluido: false },
-            { id: '10.12b', titulo: 'Aula 10.12: Bicicletas Lista 2', concluido: false },
-            { id: '10.13', titulo: 'Aula 10.13: Container', concluido: false },
-            { id: '10.14a', titulo: 'Aula 10.14: Tecnologia 1', concluido: false },
-            { id: '10.14b', titulo: 'Aula 10.14: Tecnologia 2', concluido: false },
-            { id: '10.15', titulo: 'Aula 10.15: Parceiros', concluido: false },
-            { id: '10.16', titulo: 'Aula 10.16: Depoimento', concluido: false },
-            { id: '10.17', titulo: 'Aula 10.17: Seguros', concluido: false },
-            { id: '10.18', titulo: 'Aula 10.18: Footer', concluido: false },
-            { id: '10.19', titulo: 'Aula 10.19: Termos', concluido: false },
-            { id: '10.20a', titulo: 'Aula 10.20: Bicicletas 1', concluido: false },
-            { id: '10.20b', titulo: 'Aula 10.20: Bicicletas 2', concluido: false },
-            { id: '10.20c', titulo: 'Aula 10.20: Bicicletas 3', concluido: false },
-            { id: '10.21a', titulo: 'Aula 10.21: Seguros 1', concluido: false },
-            { id: '10.21b', titulo: 'Aula 10.21: Seguros 2', concluido: false },
-            { id: '10.22a', titulo: 'Aula 10.22: Bicicleta Interna 1', concluido: false },
-            { id: '10.22b', titulo: 'Aula 10.22: Bicicleta Interna 2', concluido: false },
-            { id: '10.23', titulo: 'Aula 10.23: Bicicleta Outras', concluido: false },
-            { id: '10.24', titulo: 'Aula 10.24: Bicicleta Seguro', concluido: false },
-            { id: '10.25a', titulo: 'Aula 10.25: Contato Dados 1', concluido: false },
-            { id: '10.25b', titulo: 'Aula 10.25: Contato Dados 2', concluido: false },
-            { id: '10.26', titulo: 'Aula 10.26: Contato Formulário', concluido: false },
-            { id: '10.27', titulo: 'Aula 10.27: Contato Lojas', concluido: false },
-            { id: '10.28a', titulo: 'Aula 10.28: Orçamento 1', concluido: false },
-            { id: '10.28b', titulo: 'Aula 10.28: Orçamento 2', concluido: false },
-            { id: '10.28c', titulo: 'Aula 10.28: Orçamento 3', concluido: false },
-            { id: '10.28d', titulo: 'Aula 10.28: Orçamento 4', concluido: false },
-            { id: '10.28e', titulo: 'Aula 10.28: Orçamento 5', concluido: false },
-            { id: '10.29', titulo: 'Aula 10.29: Decoração', concluido: false },
-            { id: '10.30', titulo: 'Aula 10.30: Otimizações', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m11',
-          titulo: 'Módulo 11: JavaScript Básico',
-          tarefas: [
-            { id: '11.1', titulo: 'Aula 11.1: JavaScript', concluido: false },
-            { id: '11.2', titulo: 'Aula 11.2: Manipular DOM', concluido: false },
-            { id: '11.3', titulo: 'Aula 11.3: Tipos de Dados', concluido: false },
-            { id: '11.4', titulo: 'Aula 11.4: Objetos', concluido: false },
-            { id: '11.5a', titulo: 'Aula 11.5: Funções 1', concluido: false },
-            { id: '11.5b', titulo: 'Aula 11.5: Funções 2', concluido: false },
-            { id: '11.6a', titulo: 'Aula 11.6: Eventos 1', concluido: false },
-            { id: '11.6b', titulo: 'Aula 11.6: Eventos 2', concluido: false },
-            { id: '11.6c', titulo: 'Aula 11.6: Eventos 3', concluido: false },
-            { id: '11.7a', titulo: 'Aula 11.7: Condicionais 1', concluido: false },
-            { id: '11.7b', titulo: 'Aula 11.7: Condicionais 2', concluido: false },
-            { id: '11.8a', titulo: 'Aula 11.8: Arrays e Loops 1', concluido: false },
-            { id: '11.8b', titulo: 'Aula 11.8: Arrays e Loops 2', concluido: false },
-            { id: '11.8c', titulo: 'Aula 11.8: Arrays e Loops 3', concluido: false },
-            { id: '11.9', titulo: 'Aula 11.9: Solucionar Problemas', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m12',
-          titulo: 'Módulo 12: JavaScript no Projeto',
-          tarefas: [
-            { id: '12.1', titulo: 'Aula 12.1: Menu Ativo', concluido: false },
-            { id: '12.2', titulo: 'Aula 12.2: Parâmetros URL', concluido: false },
-            { id: '12.3', titulo: 'Aula 12.3: Perguntas Frequentes', concluido: false },
-            { id: '12.4', titulo: 'Aula 12.4: Galeria Imagens', concluido: false },
-            { id: '12.5', titulo: 'Aula 12.5: Plugin Animar', concluido: false },
-            { id: '12.6', titulo: 'Aula 12.6: Plugin Externo', concluido: false },
-            { id: '12.7', titulo: 'Aula 12.7: JavaScript Desativado', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m13',
-          titulo: 'Módulo 13: Publicação e Extras',
-          tarefas: [
-            { id: '13.1', titulo: 'Aula 13.1: Otimizar Produção', concluido: false },
-            { id: '13.2a', titulo: 'Aula 13.2: Hospedagem 1', concluido: false },
-            { id: '13.2b', titulo: 'Aula 13.2: Hospedagem 2', concluido: false },
-            { id: '13.3', titulo: 'Aula 13.3: Acessar Servidor', concluido: false },
-            { id: '13.4', titulo: 'Aula 13.4: Formulário PHP', concluido: false },
-            { id: '13.5', titulo: 'Aula 13.5: Formulário JavaScript', concluido: false }
-          ]
-        },
-        {
-          id: 'fe-m14',
-          titulo: 'Módulo 14: Conclusão',
-          tarefas: [
-            { id: '14.1', titulo: 'Aula 14.1: HTML e CSS para Iniciantes — Conclusão', concluido: false }
-          ]
-        }
-      ]
-    }
-  ],
+  roteiros: [], // Loaded dynamically or kept empty initially
   biblioteca: [],
   caderno: [],
   suggestions: [] 
@@ -435,14 +181,11 @@ const App: React.FC = () => {
           if (!newState.settings.primaryColor) {
              newState.settings.primaryColor = 'indigo';
           }
-          
-          // Ensure Frontend Roadmap is present (Migration for existing users)
-          const defaultRoadmap = INITIAL_STATE.roteiros[0];
-          const currentRoadmaps = newState.roteiros || [];
-          if (!currentRoadmaps.some((r: any) => r.id === defaultRoadmap.id)) {
-             newState.roteiros = [...currentRoadmaps, defaultRoadmap];
+          // Ensure hiddenSubjects exists
+          if (!newState.hiddenSubjects) {
+            newState.hiddenSubjects = [];
           }
-
+          
           return newState;
         });
       }
@@ -463,10 +206,12 @@ const App: React.FC = () => {
     if (!confirm(`Tem certeza que deseja excluir "${name}" e todos os seus dados?`)) return;
     updateState(prev => {
       const newSubjects = prev.subjects.filter(s => s !== name);
+      // Also remove from hidden if present
+      const newHidden = (prev.hiddenSubjects || []).filter(s => s !== name);
       const newQuestions = { ...prev.questions }; delete newQuestions[name];
       const newTopics = { ...prev.topics }; delete newTopics[name];
       const newGoals = { ...prev.goals }; delete newGoals[name];
-      return { ...prev, subjects: newSubjects, questions: newQuestions, topics: newTopics, goals: newGoals };
+      return { ...prev, subjects: newSubjects, hiddenSubjects: newHidden, questions: newQuestions, topics: newTopics, goals: newGoals };
     });
   }, [updateState]);
 
@@ -567,11 +312,6 @@ const App: React.FC = () => {
   const completeActiveBlock = useCallback(() => {
     if (!activeBlockId) return;
     
-    // We need to use functional update to get latest state inside callback if used in interval?
-    // Actually this is called inside the interval effect which depends on activeBlockId.
-    // But since this function is inside the component, it captures state.
-    // To make it stable for use in effects without re-triggering, we rely on the effect dependencies.
-    
     updateState(prev => {
         const blocks = prev.studyBlocks || [];
         const currentBlockIndex = blocks.findIndex(b => b.id === activeBlockId);
@@ -585,9 +325,6 @@ const App: React.FC = () => {
           if (anyOpen) nextBlockId = anyOpen.id;
         }
         
-        // This is a side effect inside setState updater - ideally we should set nextBlockId outside.
-        // But since we need `prev` state to determine next block... 
-        // We will schedule the setActiveBlockId update.
         setTimeout(() => setActiveBlockId(nextBlockId), 0);
 
         const newBlocks = (prev.studyBlocks || []).map(b => 
@@ -859,6 +596,20 @@ const App: React.FC = () => {
   const handleToggleMetaMensal = useCallback((id: string) => updateState(p => ({ ...p, metasMensais: (p.metasMensais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m) })), [updateState]);
   const handleDeleteMetaMensal = useCallback((id: string) => updateState(p => ({ ...p, metasMensais: (p.metasMensais || []).filter(m => m.id !== id) })), [updateState]);
 
+  const handleToggleSubjectPassive = useCallback((subject: string) => {
+    updateState(prev => {
+      const isCurrentlyPassive = (prev.hiddenSubjects || []).includes(subject);
+      let newHidden = prev.hiddenSubjects || [];
+      
+      if (isCurrentlyPassive) {
+        newHidden = newHidden.filter(s => s !== subject);
+      } else {
+        newHidden = [...newHidden, subject];
+      }
+      return { ...prev, hiddenSubjects: newHidden };
+    });
+  }, [updateState]);
+
   if (!isDataLoaded) return null;
 
   return (
@@ -981,6 +732,7 @@ const App: React.FC = () => {
         {activeTab === 'subjects_manage' && (
           <ManageSubjectsView 
             subjects={appData.subjects} 
+            hiddenSubjects={appData.hiddenSubjects || []} // Pass hidden subjects
             topics={appData.topics} 
             questions={appData.questions}
             questionLogs={appData.questionLogs}
@@ -991,9 +743,10 @@ const App: React.FC = () => {
             onDeleteSubject={handleDeleteSubject}
             onRenameSubject={(oldN, newN) => updateState(p => {
               const newS = p.subjects.map(s => s === oldN ? newN : s);
+              const newHidden = (p.hiddenSubjects || []).map(s => s === oldN ? newN : s); // Update hidden list too
               const newQ = { ...p.questions, [newN]: p.questions[oldN] }; delete newQ[oldN];
               const newT = { ...p.topics, [newN]: p.topics[oldN] }; delete newT[oldN];
-              return { ...p, subjects: newS, questions: newQ, topics: newT };
+              return { ...p, subjects: newS, hiddenSubjects: newHidden, questions: newQ, topics: newT };
             })}
             onSetColor={(s, c) => updateState(p => ({ ...p, subjectColors: { ...p.subjectColors, [s]: c } }))}
             onAddTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: [...(p.topics[s] || []), t] } }))}
@@ -1014,6 +767,7 @@ const App: React.FC = () => {
               };
             })}
             onToggleTopicRevision={handleToggleTopicRevision}
+            onToggleSubjectPassive={handleToggleSubjectPassive} // NEW
             t={t}
             theme={appData.settings.theme}
             primaryColor={appData.settings.primaryColor || 'indigo'}

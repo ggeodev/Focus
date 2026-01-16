@@ -1,6 +1,6 @@
 
-import React, { useState, useMemo } from 'react';
-import { Route, CheckCircle2, Circle, ChevronDown, ChevronRight, Trophy, ArrowLeft, Plus, Trash2, MoreVertical, X, ChevronUp } from 'lucide-react';
+import React, { useState, useMemo, useRef } from 'react';
+import { Route, CheckCircle2, Circle, ChevronDown, ChevronRight, Trophy, ArrowLeft, Plus, Trash2, MoreVertical, X, ChevronUp, Upload } from 'lucide-react';
 import { AppState, Roteiro, RoteiroModulo, RoteiroTarefa } from '../types';
 
 interface RoadmapsViewProps {
@@ -15,10 +15,81 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
   const [selectedRoadmapId, setSelectedRoadmapId] = useState<string | null>(null);
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
   const [newTaskValues, setNewTaskValues] = useState<Record<string, string>>({});
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const primaryColor = state.settings.primaryColor || 'indigo';
 
   const toggleModule = (id: string) => setExpandedModules(prev => ({ ...prev, [id]: !prev[id] }));
+
+  // --- IMPORT OPERATIONS ---
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result as string;
+      parseAndAddRoadmap(text);
+    };
+    reader.readAsText(file);
+    e.target.value = ''; // Reset input
+  };
+
+  const parseAndAddRoadmap = (text: string) => {
+    const lines = text.split('\n');
+    let currentRoadmapTitle = "Novo Roteiro Importado";
+    let currentModules: RoteiroModulo[] = [];
+    let currentModule: RoteiroModulo | null = null;
+
+    lines.forEach(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+
+      if (trimmed.startsWith('# ')) {
+        currentRoadmapTitle = trimmed.substring(2).trim();
+      } else if (trimmed.startsWith('## ')) {
+        if (currentModule) {
+          currentModules.push(currentModule);
+        }
+        currentModule = {
+          id: Date.now().toString() + Math.random(),
+          titulo: trimmed.substring(3).trim(),
+          tarefas: []
+        };
+      } else if (trimmed.startsWith('- ')) {
+        if (currentModule) {
+          currentModule.tarefas.push({
+            id: Date.now().toString() + Math.random(),
+            titulo: trimmed.substring(2).trim(),
+            concluido: false
+          });
+        }
+      }
+    });
+
+    if (currentModule) {
+      currentModules.push(currentModule);
+    }
+
+    if (currentModules.length > 0) {
+      const newRoadmap: Roteiro = {
+        id: Date.now().toString(),
+        titulo: currentRoadmapTitle,
+        modulos: currentModules
+      };
+      updateState(prev => ({
+        ...prev,
+        roteiros: [...prev.roteiros, newRoadmap]
+      }));
+      alert("Roteiro importado com sucesso!");
+    } else {
+      alert("Formato inválido. Use # Título, ## Módulo, - Aula.");
+    }
+  };
 
   // --- CRUD OPERATIONS ---
 
@@ -207,14 +278,28 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
   if (!selectedRoadmap) {
     return (
       <div className="space-y-8 animate-fade-in pb-20">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-3">
-            <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
-              <Route size={24} />
+        <div className="flex justify-between items-end">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-3">
+              <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
+                <Route size={24} />
+              </div>
+              <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Roadmaps de Elite</h1>
             </div>
-            <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Roadmaps de Elite</h1>
+            <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Trilhas de conhecimento lineares para domínio total.</p>
           </div>
-          <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Trilhas de conhecimento lineares para domínio total.</p>
+          
+          <div>
+            <input type="file" accept=".txt" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+            <button 
+              onClick={handleImportClick}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all border ${
+                isLight ? 'bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-600' : 'bg-zinc-900 border-zinc-800 hover:bg-zinc-800 text-zinc-400'
+              }`}
+            >
+              <Upload size={14} /> Importar TXT
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

@@ -1,10 +1,11 @@
 
 import React, { useState, useMemo } from 'react';
-import { Plus, Trash2, Edit3, Check, BookOpen, ChevronDown, ChevronUp, ListFilter, Palette, Settings, Save, X, RefreshCw, CheckSquare, Square, PieChart, BookCheck } from 'lucide-react';
+import { Plus, Trash2, Edit3, Check, BookOpen, ChevronDown, ChevronUp, ListFilter, Palette, Settings, Save, X, RefreshCw, CheckSquare, Square, PieChart, BookCheck, Eye, EyeOff } from 'lucide-react';
 import { QuestionData, QuestionLog, TopicMetadata, RevisaoItem } from '../types';
 
 interface ManageSubjectsViewProps {
   subjects: string[];
+  hiddenSubjects: string[];
   topics: Record<string, string[]>;
   subjectColors: Record<string, string>;
   questions: Record<string, QuestionData>;
@@ -21,6 +22,7 @@ interface ManageSubjectsViewProps {
   onUpdateQuestion: (subject: string, data: QuestionData, logChange: { correct: number, incorrect: number }) => void;
   onUpdateTopicMetadata: (subject: string, topic: string, meta: TopicMetadata) => void;
   onToggleTopicRevision: (subject: string, topicName: string) => void;
+  onToggleSubjectPassive: (subject: string) => void; // New prop
   theme?: 'dark' | 'light';
   t: any;
   primaryColor?: string;
@@ -30,8 +32,6 @@ const COLOR_PALETTE = [
   '#6366f1', '#10b981', '#f43f5e', '#f59e0b', '#0ea5e9', 
   '#8b5cf6', '#f97316', '#84cc16', '#ec4899', '#64748b'
 ];
-
-const HIDDEN_SUBJECTS = ['Faculdade', 'Banco de Dados', 'Banco de dados', 'Programação', 'Inglês'];
 
 // --- Helper Component for Topic Item to manage local input state ---
 const TopicItem = ({ 
@@ -138,6 +138,7 @@ const TopicItem = ({
 
 const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({ 
   subjects, 
+  hiddenSubjects,
   topics, 
   subjectColors,
   questions,
@@ -154,6 +155,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   onUpdateQuestion,
   onUpdateTopicMetadata,
   onToggleTopicRevision,
+  onToggleSubjectPassive,
   theme = 'dark', 
   t,
   primaryColor = 'indigo'
@@ -170,9 +172,16 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   const [topicNotes, setTopicNotes] = useState('');
   
   const [colorPickerOpen, setColorPickerOpen] = useState<string | null>(null);
+  const [showPassive, setShowPassive] = useState(false);
 
   const isLight = theme === 'light';
-  const visibleSubjects = subjects.filter(s => !HIDDEN_SUBJECTS.includes(s));
+  
+  // Filter active vs passive
+  const activeSubjects = subjects.filter(s => !hiddenSubjects.includes(s));
+  const passiveSubjectsList = subjects.filter(s => hiddenSubjects.includes(s));
+
+  // Determine which list to show based on toggle
+  const visibleSubjects = showPassive ? passiveSubjectsList : activeSubjects;
 
   // Pre-calculate logs grouped by topic for performance
   const logsByTopic = useMemo(() => {
@@ -265,7 +274,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
         <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Gerencie suas matérias, tópicos e desempenho.</p>
       </div>
 
-      <div className="flex gap-4 items-center mb-8">
+      <div className="flex gap-4 items-center mb-4">
         <input 
           value={newSub}
           onChange={(e) => setNewSub(e.target.value)}
@@ -287,6 +296,21 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
         </button>
       </div>
 
+      {/* Toggle Passive Subjects */}
+      <div className="flex justify-end mb-6">
+        <button 
+          onClick={() => setShowPassive(!showPassive)}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all ${
+            showPassive 
+              ? `bg-${primaryColor}-600 text-white` 
+              : (isLight ? 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700')
+          }`}
+        >
+          {showPassive ? <Eye size={14} /> : <EyeOff size={14} />}
+          {showPassive ? 'Vendo Passivas' : 'Ver Passivas'}
+        </button>
+      </div>
+
       <div className="space-y-4">
         {visibleSubjects.map(s => {
           const isExpanded = expandedSubjects.has(s);
@@ -295,11 +319,12 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
           const qData = questions[s] || { correct: 0, incorrect: 0 };
           const qTotal = qData.correct + qData.incorrect;
           const qPercent = qTotal > 0 ? (qData.correct / qTotal) * 100 : 0;
+          const isPassive = hiddenSubjects.includes(s);
 
           return (
             <div key={s} className={`border rounded-[2rem] transition-all overflow-hidden ${
               isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'
-            }`}>
+            } ${isPassive ? 'opacity-75 border-dashed' : ''}`}>
               <div className={`flex items-center justify-between p-6 transition-colors ${
                 isLight ? 'hover:bg-slate-50' : 'hover:bg-zinc-900/50'
               }`}>
@@ -332,6 +357,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                         <div className="flex items-center gap-2">
                           <div className="w-3 h-3 rounded-full shadow-sm" style={{ backgroundColor: subjectColor }} />
                           <h3 className={`text-lg font-bold truncate ${isLight ? 'text-slate-800' : 'text-zinc-100'}`}>{s}</h3>
+                          {isPassive && <span className="text-[9px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 uppercase tracking-widest">Passiva</span>}
                         </div>
                         <span className={`text-[10px] font-bold uppercase tracking-widest mt-1 ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>
                           {qPercent.toFixed(0)}% Acertos • {subTopics.length} Tópicos
@@ -340,6 +366,13 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                     </div>
                     
                     <div className="flex gap-2 shrink-0">
+                      <button 
+                        onClick={() => onToggleSubjectPassive(s)} 
+                        className={`p-2 rounded-xl transition-all ${isLight ? 'hover:bg-slate-100 text-slate-400' : 'hover:bg-zinc-800 text-zinc-500'}`}
+                        title={isPassive ? "Tornar Ativa" : "Tornar Passiva (Esconder)"}
+                      >
+                        {isPassive ? <Eye size={18} /> : <EyeOff size={18} />}
+                      </button>
                       <button onClick={() => setColorPickerOpen(colorPickerOpen === s ? null : s)} className={`p-2 rounded-xl transition-all ${isLight ? 'hover:bg-slate-100 text-slate-400' : 'hover:bg-zinc-800 text-zinc-500'}`}><Palette size={18} /></button>
                       <button onClick={() => { setEditingId(s); setEditValue(s); }} className={`p-2 rounded-xl transition-all ${isLight ? 'hover:bg-slate-100 text-slate-400' : 'hover:bg-zinc-800 text-zinc-500'}`}><Edit3 size={18} /></button>
                       <button onClick={() => onDeleteSubject(s)} className={`p-2 rounded-xl transition-all ${isLight ? 'hover:bg-red-50 text-red-400' : 'hover:bg-red-900/20 text-red-500'}`}><Trash2 size={18} /></button>
@@ -401,7 +434,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
         
         {visibleSubjects.length === 0 && (
           <div className={`text-center py-16 rounded-[2rem] border-2 border-dashed ${isLight ? 'border-slate-200 text-slate-400' : 'border-zinc-800 text-zinc-600'}`}>
-            <p className="text-xs font-black uppercase tracking-[0.2em]">Comece adicionando uma disciplina acima.</p>
+            <p className="text-xs font-black uppercase tracking-[0.2em]">{showPassive ? 'Nenhuma disciplina passiva.' : 'Comece adicionando uma disciplina acima.'}</p>
           </div>
         )}
       </div>

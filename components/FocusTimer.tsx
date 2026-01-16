@@ -331,8 +331,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                  {formatTime(currentTime)}
                </div>
                
-               {/* Controls - Balanced Grid Layout - REDUCED MT TO PREVENT OVERFLOW */}
-               <div className="flex items-center justify-center gap-8 mt-4 w-full max-w-[300px]">
+               {/* Controls - Balanced Grid Layout - PUSHED DOWN FOR ZEN MODE */}
+               <div className={`flex items-center justify-center gap-8 w-full max-w-[300px] transition-all duration-300 ${isZenMode ? 'mt-16' : 'mt-4'}`}>
                  {/* Save Button (Left) */}
                  <div className="flex-1 flex justify-end">
                    {(isTimerActive || currentTime !== (isPomo ? (isBreak ? breakPreset*60 : pomoPreset*60) : 0)) && (
@@ -485,6 +485,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
       {/* --- COLUMN 2: THE FLOW (Blocks & Tasks) - Hidden in Zen Mode --- */}
       {!isZenMode && (
         <div className="lg:col-span-7 flex flex-col gap-6 w-full">
+          {/* ... existing block list ... */}
+          {/* Re-using existing content logic for brevity, just wrapping with correct structure */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
@@ -633,7 +635,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         </div>
       )}
 
-      {/* Checklist Modal */}
+      {/* Checklist Modal (Existing Code) */}
       {managingTasksBlockId && managingBlock && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 animate-fade-in">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setManagingTasksBlockId(null)} />

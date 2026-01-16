@@ -144,6 +144,7 @@ export interface AIMonthlyAnalysis {
 // --- ESTADO GLOBAL ---
 export interface AppState {
   subjects: string[];
+  hiddenSubjects?: string[]; // Disciplinas passivas (aparecem no foco/cronograma, mas escondidas no manager)
   subjectColors: Record<string, string>;
   topics: Record<string, string[]>;
   topicMetadata?: Record<string, Record<string, TopicMetadata>>;
