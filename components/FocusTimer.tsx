@@ -207,7 +207,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
       primary: `text-${primaryColor}-500`,
       bg: `bg-${primaryColor}-500`,
       glow: `shadow-${primaryColor}-500/50`,
-      ringId: 'workGradient', // Use work gradient to match primary color
+      ringId: 'workGradient', 
       label: 'CRONÔMETRO LIVRE'
     };
     return {
@@ -230,13 +230,16 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   const TimerWrapper = isZenMode ? 'div' : 'div';
   const timerWrapperClasses = isZenMode ? 'scale-125 md:scale-150 transition-transform duration-700' : 'lg:col-span-5 flex flex-col items-center w-full sticky top-6 z-30';
 
+  const showResetSave = isTimerActive || currentTime !== (isPomo ? (isBreak ? breakPreset*60 : pomoPreset*60) : 0);
+
   return (
     <Container className={containerClasses}>
       
+      {/* MINIMIZE BUTTON (Floating in Zen) */}
       {isZenMode && (
         <button 
           onClick={() => setIsZenMode(false)}
-          className={`absolute top-8 right-8 p-4 rounded-full transition-all ${isLight ? 'bg-zinc-100 hover:bg-zinc-200 text-zinc-500' : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400'}`}
+          className={`absolute top-8 right-8 p-4 rounded-full transition-all z-50 ${isLight ? 'bg-zinc-100 hover:bg-zinc-200 text-zinc-500' : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400'}`}
         >
           <Minimize2 size={24} />
         </button>
@@ -245,31 +248,33 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
       {/* --- COLUMN 1: THE COCKPIT (Timer & Focus) --- */}
       <TimerWrapper className={timerWrapperClasses}>
         
-        {/* 1. Mode Switcher (TOP) - Hidden in Zen if running */}
-        <div className={`p-2 rounded-2xl flex items-center gap-1 mb-8 border shadow-sm transition-opacity duration-300 ${isTimerActive ? 'opacity-50 pointer-events-none' : 'opacity-100'} ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'} ${isZenMode ? 'hidden' : ''}`}>
-           <button 
-             onClick={() => setMode('pomodoro')} 
-             className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-               mode === 'pomodoro' 
-                 ? (isLight ? `bg-${primaryColor}-600 text-white shadow-lg` : `bg-${primaryColor}-600 text-white shadow-lg`) 
-                 : (isLight ? 'text-zinc-400 hover:bg-zinc-50' : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800')
-             }`}
-           >
-             <Focus size={16} /> Pomodoro
-           </button>
-           <button 
-             onClick={() => setMode('stopwatch')} 
-             className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-               mode === 'stopwatch' 
-                 ? (isLight ? `bg-${primaryColor}-500 text-white shadow-lg` : `bg-${primaryColor}-600 text-white shadow-lg`) 
-                 : (isLight ? 'text-zinc-400 hover:bg-zinc-50' : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800')
-             }`}
-           >
-             <Timer size={16} /> Cronômetro
-           </button>
-        </div>
+        {/* 1. Mode Switcher (TOP) - Hidden in Zen */}
+        {!isZenMode && (
+          <div className={`p-2 rounded-2xl flex items-center gap-1 mb-8 border shadow-sm transition-opacity duration-300 ${isTimerActive ? 'opacity-50 pointer-events-none' : 'opacity-100'} ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+             <button 
+               onClick={() => setMode('pomodoro')} 
+               className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
+                 mode === 'pomodoro' 
+                   ? (isLight ? `bg-${primaryColor}-600 text-white shadow-lg` : `bg-${primaryColor}-600 text-white shadow-lg`) 
+                   : (isLight ? 'text-zinc-400 hover:bg-zinc-50' : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800')
+               }`}
+             >
+               <Focus size={16} /> Pomodoro
+             </button>
+             <button 
+               onClick={() => setMode('stopwatch')} 
+               className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
+                 mode === 'stopwatch' 
+                   ? (isLight ? `bg-${primaryColor}-500 text-white shadow-lg` : `bg-${primaryColor}-600 text-white shadow-lg`) 
+                   : (isLight ? 'text-zinc-400 hover:bg-zinc-50' : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800')
+               }`}
+             >
+               <Timer size={16} /> Cronômetro
+             </button>
+          </div>
+        )}
 
-        {/* 2. Status Badge (Dynamic) */}
+        {/* 2. Status Badge */}
         <div className={`mb-8 px-6 py-2 rounded-full border text-xs font-black uppercase tracking-[0.2em] flex items-center gap-3 transition-all duration-500 ${
           isBreak 
             ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
@@ -279,7 +284,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
            {isZenMode ? selectedSubject || (isBreak ? 'PAUSA' : themeColors.label) : (isTimerActive ? themeColors.label : 'AGUARDANDO INÍCIO')}
         </div>
 
-        {/* 3. THE TIMER (Centerpiece) - SCALED UP */}
+        {/* 3. THE TIMER (Centerpiece) */}
         <div className="relative w-full aspect-square max-w-[380px] flex items-center justify-center mb-8">
           {/* Breathing Glow */}
           <div className={`absolute inset-0 rounded-full blur-[80px] transition-all duration-1000 ${
@@ -291,7 +296,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
             <svg className="w-full h-full transform -rotate-90 drop-shadow-2xl" viewBox="0 0 300 300">
               <defs>
                 <linearGradient id="workGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  {/* Using currentColor strategy via classes isn't easy here, sticking to primary color logic */}
                   <stop offset="0%" stopColor={primaryColor === 'red' ? '#dc2626' : (primaryColor === 'emerald' ? '#10b981' : (primaryColor === 'orange' ? '#f97316' : '#6366f1'))} />
                   <stop offset="100%" stopColor={primaryColor === 'red' ? '#ef4444' : (primaryColor === 'emerald' ? '#34d399' : (primaryColor === 'orange' ? '#fb923c' : '#a855f7'))} />
                 </linearGradient>
@@ -299,7 +303,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                   <stop offset="0%" stopColor="#10b981" />
                   <stop offset="100%" stopColor="#34d399" />
                 </linearGradient>
-                {/* Stopwatch uses workGradient now for consistency */}
               </defs>
 
               {/* Track */}
@@ -331,24 +334,26 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                  {formatTime(currentTime)}
                </div>
                
-               {/* Controls - Balanced Grid Layout - PUSHED DOWN FOR ZEN MODE */}
-               <div className={`flex items-center justify-center gap-8 w-full max-w-[300px] transition-all duration-300 ${isZenMode ? 'mt-16' : 'mt-4'}`}>
-                 {/* Save Button (Left) */}
-                 <div className="flex-1 flex justify-end">
-                   {(isTimerActive || currentTime !== (isPomo ? (isBreak ? breakPreset*60 : pomoPreset*60) : 0)) && (
-                     <button 
-                       onClick={onSaveSession}
-                       className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all shadow-lg active:scale-95 border ${
-                         isBreak
-                           ? (isLight ? 'bg-rose-50 border-rose-200 text-rose-500 hover:bg-rose-100' : 'bg-rose-950/20 border-rose-900/50 text-rose-500 hover:bg-rose-900/30')
-                           : (isLight ? 'bg-white border-zinc-200 text-emerald-600 hover:bg-emerald-50' : 'bg-[#18181b] border-zinc-800 text-emerald-500 hover:bg-zinc-800')
-                       }`}
-                       title={isBreak ? "Pular Pausa" : "Salvar Sessão"}
-                     >
-                       {isBreak ? <SkipForward size={24} /> : <Save size={24} />}
-                     </button>
-                   )}
-                 </div>
+               {/* Controls - Balanced Grid Layout */}
+               <div className={`flex items-center justify-center gap-8 w-full max-w-[300px] mt-4 transition-all duration-300`}>
+                 {/* Save Button (Left) - Hidden in Zen Mode to prevent overlap */}
+                 {!isZenMode && (
+                   <div className="flex-1 flex justify-end">
+                     {showResetSave && (
+                       <button 
+                         onClick={onSaveSession}
+                         className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all shadow-lg active:scale-95 border ${
+                           isBreak
+                             ? (isLight ? 'bg-rose-50 border-rose-200 text-rose-500 hover:bg-rose-100' : 'bg-rose-950/20 border-rose-900/50 text-rose-500 hover:bg-rose-900/30')
+                             : (isLight ? 'bg-white border-zinc-200 text-emerald-600 hover:bg-emerald-50' : 'bg-[#18181b] border-zinc-800 text-emerald-500 hover:bg-zinc-800')
+                         }`}
+                         title={isBreak ? "Pular Pausa" : "Salvar Sessão"}
+                       >
+                         {isBreak ? <SkipForward size={24} /> : <Save size={24} />}
+                       </button>
+                     )}
+                   </div>
+                 )}
 
                  {/* Play/Pause (Center) */}
                  <div className="flex-none">
@@ -365,30 +370,44 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                    </button>
                  </div>
 
-                 {/* Reset Button (Right) */}
-                 <div className="flex-1 flex justify-start">
-                   {(isTimerActive || currentTime !== (isPomo ? (isBreak ? breakPreset*60 : pomoPreset*60) : 0)) && (
-                     <button 
-                       onClick={onReset}
-                       className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all shadow-lg active:scale-95 border ${
-                         isLight ? 'bg-white border-zinc-200 text-zinc-400 hover:bg-zinc-50 hover:text-zinc-600' : 'bg-[#18181b] border-zinc-800 text-zinc-500 hover:bg-zinc-800 hover:text-white'
-                       }`}
-                       title="Resetar Timer"
-                     >
-                       <RotateCcw size={22} />
-                     </button>
-                   )}
-                 </div>
+                 {/* Reset Button (Right) - Hidden in Zen Mode */}
+                 {!isZenMode && (
+                   <div className="flex-1 flex justify-start">
+                     {showResetSave && (
+                       <button 
+                         onClick={onReset}
+                         className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all shadow-lg active:scale-95 border ${
+                           isLight ? 'bg-white border-zinc-200 text-zinc-400 hover:bg-zinc-50 hover:text-zinc-600' : 'bg-[#18181b] border-zinc-800 text-zinc-500 hover:bg-zinc-800 hover:text-white'
+                         }`}
+                         title="Resetar Timer"
+                       >
+                         <RotateCcw size={22} />
+                       </button>
+                     )}
+                   </div>
+                 )}
                </div>
             </div>
           </div>
         </div>
 
-        {/* --- EXTRA CONTROLS (Sound & Zen) --- */}
-        <div className={`flex gap-3 mb-8 animate-slide-up`}>
+        {/* --- BOTTOM CONTROLS (Sound, Zen, and Zen-Specific Save/Reset) --- */}
+        <div className={`flex gap-3 mb-8 animate-slide-up items-center ${isZenMode ? 'fixed bottom-10 z-50 p-2 bg-black/40 backdrop-blur-xl rounded-3xl border border-white/10' : ''}`}>
+           
+           {/* Zen Mode Only: Reset Button */}
+           {isZenMode && showResetSave && (
+             <button 
+               onClick={onReset}
+               className={`p-4 rounded-2xl transition-all active:scale-95 ${isLight ? 'bg-zinc-100 text-zinc-600' : 'bg-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-700'}`}
+               title="Resetar"
+             >
+               <RotateCcw size={20} />
+             </button>
+           )}
+
            {/* Sound Toggle */}
-           <div className={`flex items-center gap-1 p-1 rounded-2xl border transition-all ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
-              <button onClick={() => setActiveSound(null)} className={`p-3 rounded-xl transition-all ${!activeSound ? (isLight ? 'bg-zinc-100 text-zinc-900' : 'bg-zinc-800 text-white') : 'text-zinc-400'}`} title="Mudo">
+           <div className={`flex items-center gap-1 p-1 rounded-2xl border transition-all ${isLight && !isZenMode ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+              <button onClick={() => setActiveSound(null)} className={`p-3 rounded-xl transition-all ${!activeSound ? (isLight && !isZenMode ? 'bg-zinc-100 text-zinc-900' : 'bg-zinc-800 text-white') : 'text-zinc-400'}`} title="Mudo">
                 <VolumeX size={18} />
               </button>
               <button onClick={() => setActiveSound('rain')} className={`p-3 rounded-xl transition-all ${activeSound === 'rain' ? `bg-${primaryColor}-500 text-white shadow-lg` : `text-zinc-400 hover:text-${primaryColor}-500`}`} title="Chuva">
@@ -402,7 +421,18 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
               </button>
            </div>
 
-           {/* Zen Mode Toggle */}
+           {/* Zen Mode Only: Save Button */}
+           {isZenMode && showResetSave && (
+             <button 
+               onClick={onSaveSession}
+               className={`p-4 rounded-2xl transition-all active:scale-95 bg-emerald-600 text-white hover:bg-emerald-500 shadow-lg shadow-emerald-600/20`}
+               title="Salvar"
+             >
+               <Save size={20} />
+             </button>
+           )}
+
+           {/* Zen Mode Toggle (Only visible in normal mode) */}
            {!isZenMode && (
              <button 
                onClick={() => setIsZenMode(true)}
@@ -418,41 +448,43 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
            )}
         </div>
 
-        {/* 4. Subject Selector - MORE PROMINENT */}
-        <div className={`w-full max-w-sm relative z-20 rounded-3xl border transition-all duration-500 ${isZenMode ? 'hidden' : ''} ${isLight ? 'bg-white border-zinc-200 shadow-lg shadow-zinc-200/50' : 'bg-[#0f0f11] border-zinc-800 shadow-xl shadow-black/50'}`}>
-            <div className={`relative flex items-center px-6 py-4 rounded-3xl`}>
-               <div className={`mr-4 ${isBreak ? 'text-emerald-500' : (selectedSubject ? `text-${primaryColor}-500` : 'text-zinc-500')}`}>
-                  {isBreak ? <Coffee size={24} /> : <BookOpen size={24} />}
-               </div>
-               
-               <div className="flex-1 min-w-0">
-                  <span className={`text-[10px] font-black uppercase tracking-widest block mb-1 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
-                    {isBreak ? 'Descanso' : 'Disciplina'}
-                  </span>
-                  <select 
-                    disabled={isTimerActive || isBreak || !!activeBlockId}
-                    value={selectedSubject}
-                    onChange={(e) => { setSelectedSubject(e.target.value); setSelectedTopic(''); }}
-                    className={`w-full bg-transparent font-black text-lg outline-none appearance-none cursor-pointer truncate pr-6 py-1 ${
-                      isLight ? 'text-zinc-800' : 'text-zinc-100'
-                    } ${(!selectedSubject && !isBreak) ? 'opacity-50' : 'opacity-100'}`}
-                  >
-                    <option value="" className={isLight ? "bg-white text-zinc-400" : "bg-zinc-900 text-zinc-500"}>Selecionar...</option>
-                    {subjects.map(s => (
-                      <option key={s} value={s} className={isLight ? "bg-white text-zinc-900" : "bg-zinc-900 text-white"}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-               </div>
-               
-               {!activeBlockId && !isTimerActive && !isBreak && (
-                 <ChevronDown size={20} className={`absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`} />
-               )}
-            </div>
-        </div>
+        {/* 4. Subject Selector - MORE PROMINENT (Hidden in Zen) */}
+        {!isZenMode && (
+          <div className={`w-full max-w-sm relative z-20 rounded-3xl border transition-all duration-500 ${isLight ? 'bg-white border-zinc-200 shadow-lg shadow-zinc-200/50' : 'bg-[#0f0f11] border-zinc-800 shadow-xl shadow-black/50'}`}>
+              <div className={`relative flex items-center px-6 py-4 rounded-3xl`}>
+                 <div className={`mr-4 ${isBreak ? 'text-emerald-500' : (selectedSubject ? `text-${primaryColor}-500` : 'text-zinc-500')}`}>
+                    {isBreak ? <Coffee size={24} /> : <BookOpen size={24} />}
+                 </div>
+                 
+                 <div className="flex-1 min-w-0">
+                    <span className={`text-[10px] font-black uppercase tracking-widest block mb-1 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                      {isBreak ? 'Descanso' : 'Disciplina'}
+                    </span>
+                    <select 
+                      disabled={isTimerActive || isBreak || !!activeBlockId}
+                      value={selectedSubject}
+                      onChange={(e) => { setSelectedSubject(e.target.value); setSelectedTopic(''); }}
+                      className={`w-full bg-transparent font-black text-lg outline-none appearance-none cursor-pointer truncate pr-6 py-1 ${
+                        isLight ? 'text-zinc-800' : 'text-zinc-100'
+                      } ${(!selectedSubject && !isBreak) ? 'opacity-50' : 'opacity-100'}`}
+                    >
+                      <option value="" className={isLight ? "bg-white text-zinc-400" : "bg-zinc-900 text-zinc-500"}>Selecionar...</option>
+                      {subjects.map(s => (
+                        <option key={s} value={s} className={isLight ? "bg-white text-zinc-900" : "bg-zinc-900 text-white"}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                 </div>
+                 
+                 {!activeBlockId && !isTimerActive && !isBreak && (
+                   <ChevronDown size={20} className={`absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`} />
+                 )}
+              </div>
+          </div>
+        )}
 
-        {/* 5. Config Inputs (Collapsible) - LARGER TOUCH TARGETS */}
+        {/* 5. Config Inputs (Collapsible) - LARGER TOUCH TARGETS (Hidden in Zen) */}
         {isPomo && !isBreak && !isTimerActive && !isZenMode && (
           <div className="flex items-center gap-6 mt-8 animate-slide-down">
              <div className="flex flex-col items-center">
