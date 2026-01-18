@@ -25,6 +25,7 @@ import LibraryView from './components/LibraryView';
 import NotebookView from './components/NotebookView';
 import SummaryView from './components/SummaryView';
 import MiniTimer from './components/MiniTimer';
+import CommandPalette from './components/CommandPalette'; // Import Command Palette
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -32,7 +33,7 @@ import { getTodayISO, toLocalISO, getStartOfWeekISO } from './utils';
 
 const INITIAL_STATE: AppState = {
   subjects: ['Português', 'Matemática', 'Direito Constitucional', 'Direito Administrativo', 'Inglês', 'Programação', 'Banco de Dados'],
-  hiddenSubjects: [], // Disciplinas passivas
+  hiddenSubjects: [], 
   subjectColors: { 
     'Português': '#3b82f6', 
     'Matemática': '#6366f1', 
@@ -70,7 +71,7 @@ const INITIAL_STATE: AppState = {
     theme: 'dark', 
     username: 'Estudante', 
     language: 'pt-BR', 
-    primaryColor: 'indigo', // Default Theme Color
+    primaryColor: 'indigo', 
     defaultPomoDuration: 50, 
     defaultBreakDuration: 10 
   },
@@ -80,7 +81,7 @@ const INITIAL_STATE: AppState = {
   studyBlocks: [],
   revisoes: [],
   projetos: [],
-  roteiros: [], // Loaded dynamically or kept empty initially
+  roteiros: [], 
   biblioteca: [],
   caderno: [],
   suggestions: [] 
@@ -99,6 +100,9 @@ const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [appData, setAppDataState] = useState<AppState>(INITIAL_STATE);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  
+  // Command Palette State
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
   // --- GLOBAL AUDIO STATE ---
   const [activeSound, setActiveSound] = useState<'rain' | 'coffee' | 'ocean' | null>(null);
@@ -142,6 +146,18 @@ const App: React.FC = () => {
     }
   }, [volume, activeSound]);
 
+  // --- SHORTCUT LISTENER (Command Palette) ---
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
 
   // --- TIMER STATE ---
   const [timerMode, setTimerMode] = useState<TimerMode>('pomodoro');
@@ -170,7 +186,6 @@ const App: React.FC = () => {
       if (saved) {
         setAppDataState(prev => {
           const newState = { ...prev, ...saved };
-          // Load default timer settings if available
           if (newState.settings.defaultPomoDuration) {
              setPomoPreset(newState.settings.defaultPomoDuration);
              if (!pomoActive && pomoState === 'work') setPomoTimeLeft(newState.settings.defaultPomoDuration * 60);
@@ -178,15 +193,12 @@ const App: React.FC = () => {
           if (newState.settings.defaultBreakDuration) {
              setBreakPreset(newState.settings.defaultBreakDuration);
           }
-          // Ensure primaryColor default exists if loaded from old data
           if (!newState.settings.primaryColor) {
              newState.settings.primaryColor = 'indigo';
           }
-          // Ensure hiddenSubjects exists
           if (!newState.hiddenSubjects) {
             newState.hiddenSubjects = [];
           }
-          
           return newState;
         });
       }
@@ -207,7 +219,6 @@ const App: React.FC = () => {
     if (!confirm(`Tem certeza que deseja excluir "${name}" e todos os seus dados?`)) return;
     updateState(prev => {
       const newSubjects = prev.subjects.filter(s => s !== name);
-      // Also remove from hidden if present
       const newHidden = (prev.hiddenSubjects || []).filter(s => s !== name);
       const newQuestions = { ...prev.questions }; delete newQuestions[name];
       const newTopics = { ...prev.topics }; delete newTopics[name];
@@ -275,7 +286,6 @@ const App: React.FC = () => {
   }, [isDataLoaded, appData.lastLoginDate, appData.lastWeeklyReset, appData.cronograma, updateState, appData.studyBlocks.length, appData.metasSemanais]);
 
   // --- TIMER LOGIC (GLOBAL) ---
-  
   useEffect(() => {
     if (pomoActive) {
       if (!pomoTargetRef.current) {
@@ -588,7 +598,6 @@ const App: React.FC = () => {
     setIsSidebarOpen(false);
   }, []);
 
-  // Stable handlers for WeeklyGoals
   const handleSetGoal = useCallback((s: string, h: number) => updateState(p => ({ ...p, goals: { ...p.goals, [s]: h } })), [updateState]);
   const handleAddMeta = useCallback((text: string) => updateState(p => ({ ...p, metasSemanais: [...(p.metasSemanais || []), { id: Date.now().toString(), texto: text, concluido: false }] })), [updateState]);
   const handleToggleMeta = useCallback((id: string) => updateState(p => ({ ...p, metasSemanais: (p.metasSemanais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m) })), [updateState]);
@@ -681,7 +690,6 @@ const App: React.FC = () => {
             onReset={handleResetTimer}
             activeBlockId={activeBlockId}
             setActiveBlockId={setActiveBlockId}
-            // Audio Props passing
             activeSound={activeSound}
             setActiveSound={setActiveSound}
             volume={volume}
@@ -699,6 +707,7 @@ const App: React.FC = () => {
         {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} primaryColor={appData.settings.primaryColor || 'indigo'} />}
         {activeTab === 'resumo' && <SummaryView state={appData} theme={appData.settings.theme} t={t} />}
         {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
+        {activeTab === 'provas' && <ExamsView examDate={appData.examDate} examName={appData.examName} onUpdateExam={(n, d) => updateState(p => ({ ...p, examName: n, examDate: d }))} theme={appData.settings.theme} t={t} />}
         
         {activeTab === 'weekly' && (
           <WeeklyGoals 
@@ -707,7 +716,7 @@ const App: React.FC = () => {
             goals={appData.goals} 
             onSetGoal={handleSetGoal}
             metas={appData.metasSemanais || []}
-            metasMensais={appData.metasMensais || []} // Pass monthly metas
+            metasMensais={appData.metasMensais || []} 
             onAddMeta={handleAddMeta}
             onToggleMeta={handleToggleMeta}
             onDeleteMeta={handleDeleteMeta}
@@ -736,7 +745,7 @@ const App: React.FC = () => {
         {activeTab === 'subjects_manage' && (
           <ManageSubjectsView 
             subjects={appData.subjects} 
-            hiddenSubjects={appData.hiddenSubjects || []} // Pass hidden subjects
+            hiddenSubjects={appData.hiddenSubjects || []} 
             topics={appData.topics} 
             questions={appData.questions}
             questionLogs={appData.questionLogs}
@@ -747,7 +756,7 @@ const App: React.FC = () => {
             onDeleteSubject={handleDeleteSubject}
             onRenameSubject={(oldN, newN) => updateState(p => {
               const newS = p.subjects.map(s => s === oldN ? newN : s);
-              const newHidden = (p.hiddenSubjects || []).map(s => s === oldN ? newN : s); // Update hidden list too
+              const newHidden = (p.hiddenSubjects || []).map(s => s === oldN ? newN : s);
               const newQ = { ...p.questions, [newN]: p.questions[oldN] }; delete newQ[oldN];
               const newT = { ...p.topics, [newN]: p.topics[oldN] }; delete newT[oldN];
               return { ...p, subjects: newS, hiddenSubjects: newHidden, questions: newQ, topics: newT };
@@ -771,7 +780,7 @@ const App: React.FC = () => {
               };
             })}
             onToggleTopicRevision={handleToggleTopicRevision}
-            onToggleSubjectPassive={handleToggleSubjectPassive} // NEW
+            onToggleSubjectPassive={handleToggleSubjectPassive}
             t={t}
             theme={appData.settings.theme}
             primaryColor={appData.settings.primaryColor || 'indigo'}
@@ -783,15 +792,12 @@ const App: React.FC = () => {
             settings={appData.settings} 
             onUpdate={(s) => {
               updateState(p => ({...p, settings: {...p.settings, ...s}}));
-              // Atualização reativa dos presets do timer
               if (s.defaultPomoDuration) {
                  setPomoPreset(s.defaultPomoDuration);
-                 // Se o timer não estiver rodando e estiver no modo Foco, atualiza o tempo restante também
                  if (pomoState === 'work' && !pomoActive) setPomoTimeLeft(s.defaultPomoDuration * 60);
               }
               if (s.defaultBreakDuration) {
                  setBreakPreset(s.defaultBreakDuration);
-                 // Se o timer não estiver rodando e estiver no modo Pausa, atualiza o tempo restante também
                  if (pomoState === 'break' && !pomoActive) setPomoTimeLeft(s.defaultBreakDuration * 60);
               }
             }} 
@@ -830,6 +836,16 @@ const App: React.FC = () => {
             primaryColor={appData.settings.primaryColor || 'indigo'}
           />
         )}
+
+        {/* Command Palette Overlay */}
+        <CommandPalette 
+          isOpen={isCommandPaletteOpen} 
+          onClose={() => setIsCommandPaletteOpen(false)}
+          onNavigate={(tab) => { setActiveTab(tab); setIsSidebarOpen(false); }}
+          onToggleTheme={() => updateState(p => ({...p, settings: {...p.settings, theme: p.settings.theme === 'light' ? 'dark' : 'light'}}))}
+          theme={appData.settings.theme}
+          t={t}
+        />
       </main>
     </div>
   );
