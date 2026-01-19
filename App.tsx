@@ -84,7 +84,7 @@ const INITIAL_STATE: AppState = {
   roteiros: [], 
   biblioteca: [],
   caderno: [],
-  suggestions: [] 
+  suggestions: [],
 };
 
 const ALARM_SOUND_URL = 'https://actions.google.com/sounds/v1/alarms/beep_short.ogg';

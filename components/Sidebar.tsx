@@ -4,7 +4,7 @@ import {
   Layout, Zap, Target, BarChart2, CheckSquare, Calendar, 
   Trophy, Settings, Camera, HelpCircle, BookOpen, 
   ClipboardList, Sparkles, BookCheck, Briefcase, 
-  Route, Library, Clock, NotebookPen, PieChart
+  Route, Library, Clock, NotebookPen, PieChart, Rocket
 } from 'lucide-react';
 import { Tab, UserSettings } from '../types';
 

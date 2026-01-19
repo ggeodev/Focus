@@ -1,6 +1,6 @@
 
 import { GoogleGenAI, Type } from "@google/genai";
-import { AppState, AIAnalysis, AIMonthlyAnalysis, QuestionData } from "../types";
+import { AppState, AIAnalysis, AIMonthlyAnalysis, QuestionData, UltraPlan, UltraProject } from "../types";
 
 export const aiService = {
   async analyzeStudyData(state: AppState): Promise<AIAnalysis> {
@@ -180,5 +180,91 @@ export const aiService = {
     });
 
     return JSON.parse(response.text) as AIMonthlyAnalysis;
+  },
+
+  // --- ULTRA LEARNING METHODS ---
+
+  async generateUltraPlan(mission: string, months: number): Promise<UltraPlan> {
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
+    const prompt = `
+      Atue como Scott Young (autor de Ultralearning). Crie um plano de aprendizado agressivo, único e inovador para a seguinte missão:
+      
+      MISSÃO: "${mission}"
+      PRAZO: ${months} meses.
+      
+      Utilize os princípios da Ultra-aprendizagem:
+      1. Metalearning (Mapa): Desenhe o território. Quais são os conceitos chave?
+      2. Directness (Direto ao Ponto): Como aprender fazendo a coisa real?
+      3. Drills (Exercícios): O que deve ser isolado e repetido exaustivamente?
+      
+      Retorne um JSON estrito.
+    `;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            metalearningMap: { type: Type.STRING, description: "Uma descrição detalhada do mapa de conhecimento necessário." },
+            syllabus: { 
+              type: Type.ARRAY, 
+              items: { type: Type.STRING },
+              description: "Lista sequencial de tópicos ou fases."
+            },
+            drills: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  title: { type: Type.STRING },
+                  description: { type: Type.STRING }
+                }
+              }
+            },
+            directness: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  title: { type: Type.STRING },
+                  description: { type: Type.STRING }
+                }
+              },
+              description: "Projetos ou tarefas do mundo real para executar."
+            }
+          },
+          required: ["metalearningMap", "syllabus", "drills", "directness"]
+        }
+      }
+    });
+
+    return JSON.parse(response.text) as UltraPlan;
+  },
+
+  async analyzeUltraProgress(project: UltraProject, weeklyReport: string): Promise<string> {
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
+    const prompt = `
+      Você é o Mentor de Ultra-aprendizagem deste aluno.
+      
+      PROJETO: ${project.mission}
+      PLANO ORIGINAL: ${JSON.stringify(project.plan)}
+      
+      RELATÓRIO DO ALUNO (Sábado): "${weeklyReport}"
+      
+      Baseado nos princípios de Feedback, Retenção e Experimentação, forneça uma resposta curta, motivadora e corretiva.
+      Diga o que ele deve ajustar para a próxima semana. Seja direto.
+    `;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: prompt,
+    });
+
+    return response.text;
   }
 };

@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
-import { BookCheck, Calendar, AlertCircle, CheckCircle2, History, TrendingUp, Info, Calculator, Layers, X, Save } from 'lucide-react';
+import { BookCheck, Calendar, AlertCircle, CheckCircle2, History, TrendingUp, Info, Calculator, Layers, X, Save, Edit } from 'lucide-react';
 import { AppState, RevisaoItem } from '../types';
 
 interface RevisionViewProps {
@@ -19,6 +19,9 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
   const [reviewMode, setReviewMode] = useState<'flashcard' | 'questions' | null>(null);
   const [qCorrect, setQCorrect] = useState('');
   const [qIncorrect, setQIncorrect] = useState('');
+
+  // Date Edit State
+  const [editingDateId, setEditingDateId] = useState<string | null>(null);
 
   const primaryColor = state.settings.primaryColor || 'indigo';
 
@@ -93,6 +96,15 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     else multiplier = 0;                         // < 50% -> Reset
 
     applyRevision(percentage, multiplier);
+  };
+
+  const updateDate = (id: string, newDate: string) => {
+    if (!newDate) return;
+    updateState(prev => ({
+      ...prev,
+      revisoes: prev.revisoes.map(r => r.id === id ? { ...r, dataProxima: newDate } : r)
+    }));
+    setEditingDateId(null);
   };
 
   const closeModal = () => {
@@ -171,9 +183,26 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
               </div>
 
               <div className={`p-4 rounded-2xl flex items-center justify-between ${isLight ? 'bg-zinc-50' : 'bg-zinc-950/50'}`}>
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black text-zinc-500 uppercase">Próxima</span>
-                  <span className="text-sm font-bold">{rev.dataProxima}</span>
+                <div className="flex flex-col flex-1">
+                  <span className="text-[10px] font-black text-zinc-500 uppercase mb-1">Próxima</span>
+                  {editingDateId === rev.id ? (
+                    <input 
+                      type="date"
+                      defaultValue={rev.dataProxima}
+                      onChange={(e) => updateDate(rev.id, e.target.value)}
+                      onBlur={() => setEditingDateId(null)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') updateDate(rev.id, e.currentTarget.value);
+                      }}
+                      className={`bg-transparent text-sm font-bold outline-none border-b border-${primaryColor}-500 w-full`}
+                      autoFocus
+                    />
+                  ) : (
+                    <div className="flex items-center gap-2 group/date cursor-pointer" onClick={() => setEditingDateId(rev.id)}>
+                      <span className="text-sm font-bold">{new Date(rev.dataProxima + 'T12:00:00').toLocaleDateString(t.locale)}</span>
+                      <Edit size={12} className={`opacity-0 group-hover/date:opacity-100 transition-opacity text-${primaryColor}-500`} />
+                    </div>
+                  )}
                 </div>
                 <div className="text-right">
                   <span className="text-[10px] font-black text-zinc-500 uppercase">Intervalo</span>

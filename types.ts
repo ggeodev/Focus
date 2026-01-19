@@ -4,7 +4,7 @@ export type Tab =
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
   | 'share' | 'provas' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
-  | 'caderno' | 'aitutor';
+  | 'caderno' | 'aitutor' | 'ultralearning';
 
 export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
 
@@ -141,6 +141,32 @@ export interface AIMonthlyAnalysis {
   monthlyTargets: string[];
 }
 
+// --- ULTRA LEARNING TYPES ---
+export interface UltraPlan {
+  metalearningMap: string;
+  syllabus: string[];
+  drills: Array<{ title: string; description: string }>;
+  directness: Array<{ title: string; description: string }>;
+}
+
+export interface UltraWeeklyLog {
+  id: string;
+  date: string;
+  content: string;
+  feedback: string;
+  rating: number;
+}
+
+export interface UltraProject {
+  id: string;
+  mission: string;
+  months: number;
+  startDate: string;
+  status: 'active' | 'completed' | 'archived';
+  plan: UltraPlan;
+  logs: UltraWeeklyLog[];
+}
+
 // --- ESTADO GLOBAL ---
 export interface AppState {
   subjects: string[];
@@ -161,7 +187,7 @@ export interface AppState {
   
   // Novos dados
   metasSemanais: MetaTarefa[];
-  metasMensais: MetaTarefa[]; // Added
+  metasMensais: MetaTarefa[]; 
   cronograma: Record<number, CronogramaDia>; // 0-6
   studyBlocks?: StudyBlock[]; // Blocos do dia atual
   lastLoginDate?: string; // Para resetar os blocos
@@ -173,6 +199,7 @@ export interface AppState {
   caderno: Note[];
   suggestions?: string[];
   lastResetDate?: string;
+  ultraProject?: UltraProject | null;
 }
 
 export interface UserSettings {
