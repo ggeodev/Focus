@@ -125,28 +125,12 @@ export interface Note {
   isPinned?: boolean;
 }
 
-// --- AI TYPES ---
-export interface AIAnalysis {
-  status: string;
-  weakness: string;
-  strength: string;
-  strategy: string;
-  quote: string;
-  weeklyTargets: string[];
-}
-
-export interface AIMonthlyAnalysis {
-  monthSummary: string;
-  focusCorrection: string;
-  monthlyTargets: string[];
-}
-
-// --- ULTRA LEARNING TYPES ---
+// --- ULTRALEARNING ---
 export interface UltraPlan {
   metalearningMap: string;
   syllabus: string[];
-  drills: Array<{ title: string; description: string }>;
-  directness: Array<{ title: string; description: string }>;
+  drills: { title: string; description: string }[];
+  directness: { title: string; description: string }[];
 }
 
 export interface UltraWeeklyLog {
@@ -162,9 +146,25 @@ export interface UltraProject {
   mission: string;
   months: number;
   startDate: string;
-  status: 'active' | 'completed' | 'archived';
+  status: 'active' | 'completed' | 'dropped';
   plan: UltraPlan;
   logs: UltraWeeklyLog[];
+}
+
+// --- AI TYPES ---
+export interface AIAnalysis {
+  status: string;
+  weakness: string;
+  strength: string;
+  strategy: string;
+  quote: string;
+  weeklyTargets: string[];
+}
+
+export interface AIMonthlyAnalysis {
+  monthSummary: string;
+  focusCorrection: string;
+  monthlyTargets: string[];
 }
 
 // --- ESTADO GLOBAL ---

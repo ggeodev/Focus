@@ -1,6 +1,6 @@
 
 import { GoogleGenAI, Type } from "@google/genai";
-import { AppState, AIAnalysis, AIMonthlyAnalysis, QuestionData, UltraPlan, UltraProject } from "../types";
+import { AppState, AIAnalysis, AIMonthlyAnalysis, UltraProject, UltraPlan } from "../types";
 
 export const aiService = {
   async analyzeStudyData(state: AppState): Promise<AIAnalysis> {
@@ -182,23 +182,21 @@ export const aiService = {
     return JSON.parse(response.text) as AIMonthlyAnalysis;
   },
 
-  // --- ULTRA LEARNING METHODS ---
-
   async generateUltraPlan(mission: string, months: number): Promise<UltraPlan> {
     const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-
+    
     const prompt = `
-      Atue como Scott Young (autor de Ultralearning). Crie um plano de aprendizado agressivo, único e inovador para a seguinte missão:
+      Atue como um Especialista em Ultralearning (baseado em Scott Young).
+      Crie um plano de aprendizado agressivo e estruturado.
       
-      MISSÃO: "${mission}"
-      PRAZO: ${months} meses.
+      Missão: "${mission}"
+      Tempo Limite: ${months} meses.
       
-      Utilize os princípios da Ultra-aprendizagem:
-      1. Metalearning (Mapa): Desenhe o território. Quais são os conceitos chave?
-      2. Directness (Direto ao Ponto): Como aprender fazendo a coisa real?
-      3. Drills (Exercícios): O que deve ser isolado e repetido exaustivamente?
-      
-      Retorne um JSON estrito.
+      Estrutura JSON Obrigatória:
+      - metalearningMap: Explicação de COMO aprender isso (conceitos, fatos, procedimentos). O território.
+      - syllabus: Lista ordenada de tópicos/assuntos macro para estudar.
+      - drills: Lista de exercícios práticos isolados para treinar fraquezas (Drills). {title, description}
+      - directness: Lista de atividades "Direto ao Ponto" (fazer a coisa real). {title, description}
     `;
 
     const response = await ai.models.generateContent({
@@ -209,12 +207,8 @@ export const aiService = {
         responseSchema: {
           type: Type.OBJECT,
           properties: {
-            metalearningMap: { type: Type.STRING, description: "Uma descrição detalhada do mapa de conhecimento necessário." },
-            syllabus: { 
-              type: Type.ARRAY, 
-              items: { type: Type.STRING },
-              description: "Lista sequencial de tópicos ou fases."
-            },
+            metalearningMap: { type: Type.STRING },
+            syllabus: { type: Type.ARRAY, items: { type: Type.STRING } },
             drills: {
               type: Type.ARRAY,
               items: {
@@ -222,7 +216,8 @@ export const aiService = {
                 properties: {
                   title: { type: Type.STRING },
                   description: { type: Type.STRING }
-                }
+                },
+                required: ["title", "description"]
               }
             },
             directness: {
@@ -232,9 +227,9 @@ export const aiService = {
                 properties: {
                   title: { type: Type.STRING },
                   description: { type: Type.STRING }
-                }
-              },
-              description: "Projetos ou tarefas do mundo real para executar."
+                },
+                required: ["title", "description"]
+              }
             }
           },
           required: ["metalearningMap", "syllabus", "drills", "directness"]
@@ -245,24 +240,31 @@ export const aiService = {
     return JSON.parse(response.text) as UltraPlan;
   },
 
-  async analyzeUltraProgress(project: UltraProject, weeklyReport: string): Promise<string> {
+  async analyzeUltraProgress(project: UltraProject, report: string): Promise<string> {
     const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
+    const context = {
+      mission: project.mission,
+      metalearningMap: project.plan.metalearningMap,
+      report: report
+    };
+
     const prompt = `
-      Você é o Mentor de Ultra-aprendizagem deste aluno.
+      Atue como um Mentor de Ultralearning.
+      O aluno enviou um relatório semanal sobre o projeto: "${project.mission}".
       
-      PROJETO: ${project.mission}
-      PLANO ORIGINAL: ${JSON.stringify(project.plan)}
+      Contexto (Mapa e Relatório): ${JSON.stringify(context)}
       
-      RELATÓRIO DO ALUNO (Sábado): "${weeklyReport}"
+      Forneça um feedback curto, direto e brutalmente honesto.
+      1. Identifique se ele está procrastinando ou praticando "fake work" (leitura passiva).
+      2. Sugira uma correção imediata para a próxima semana focada em "Directness" (fazer a coisa real).
       
-      Baseado nos princípios de Feedback, Retenção e Experimentação, forneça uma resposta curta, motivadora e corretiva.
-      Diga o que ele deve ajustar para a próxima semana. Seja direto.
+      Retorne APENAS o texto do feedback.
     `;
 
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
-      contents: prompt,
+      contents: prompt
     });
 
     return response.text;

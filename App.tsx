@@ -26,6 +26,9 @@ import NotebookView from './components/NotebookView';
 import SummaryView from './components/SummaryView';
 import MiniTimer from './components/MiniTimer';
 import CommandPalette from './components/CommandPalette'; // Import Command Palette
+import AITutorView from './components/AITutorView';
+import UltralearningView from './components/UltralearningView';
+import HelpView from './components/HelpView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -623,10 +626,20 @@ const App: React.FC = () => {
   // Mini Timer Display Logic
   const showMiniTimer = activeTab !== 'focus' && (pomoActive || stopwatchActive || (timerMode === 'pomodoro' && pomoTimeLeft !== pomoPreset * 60 && pomoTimeLeft !== 0));
 
+  const primaryColor = appData.settings.primaryColor || 'indigo';
+
   if (!isDataLoaded) return null;
 
   return (
-    <div className={`flex h-screen overflow-hidden ${appData.settings.theme === 'light' ? 'bg-[#f4f4f5] text-zinc-900' : 'bg-[#09090b] text-[#f4f4f5]'}`}>
+    <div className={`flex h-screen overflow-hidden ${appData.settings.theme === 'light' ? 'bg-[#f8fafc] text-zinc-900 light-theme' : `text-[#f4f4f5]`}`}>
+      
+      {/* Background Mesh Gradients */}
+      <div className="blob-cont">
+        <div className={`blob w-[600px] h-[600px] top-[-100px] left-[-100px] bg-${primaryColor}-500`}></div>
+        <div className="blob w-[500px] h-[500px] bottom-[-100px] right-[-100px] bg-purple-600 animation-delay-2000"></div>
+        <div className="blob w-[400px] h-[400px] bottom-[20%] left-[20%] bg-emerald-500 animation-delay-4000"></div>
+      </div>
+
       <Sidebar 
         activeTab={activeTab} 
         onTabChange={handleTabChange} 
@@ -637,8 +650,8 @@ const App: React.FC = () => {
         onExport={() => {}}
       />
       
-      <main className="flex-1 overflow-y-auto p-6 md:p-10 max-w-7xl mx-auto w-full relative">
-        <button onClick={() => setIsSidebarOpen(true)} className="md:hidden mb-6 p-2 bg-zinc-900 border border-zinc-800 rounded-lg">
+      <main className="flex-1 overflow-y-auto p-6 md:p-10 max-w-7xl mx-auto w-full relative custom-scrollbar z-10">
+        <button onClick={() => setIsSidebarOpen(true)} className="md:hidden mb-6 p-3 bg-white/10 backdrop-blur-md border border-white/5 rounded-xl">
           <Menu />
         </button>
 
@@ -650,7 +663,7 @@ const App: React.FC = () => {
             username={appData.settings.username} 
             t={t} 
             theme={appData.settings.theme} 
-            primaryColor={appData.settings.primaryColor || 'indigo'}
+            primaryColor={primaryColor}
           />
         )}
         
@@ -694,7 +707,7 @@ const App: React.FC = () => {
             setActiveSound={setActiveSound}
             volume={volume}
             setVolume={setVolume}
-            primaryColor={appData.settings.primaryColor || 'indigo'}
+            primaryColor={primaryColor}
           />
         )}
 
@@ -704,8 +717,10 @@ const App: React.FC = () => {
         {activeTab === 'roteiros' && <RoadmapsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'biblioteca' && <LibraryView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'caderno' && <NotebookView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} primaryColor={appData.settings.primaryColor || 'indigo'} />}
+        {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} primaryColor={primaryColor} />}
         {activeTab === 'resumo' && <SummaryView state={appData} theme={appData.settings.theme} t={t} />}
+        {activeTab === 'aitutor' && <AITutorView state={appData} theme={appData.settings.theme} t={t} />}
+        {activeTab === 'ultralearning' && <UltralearningView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
         {activeTab === 'provas' && <ExamsView examDate={appData.examDate} examName={appData.examName} onUpdateExam={(n, d) => updateState(p => ({ ...p, examName: n, examDate: d }))} theme={appData.settings.theme} t={t} />}
         
@@ -725,7 +740,7 @@ const App: React.FC = () => {
             onDeleteMetaMensal={handleDeleteMetaMensal}
             theme={appData.settings.theme} 
             t={t} 
-            primaryColor={appData.settings.primaryColor || 'indigo'}
+            primaryColor={primaryColor}
           />
         )}
 
@@ -737,7 +752,7 @@ const App: React.FC = () => {
             theme={appData.settings.theme} 
             t={t} 
             onAddSession={handleAddManualSession}
-            primaryColor={appData.settings.primaryColor || 'indigo'}
+            primaryColor={primaryColor}
           />
         )}
         {activeTab === 'share' && <ShareView state={appData} theme={appData.settings.theme} t={t} />}
@@ -783,7 +798,7 @@ const App: React.FC = () => {
             onToggleSubjectPassive={handleToggleSubjectPassive}
             t={t}
             theme={appData.settings.theme}
-            primaryColor={appData.settings.primaryColor || 'indigo'}
+            primaryColor={primaryColor}
           />
         )}
 
@@ -833,7 +848,7 @@ const App: React.FC = () => {
               else setStopwatchActive(false);
             }}
             theme={appData.settings.theme}
-            primaryColor={appData.settings.primaryColor || 'indigo'}
+            primaryColor={primaryColor}
           />
         )}
 

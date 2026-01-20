@@ -4,7 +4,7 @@ import {
   Layout, Zap, Target, BarChart2, CheckSquare, Calendar, 
   Trophy, Settings, Camera, HelpCircle, BookOpen, 
   ClipboardList, Sparkles, BookCheck, Briefcase, 
-  Route, Library, Clock, NotebookPen, PieChart, Rocket
+  Route, Library, Clock, NotebookPen, PieChart
 } from 'lucide-react';
 import { Tab, UserSettings } from '../types';
 
@@ -34,8 +34,8 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
     {
       title: 'Acadêmico',
       items: [
-        { id: 'caderno', icon: NotebookPen, label: 'Caderno Inteligente' },
-        { id: 'subjects_manage', icon: BookOpen, label: 'Disciplinas & Questões' },
+        { id: 'caderno', icon: NotebookPen, label: 'Caderno' },
+        { id: 'subjects_manage', icon: BookOpen, label: 'Disciplinas' },
         { id: 'revisoes', icon: BookCheck, label: 'Revisões' },
         { id: 'roteiros', icon: Route, label: 'Roteiros' },
         { id: 'cronograma', icon: Clock, label: 'Cronograma' },
@@ -63,19 +63,21 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
 
   return (
     <aside className={`
-      fixed inset-y-0 left-0 z-40 w-64 flex flex-col shrink-0 transition-all duration-300 h-full
-      md:relative md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-      ${isLight ? 'bg-white border-r border-zinc-200' : 'bg-[#000000] border-r border-zinc-900'}
+      fixed inset-y-4 left-4 z-40 w-64 flex flex-col shrink-0 transition-all duration-500 rounded-[2.5rem]
+      md:relative md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-[120%]'}
+      ${isLight 
+        ? 'bg-white/80 backdrop-blur-2xl shadow-2xl border border-white/50' 
+        : 'bg-black/20 backdrop-blur-2xl border border-white/5 shadow-2xl'}
     `}>
-      <div className={`p-6 border-b flex items-center gap-3 ${isLight ? 'border-zinc-100' : 'border-zinc-900'}`}>
-        <div className={`w-8 h-8 bg-${primaryColor}-600 rounded-lg flex items-center justify-center font-black text-white shadow-lg shadow-${primaryColor}-600/20`}>F</div>
-        <span className={`font-black text-xl tracking-tight ${isLight ? 'text-zinc-800' : 'text-white'}`}>Focus</span>
+      <div className={`p-8 mb-2 flex items-center gap-3`}>
+        <div className={`w-10 h-10 bg-gradient-to-br from-${primaryColor}-500 to-${primaryColor}-700 rounded-xl flex items-center justify-center font-black text-white shadow-lg shadow-${primaryColor}-600/30 transform hover:scale-110 transition-transform`}>F</div>
+        <span className={`font-display font-black text-2xl tracking-tighter ${isLight ? 'text-zinc-800' : 'text-white'}`}>Focus</span>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-8">
+      <nav className="flex-1 overflow-y-auto px-4 pb-4 custom-scrollbar space-y-8">
         {groups.map((group, idx) => (
           <div key={idx}>
-            <h3 className={`text-[10px] font-black uppercase tracking-widest mb-4 ml-4 ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>
+            <h3 className={`text-[10px] font-black uppercase tracking-widest mb-3 ml-4 opacity-40 ${isLight ? 'text-zinc-600' : 'text-zinc-300'}`}>
               {group.title}
             </h3>
             <div className="space-y-1">
@@ -85,20 +87,25 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
                   <button
                     key={item.id}
                     onClick={() => onTabChange(item.id as Tab)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group ${
+                    className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 group relative overflow-hidden ${
                       isActive
-                        ? `bg-${primaryColor}-600 text-white shadow-lg shadow-${primaryColor}-600/20`
+                        ? 'text-white'
                         : isLight 
-                          ? 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900' 
-                          : 'text-zinc-500 hover:bg-zinc-900/50 hover:text-zinc-300'
+                          ? 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900' 
+                          : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-100'
                     }`}
                   >
-                    <item.icon size={18} className={isActive ? 'text-white' : (isLight ? 'text-zinc-400 group-hover:text-zinc-600' : 'text-zinc-600 group-hover:text-zinc-400')} />
-                    <span className={`text-sm font-bold ${isActive ? 'text-white' : ''}`}>
+                    {isActive && (
+                      <div className={`absolute inset-0 bg-gradient-to-r from-${primaryColor}-600 to-${primaryColor}-500 opacity-100 transition-opacity shadow-lg`}></div>
+                    )}
+                    
+                    <item.icon size={18} className={`relative z-10 transition-transform duration-300 group-hover:scale-110 ${isActive ? 'text-white' : ''}`} />
+                    <span className={`text-sm font-bold relative z-10 ${isActive ? 'text-white' : ''}`}>
                       {item.label}
                     </span>
+                    
                     {isActive && (
-                      <div className="ml-auto w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                      <div className="absolute right-4 w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_10px_white] animate-pulse z-10" />
                     )}
                   </button>
                 );

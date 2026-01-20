@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
-import { BookCheck, Calendar, AlertCircle, CheckCircle2, History, TrendingUp, Info, Calculator, Layers, X, Save, Edit } from 'lucide-react';
+import { BookCheck, Calendar, AlertCircle, CheckCircle2, History, TrendingUp, Info, Calculator, Layers, X, Save, Edit, Clock } from 'lucide-react';
 import { AppState, RevisaoItem } from '../types';
 
 interface RevisionViewProps {
@@ -42,7 +42,6 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
   }, [state.revisoes, activeTab, todayStr, tomorrowStr]);
 
   const calculateNextDate = (currentInterval: number, multiplier: number) => {
-    // Se o multiplicador for 0 (reset), o intervalo vira 1
     const nextInterval = multiplier === 0 ? 1 : Math.min(120, Math.round(currentInterval * multiplier));
     const nextDate = new Date();
     nextDate.setDate(nextDate.getDate() + nextInterval);
@@ -74,7 +73,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
 
     if (quality === 'easy') { multiplier = 2; accuracy = 100; }
     else if (quality === 'good') { multiplier = 1.5; accuracy = 75; }
-    else { multiplier = 0; accuracy = 30; } // Hard/Forgot resets
+    else { multiplier = 0; accuracy = 30; }
 
     applyRevision(accuracy, multiplier);
   };
@@ -89,11 +88,10 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     const percentage = (c / total) * 100;
     let multiplier = 1;
 
-    // Regra de Negócio Solicitada
-    if (percentage >= 80) multiplier = 2;       // 80% - 100% -> 2x
-    else if (percentage >= 70) multiplier = 1.5; // 70% - 79% -> 1.5x
-    else if (percentage >= 50) multiplier = 1;   // 50% - 69% -> 1x
-    else multiplier = 0;                         // < 50% -> Reset
+    if (percentage >= 80) multiplier = 2;
+    else if (percentage >= 70) multiplier = 1.5;
+    else if (percentage >= 50) multiplier = 1;
+    else multiplier = 0;
 
     applyRevision(percentage, multiplier);
   };
@@ -104,7 +102,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
       ...prev,
       revisoes: prev.revisoes.map(r => r.id === id ? { ...r, dataProxima: newDate } : r)
     }));
-    setEditingDateId(null);
+    // Removido setEditingDateId(null) daqui para não fechar enquanto digita
   };
 
   const closeModal = () => {
@@ -114,7 +112,6 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     setQIncorrect('');
   };
 
-  // Helper para preview da lógica de questões
   const questionPreview = useMemo(() => {
     const c = parseInt(qCorrect) || 0;
     const i = parseInt(qIncorrect) || 0;
@@ -134,28 +131,30 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
   }, [qCorrect, qIncorrect]);
 
   return (
-    <div className="space-y-8 animate-fade-in pb-20">
+    <div className="space-y-10 animate-fade-in pb-20">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
           <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
             <BookCheck size={24} />
           </div>
-          <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Cérebro de Revisões</h1>
+          <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Revisões</h1>
         </div>
-        <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Algoritmo de repetição espaçada baseado em performance.</p>
+        <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Sistema de repetição espaçada com base em performance.</p>
       </div>
 
-      <div className="flex gap-2 p-1 bg-zinc-900/50 border border-zinc-800 rounded-2xl w-fit">
+      <div className={`flex gap-2 p-1 rounded-2xl w-fit ${isLight ? 'bg-zinc-100 border border-zinc-200' : 'bg-zinc-900 border border-zinc-800'}`}>
         {[
           { id: 'priorities', label: 'Prioridades', icon: AlertCircle },
           { id: 'tomorrow', label: 'Amanhã', icon: Calendar },
-          { id: 'agenda', label: 'Agenda Completa', icon: History }
+          { id: 'agenda', label: 'Agenda', icon: History }
         ].map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             className={`flex items-center gap-2 px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-              activeTab === tab.id ? `bg-${primaryColor}-600 text-white shadow-lg` : 'text-zinc-500 hover:text-zinc-300'
+              activeTab === tab.id 
+                ? `bg-${primaryColor}-600 text-white shadow-lg` 
+                : (isLight ? 'text-zinc-500 hover:bg-white' : 'text-zinc-500 hover:bg-zinc-800')
             }`}
           >
             <tab.icon size={14} /> {tab.label}
@@ -166,114 +165,144 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredRevisions.length > 0 ? filteredRevisions.map(rev => {
           const isOverdue = rev.dataProxima < todayStr;
+          const history = rev.historicoAcertos || [];
+          const lastAcc = history.length > 0 ? history[history.length - 1] : null;
+          
           return (
-            <div key={rev.id} className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col gap-6 group transition-all ${
-              isLight ? `bg-white border-zinc-100 hover:border-${primaryColor}-200` : `bg-zinc-900/40 border-zinc-800 hover:border-${primaryColor}-500/20`
+            <div key={rev.id} className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col justify-between group transition-all hover:scale-[1.02] ${
+              isLight 
+                ? `bg-white border-zinc-100 hover:border-${primaryColor}-200` 
+                : `bg-[#0c0c0e] border-zinc-800 hover:border-${primaryColor}-500/20`
             }`}>
-              <div className="flex justify-between items-start">
-                <div className="overflow-hidden">
-                  <h3 className={`font-black text-lg mb-1 truncate ${isLight ? 'text-slate-800' : 'text-white'}`}>{rev.assunto}</h3>
-                  <span className={`text-[10px] font-black uppercase tracking-widest truncate block text-${primaryColor}-500`}>{rev.materia}</span>
-                </div>
-                {isOverdue && (
-                  <div className="px-3 py-1 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-full text-[10px] font-black uppercase animate-pulse">
-                    Atrasada
-                  </div>
-                )}
-              </div>
-
-              <div className={`p-4 rounded-2xl flex items-center justify-between ${isLight ? 'bg-zinc-50' : 'bg-zinc-950/50'}`}>
-                <div className="flex flex-col flex-1">
-                  <span className="text-[10px] font-black text-zinc-500 uppercase mb-1">Próxima</span>
-                  {editingDateId === rev.id ? (
-                    <input 
-                      type="date"
-                      defaultValue={rev.dataProxima}
-                      onChange={(e) => updateDate(rev.id, e.target.value)}
-                      onBlur={() => setEditingDateId(null)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') updateDate(rev.id, e.currentTarget.value);
-                      }}
-                      className={`bg-transparent text-sm font-bold outline-none border-b border-${primaryColor}-500 w-full`}
-                      autoFocus
-                    />
-                  ) : (
-                    <div className="flex items-center gap-2 group/date cursor-pointer" onClick={() => setEditingDateId(rev.id)}>
-                      <span className="text-sm font-bold">{new Date(rev.dataProxima + 'T12:00:00').toLocaleDateString(t.locale)}</span>
-                      <Edit size={12} className={`opacity-0 group-hover/date:opacity-100 transition-opacity text-${primaryColor}-500`} />
+              <div className="mb-6">
+                <div className="flex justify-between items-start mb-2">
+                  <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg ${isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-900 text-zinc-500'}`}>{rev.materia}</span>
+                  {isOverdue && (
+                    <div className="px-3 py-1 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-full text-[10px] font-black uppercase animate-pulse flex items-center gap-1">
+                      <Clock size={10} /> Atrasada
                     </div>
                   )}
                 </div>
-                <div className="text-right">
-                  <span className="text-[10px] font-black text-zinc-500 uppercase">Intervalo</span>
-                  <span className={`text-sm font-bold text-${primaryColor}-500`}>{rev.intervaloDias} dias</span>
-                </div>
+                <h3 className={`font-black text-xl leading-tight ${isLight ? 'text-slate-800' : 'text-white'}`}>{rev.assunto}</h3>
               </div>
 
-              <button 
-                onClick={() => setReviewingItem(rev)}
-                className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg active:scale-95 bg-${primaryColor}-600 text-white hover:bg-${primaryColor}-500`}
-              >
-                Registrar Revisão
-              </button>
+              {/* Retention Health Bar */}
+              <div className="mb-6">
+                 <div className="flex justify-between text-[9px] font-bold uppercase tracking-widest mb-1 opacity-60">
+                    <span>Saúde da Memória</span>
+                    <span>{lastAcc !== null ? `${lastAcc.toFixed(0)}%` : 'N/A'}</span>
+                 </div>
+                 <div className="flex gap-0.5 h-1.5 w-full rounded-full overflow-hidden bg-zinc-500/10">
+                    {history.slice(-10).map((val, idx) => (
+                       <div 
+                         key={idx} 
+                         className={`flex-1 ${val >= 80 ? 'bg-emerald-500' : (val >= 50 ? 'bg-amber-500' : 'bg-rose-500')}`}
+                       />
+                    ))}
+                    {history.length === 0 && <div className="w-full bg-zinc-500/20" />}
+                 </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className={`p-4 rounded-2xl flex items-center justify-between border ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
+                  <div className="flex flex-col flex-1 relative">
+                    <span className="text-[9px] font-black text-zinc-500 uppercase mb-1">Próxima</span>
+                    {editingDateId === rev.id ? (
+                      <input 
+                        type="date"
+                        value={rev.dataProxima}
+                        onChange={(e) => updateDate(rev.id, e.target.value)}
+                        onBlur={() => setEditingDateId(null)}
+                        onKeyDown={(e) => e.key === 'Enter' && setEditingDateId(null)}
+                        className={`bg-transparent text-sm font-bold outline-none border-b border-${primaryColor}-500 w-full z-10 ${isLight ? 'text-slate-900' : 'text-white'}`}
+                        autoFocus
+                      />
+                    ) : (
+                      <div className="flex items-center gap-2 cursor-pointer group/date" onClick={() => setEditingDateId(rev.id)}>
+                        <span className={`text-sm font-bold ${isLight ? 'text-slate-700' : 'text-zinc-200'}`}>
+                          {new Date(rev.dataProxima + 'T12:00:00').toLocaleDateString(t.locale)}
+                        </span>
+                        <Edit size={12} className={`opacity-0 group-hover/date:opacity-100 transition-opacity text-${primaryColor}-500`} />
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[9px] font-black text-zinc-500 uppercase">Intervalo</span>
+                    <span className={`block text-sm font-black text-${primaryColor}-500`}>{rev.intervaloDias} dias</span>
+                  </div>
+                </div>
+
+                <button 
+                  onClick={() => setReviewingItem(rev)}
+                  className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg active:scale-95 bg-${primaryColor}-600 text-white hover:bg-${primaryColor}-500 flex items-center justify-center gap-2`}
+                >
+                  <CheckCircle2 size={16} /> Revisar Agora
+                </button>
+              </div>
             </div>
           );
         }) : (
-          <div className="col-span-full py-20 flex flex-col items-center gap-4 opacity-40">
-            <CheckCircle2 size={48} className={`text-${primaryColor}-500`} />
-            <p className="font-black uppercase tracking-widest text-xs">Nenhuma revisão pendente para este filtro.</p>
+          <div className={`col-span-full py-24 flex flex-col items-center justify-center gap-6 rounded-[3rem] border border-dashed ${isLight ? 'border-zinc-200 bg-zinc-50/50' : 'border-zinc-800 bg-zinc-900/20'}`}>
+            <div className={`p-6 rounded-full ${isLight ? 'bg-white shadow-sm' : 'bg-zinc-800'}`}>
+               <CheckCircle2 size={48} className={`text-${primaryColor}-500`} />
+            </div>
+            <p className="font-black uppercase tracking-widest text-xs opacity-50">Nenhuma revisão pendente para este filtro.</p>
           </div>
         )}
       </div>
 
       {/* MODAL DE REVISÃO */}
       {reviewingItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in bg-black/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in bg-black/80 backdrop-blur-md">
           <div className={`w-full max-w-lg rounded-[2.5rem] p-8 shadow-2xl border flex flex-col gap-6 animate-slide-in relative ${
             isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'
           }`}>
-            <button 
-              onClick={closeModal} 
-              className={`absolute top-6 right-6 p-2 rounded-full transition-colors ${isLight ? 'hover:bg-zinc-100 text-zinc-400' : 'hover:bg-zinc-800 text-zinc-500'}`}
-            >
-              <X size={20} />
-            </button>
+            <div className="flex justify-between items-center mb-2">
+               <span className={`text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-lg ${isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-800 text-zinc-400'}`}>{reviewingItem.materia}</span>
+               <button 
+                onClick={closeModal} 
+                className={`p-2 rounded-full transition-colors ${isLight ? 'hover:bg-zinc-100 text-zinc-400' : 'hover:bg-zinc-800 text-zinc-500'}`}
+              >
+                <X size={20} />
+              </button>
+            </div>
 
-            <div className="text-center mb-2">
-              <h3 className={`text-xl font-black mb-1 ${isLight ? 'text-slate-900' : 'text-white'}`}>{reviewingItem.assunto}</h3>
-              <p className={`text-xs font-bold uppercase tracking-widest text-${primaryColor}-500`}>{reviewingItem.materia}</p>
+            <div className="text-center mb-6">
+              <h3 className={`text-2xl font-black mb-2 leading-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>{reviewingItem.assunto}</h3>
+              <p className="text-xs font-medium text-zinc-500">Como foi seu desempenho?</p>
             </div>
 
             {!reviewMode ? (
               <div className="grid grid-cols-2 gap-4">
                 <button 
                   onClick={() => setReviewMode('flashcard')}
-                  className={`p-6 rounded-3xl border-2 border-dashed flex flex-col items-center gap-4 transition-all hover:border-${primaryColor}-500 group ${
+                  className={`p-8 rounded-[2rem] border-2 border-dashed flex flex-col items-center gap-4 transition-all hover:border-${primaryColor}-500 group ${
                     isLight ? `border-zinc-300 hover:bg-${primaryColor}-50` : `border-zinc-700 hover:bg-${primaryColor}-900/20`
                   }`}
                 >
-                  <Layers size={32} className={`text-${primaryColor}-500 group-hover:scale-110 transition-transform`} />
-                  <span className={`font-black text-sm uppercase tracking-widest ${isLight ? 'text-zinc-600' : 'text-zinc-300'}`}>Flashcards</span>
+                  <div className={`p-4 rounded-full ${isLight ? 'bg-white shadow-sm' : 'bg-zinc-800 group-hover:bg-zinc-700'} transition-colors`}>
+                     <Layers size={32} className={`text-${primaryColor}-500`} />
+                  </div>
+                  <span className={`font-black text-xs uppercase tracking-widest ${isLight ? 'text-zinc-600' : 'text-zinc-300'}`}>Flashcards</span>
                 </button>
                 <button 
                   onClick={() => setReviewMode('questions')}
-                  className={`p-6 rounded-3xl border-2 border-dashed flex flex-col items-center gap-4 transition-all hover:border-emerald-500 group ${
+                  className={`p-8 rounded-[2rem] border-2 border-dashed flex flex-col items-center gap-4 transition-all hover:border-emerald-500 group ${
                     isLight ? 'border-zinc-300 hover:bg-emerald-50' : 'border-zinc-700 hover:bg-emerald-900/20'
                   }`}
                 >
-                  <Calculator size={32} className="text-emerald-500 group-hover:scale-110 transition-transform" />
-                  <span className={`font-black text-sm uppercase tracking-widest ${isLight ? 'text-zinc-600' : 'text-zinc-300'}`}>Questões</span>
+                  <div className={`p-4 rounded-full ${isLight ? 'bg-white shadow-sm' : 'bg-zinc-800 group-hover:bg-zinc-700'} transition-colors`}>
+                     <Calculator size={32} className="text-emerald-500" />
+                  </div>
+                  <span className={`font-black text-xs uppercase tracking-widest ${isLight ? 'text-zinc-600' : 'text-zinc-300'}`}>Questões</span>
                 </button>
               </div>
             ) : reviewMode === 'flashcard' ? (
               <div className="space-y-4 animate-slide-in">
-                <p className={`text-center text-sm font-medium ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                  Como foi sua lembrança deste conteúdo?
-                </p>
                 <div className="grid grid-cols-3 gap-3">
-                  <button onClick={() => handleFlashcardReview('easy')} className="p-4 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform">Fácil (2x)</button>
-                  <button onClick={() => handleFlashcardReview('good')} className="p-4 rounded-2xl bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform">Bom (1.5x)</button>
-                  <button onClick={() => handleFlashcardReview('hard')} className="p-4 rounded-2xl bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform">Difícil (Reset)</button>
+                  <button onClick={() => handleFlashcardReview('easy')} className="p-4 rounded-2xl bg-emerald-500 text-white font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform shadow-lg shadow-emerald-500/30">Fácil (2x)</button>
+                  <button onClick={() => handleFlashcardReview('good')} className="p-4 rounded-2xl bg-blue-500 text-white font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform shadow-lg shadow-blue-500/30">Bom (1.5x)</button>
+                  <button onClick={() => handleFlashcardReview('hard')} className="p-4 rounded-2xl bg-rose-500 text-white font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform shadow-lg shadow-rose-500/30">Difícil (Reset)</button>
                 </div>
                 <button onClick={() => setReviewMode(null)} className="w-full py-3 text-xs font-bold text-zinc-500 hover:text-zinc-300">Voltar</button>
               </div>
@@ -286,8 +315,9 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
                       type="number" 
                       value={qCorrect} 
                       onChange={e => setQCorrect(e.target.value)}
-                      className={`w-full p-4 rounded-xl font-bold text-lg outline-none border text-center ${isLight ? 'bg-zinc-50 border-zinc-200 text-emerald-600' : 'bg-zinc-900 border-zinc-800 text-emerald-500 focus:border-emerald-500'}`}
+                      className={`w-full p-4 rounded-2xl font-bold text-2xl outline-none border text-center ${isLight ? 'bg-zinc-50 border-zinc-200 text-emerald-600 focus:border-emerald-500' : 'bg-zinc-900 border-zinc-800 text-emerald-500 focus:border-emerald-500'}`}
                       placeholder="0"
+                      autoFocus
                     />
                   </div>
                   <div>
@@ -296,23 +326,23 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
                       type="number" 
                       value={qIncorrect} 
                       onChange={e => setQIncorrect(e.target.value)}
-                      className={`w-full p-4 rounded-xl font-bold text-lg outline-none border text-center ${isLight ? 'bg-zinc-50 border-zinc-200 text-rose-600' : 'bg-zinc-900 border-zinc-800 text-rose-500 focus:border-rose-500'}`}
+                      className={`w-full p-4 rounded-2xl font-bold text-2xl outline-none border text-center ${isLight ? 'bg-zinc-50 border-zinc-200 text-rose-600 focus:border-rose-500' : 'bg-zinc-900 border-zinc-800 text-rose-500 focus:border-rose-500'}`}
                       placeholder="0"
                     />
                   </div>
                 </div>
 
                 {questionPreview && (
-                  <div className={`p-4 rounded-xl text-center border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
-                    <div className={`text-3xl font-black mb-1 ${questionPreview.color}`}>{questionPreview.pct.toFixed(0)}%</div>
+                  <div className={`p-4 rounded-2xl text-center border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
+                    <div className={`text-4xl font-black mb-1 ${questionPreview.color}`}>{questionPreview.pct.toFixed(0)}%</div>
                     <div className={`text-[10px] font-black uppercase tracking-widest ${questionPreview.color}`}>{questionPreview.action}</div>
                   </div>
                 )}
 
-                <div className="flex gap-3">
-                  <button onClick={() => setReviewMode(null)} className={`flex-1 py-4 rounded-xl font-bold border transition-all ${isLight ? 'border-zinc-200 text-zinc-500' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900'}`}>Voltar</button>
-                  <button onClick={handleQuestionReview} disabled={!questionPreview} className={`flex-1 py-4 bg-${primaryColor}-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-black uppercase tracking-widest shadow-lg hover:bg-${primaryColor}-500 transition-all flex items-center justify-center gap-2`}>
-                    <Save size={16} /> Salvar
+                <div className="flex gap-3 pt-2">
+                  <button onClick={() => setReviewMode(null)} className={`px-6 py-4 rounded-2xl font-bold border transition-all ${isLight ? 'border-zinc-200 text-zinc-500' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900'}`}>Voltar</button>
+                  <button onClick={handleQuestionReview} disabled={!questionPreview} className={`flex-1 py-4 bg-${primaryColor}-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl font-black uppercase tracking-widest shadow-lg hover:bg-${primaryColor}-500 transition-all flex items-center justify-center gap-2`}>
+                    <Save size={18} /> Salvar Resultado
                   </button>
                 </div>
               </div>
@@ -324,12 +354,12 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
       <div className={`p-8 rounded-[2.5rem] bg-${primaryColor}-600/10 border border-${primaryColor}-500/20 flex gap-6 items-center`}>
         <Info className={`text-${primaryColor}-500 shrink-0`} size={32} />
         <div className="text-sm">
-          <p className={`font-bold text-${primaryColor}-100 mb-1`}>Como funciona a lógica de Questões?</p>
+          <p className={`font-bold text-${primaryColor}-100 mb-1`}>Algoritmo de Questões</p>
           <ul className={`text-${primaryColor}-400 space-y-1 text-xs leading-relaxed list-disc pl-4`}>
-            <li>80% - 100%: Dobra o intervalo (2x)</li>
-            <li>70% - 79%: Aumenta em 50% (1.5x)</li>
-            <li>50% - 69%: Mantém o intervalo (1x)</li>
-            <li>Abaixo de 50%: Reseta para 1 dia</li>
+            <li><span className="font-black text-emerald-500">80% - 100%</span>: Dobra o intervalo (2x)</li>
+            <li><span className="font-black text-blue-500">70% - 79%</span>: Aumenta em 50% (1.5x)</li>
+            <li><span className="font-black text-yellow-500">50% - 69%</span>: Mantém o intervalo (1x)</li>
+            <li><span className="font-black text-rose-500">&lt; 50%</span>: Reseta para 1 dia</li>
           </ul>
         </div>
       </div>

@@ -228,7 +228,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
     : 'grid grid-cols-1 lg:grid-cols-12 gap-8 max-w-7xl mx-auto min-h-[85vh] items-start animate-fade-in pb-10 px-4';
 
   const TimerWrapper = isZenMode ? 'div' : 'div';
-  // Added substantial bottom margin in Zen mode to account for the scale transform overlap with bottom controls
   const timerWrapperClasses = isZenMode ? 'scale-125 md:scale-150 transition-transform duration-700 mb-28 md:mb-40' : 'lg:col-span-5 flex flex-col items-center w-full sticky top-6 z-30';
 
   const showResetSave = isTimerActive || currentTime !== (isPomo ? (isBreak ? breakPreset*60 : pomoPreset*60) : 0);
@@ -251,7 +250,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         
         {/* 1. Mode Switcher (TOP) - Hidden in Zen */}
         {!isZenMode && (
-          <div className={`p-2 rounded-2xl flex items-center gap-1 mb-8 border shadow-sm transition-opacity duration-300 ${isTimerActive ? 'opacity-50 pointer-events-none' : 'opacity-100'} ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+          <div className={`p-2 rounded-2xl flex items-center gap-1 mb-8 border shadow-sm transition-opacity duration-300 ${isTimerActive ? 'opacity-50 pointer-events-none' : 'opacity-100'} ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
              <button 
                onClick={() => setMode('pomodoro')} 
                className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
@@ -286,15 +285,15 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         </div>
 
         {/* 3. THE TIMER (Centerpiece) */}
-        <div className="relative w-full aspect-square max-w-[380px] flex items-center justify-center mb-8">
+        <div className="relative w-full aspect-square max-w-[380px] flex items-center justify-center mb-8 group">
           {/* Breathing Glow */}
           <div className={`absolute inset-0 rounded-full blur-[80px] transition-all duration-1000 ${
-            isTimerActive ? `opacity-40 scale-110 ${themeColors.bg}` : 'opacity-0 scale-100 bg-transparent'
+            isTimerActive ? `opacity-30 scale-110 ${themeColors.bg}` : 'opacity-0 scale-100 bg-transparent'
           }`}></div>
 
           {/* SVG Ring */}
           <div className="relative w-full h-full">
-            <svg className="w-full h-full transform -rotate-90 drop-shadow-2xl" viewBox="0 0 300 300">
+            <svg className="w-full h-full transform -rotate-90 drop-shadow-[0_0_30px_rgba(0,0,0,0.3)]" viewBox="0 0 300 300">
               <defs>
                 <linearGradient id="workGradient" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stopColor={primaryColor === 'red' ? '#dc2626' : (primaryColor === 'emerald' ? '#10b981' : (primaryColor === 'orange' ? '#f97316' : '#6366f1'))} />
@@ -310,8 +309,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
               <circle 
                 cx="150" cy="150" r={radius} 
                 fill="none" 
-                stroke={isLight ? "#e4e4e7" : "#27272a"} 
-                strokeWidth="8" 
+                stroke={isLight ? "#f1f5f9" : "#27272a"} 
+                strokeWidth="12" 
                 strokeLinecap="round"
               />
               {/* Progress */}
@@ -320,24 +319,24 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                   cx="150" cy="150" r={radius} 
                   fill="none" 
                   stroke={`url(#${themeColors.ringId})`}
-                  strokeWidth="12" 
+                  strokeWidth="16" 
                   strokeLinecap="round"
                   strokeDasharray={circumference}
                   strokeDashoffset={strokeDashoffset}
-                  className="transition-all duration-1000 ease-linear"
+                  className="transition-all duration-1000 ease-linear drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]"
                 />
               )}
             </svg>
 
             {/* Inner Content */}
             <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
-               <div className={`text-6xl md:text-7xl font-mono font-black tracking-tighter tabular-nums transition-colors duration-500 select-none ${isLight ? 'text-slate-900' : 'text-white'}`}>
+               <div className={`text-6xl md:text-8xl font-mono font-black tracking-tighter tabular-nums transition-colors duration-500 select-none ${isLight ? 'text-slate-900' : 'text-white'}`}>
                  {formatTime(currentTime)}
                </div>
                
                {/* Controls - Balanced Grid Layout */}
-               <div className={`flex items-center justify-center gap-8 w-full max-w-[300px] mt-4 transition-all duration-300`}>
-                 {/* Save Button (Left) - Hidden in Zen Mode to prevent overlap */}
+               <div className={`flex items-center justify-center gap-8 w-full max-w-[300px] mt-6 transition-all duration-300`}>
+                 {/* Save Button (Left) */}
                  {!isZenMode && (
                    <div className="flex-1 flex justify-end">
                      {showResetSave && (
@@ -363,7 +362,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                      disabled={!selectedSubject}
                      className={`w-24 h-24 rounded-[3rem] flex items-center justify-center transition-all duration-300 shadow-2xl active:scale-95 disabled:opacity-50 disabled:grayscale ${
                        isTimerActive 
-                         ? (isLight ? 'bg-white border-4 border-zinc-100 text-zinc-900' : 'bg-[#18181b] border-4 border-zinc-700 text-white')
+                         ? (isLight ? 'bg-white border-4 border-zinc-100 text-zinc-900 shadow-zinc-200/50' : 'bg-[#18181b] border-4 border-zinc-700 text-white shadow-[0_0_20px_rgba(0,0,0,0.5)]')
                          : `${themeColors.bg} text-white hover:scale-105 hover:${themeColors.glow}`
                      }`}
                    >
@@ -371,7 +370,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                    </button>
                  </div>
 
-                 {/* Reset Button (Right) - Hidden in Zen Mode */}
+                 {/* Reset Button (Right) */}
                  {!isZenMode && (
                    <div className="flex-1 flex justify-start">
                      {showResetSave && (
@@ -393,7 +392,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         </div>
 
         {/* --- BOTTOM CONTROLS (Sound, Zen, and Zen-Specific Save/Reset) --- */}
-        {/* Changed: Removed fixed positioning in Zen mode to allow flex flow to handle overlap */}
         <div className={`flex gap-3 mb-8 animate-slide-up items-center ${isZenMode ? 'z-50 p-2 bg-black/40 backdrop-blur-xl rounded-3xl border border-white/10' : ''}`}>
            
            {/* Zen Mode Only: Reset Button */}
@@ -408,7 +406,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
            )}
 
            {/* Sound Toggle */}
-           <div className={`flex items-center gap-1 p-1 rounded-2xl border transition-all ${isLight && !isZenMode ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+           <div className={`flex items-center gap-1 p-1 rounded-2xl border transition-all ${isLight && !isZenMode ? 'bg-white border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
               <button onClick={() => setActiveSound(null)} className={`p-3 rounded-xl transition-all ${!activeSound ? (isLight && !isZenMode ? 'bg-zinc-100 text-zinc-900' : 'bg-zinc-800 text-white') : 'text-zinc-400'}`} title="Mudo">
                 <VolumeX size={18} />
               </button>
@@ -452,7 +450,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
 
         {/* 4. Subject Selector - MORE PROMINENT (Hidden in Zen) */}
         {!isZenMode && (
-          <div className={`w-full max-w-sm relative z-20 rounded-3xl border transition-all duration-500 ${isLight ? 'bg-white border-zinc-200 shadow-lg shadow-zinc-200/50' : 'bg-[#0f0f11] border-zinc-800 shadow-xl shadow-black/50'}`}>
+          <div className={`w-full max-w-sm relative z-20 rounded-3xl border transition-all duration-500 ${isLight ? 'bg-white border-zinc-200 shadow-lg shadow-zinc-200/50' : 'bg-[#0f0f11]/80 border-zinc-800 shadow-xl shadow-black/50'}`}>
               <div className={`relative flex items-center px-6 py-4 rounded-3xl`}>
                  <div className={`mr-4 ${isBreak ? 'text-emerald-500' : (selectedSubject ? `text-${primaryColor}-500` : 'text-zinc-500')}`}>
                     {isBreak ? <Coffee size={24} /> : <BookOpen size={24} />}
@@ -486,12 +484,12 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
           </div>
         )}
 
-        {/* 5. Config Inputs (Collapsible) - LARGER TOUCH TARGETS (Hidden in Zen) */}
+        {/* 5. Config Inputs */}
         {isPomo && !isBreak && !isTimerActive && !isZenMode && (
           <div className="flex items-center gap-6 mt-8 animate-slide-down">
              <div className="flex flex-col items-center">
                <span className={`text-[10px] font-black uppercase tracking-wider mb-2 ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>Foco (min)</span>
-               <div className={`flex items-center px-4 py-3 rounded-2xl border transition-all ${isLight ? `bg-white border-zinc-200 hover:border-${primaryColor}-300` : 'bg-zinc-900 border-zinc-800 hover:border-zinc-700'}`}>
+               <div className={`flex items-center px-4 py-3 rounded-2xl border transition-all ${isLight ? `bg-white border-zinc-200 hover:border-${primaryColor}-300` : 'bg-zinc-900/50 border-zinc-800 hover:border-zinc-700'}`}>
                   <input 
                     type="number" 
                     value={pomoPreset} 
@@ -503,7 +501,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
              
              <div className="flex flex-col items-center">
                <span className={`text-[10px] font-black uppercase tracking-wider mb-2 ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>Pausa (min)</span>
-               <div className={`flex items-center px-4 py-3 rounded-2xl border transition-all ${isLight ? 'bg-white border-zinc-200 hover:border-emerald-300' : 'bg-zinc-900 border-zinc-800 hover:border-zinc-700'}`}>
+               <div className={`flex items-center px-4 py-3 rounded-2xl border transition-all ${isLight ? 'bg-white border-zinc-200 hover:border-emerald-300' : 'bg-zinc-900/50 border-zinc-800 hover:border-zinc-700'}`}>
                   <input 
                     type="number" 
                     value={breakPreset} 
@@ -519,8 +517,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
       {/* --- COLUMN 2: THE FLOW (Blocks & Tasks) - Hidden in Zen Mode --- */}
       {!isZenMode && (
         <div className="lg:col-span-7 flex flex-col gap-6 w-full">
-          {/* ... existing block list ... */}
-          {/* Re-using existing content logic for brevity, just wrapping with correct structure */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
@@ -669,7 +665,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         </div>
       )}
 
-      {/* Checklist Modal (Existing Code) */}
+      {/* Checklist Modal */}
       {managingTasksBlockId && managingBlock && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 animate-fade-in">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setManagingTasksBlockId(null)} />
