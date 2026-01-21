@@ -27,7 +27,7 @@
 
       body {
         font-family: var(--font-sans);
-        background-color: #050505;
+        background-color: #020203; /* Deepest black/gray */
         color: #f4f4f5;
         margin: 0;
         overflow: hidden;
@@ -46,7 +46,7 @@
         height: 100vh;
         z-index: 50;
         pointer-events: none;
-        opacity: 0.04;
+        opacity: 0.035;
         background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
       }
 
@@ -59,27 +59,27 @@
         height: 100vh;
         z-index: -1;
         overflow: hidden;
-        background: #09090b;
+        background: #020203;
       }
       
       .blob {
         position: absolute;
         border-radius: 50%;
-        filter: blur(80px);
-        opacity: 0.4;
-        animation: float 20s infinite ease-in-out alternate;
+        filter: blur(100px); /* Increased blur for softer background */
+        opacity: 0.25; /* Reduced opacity for more contrast with cards */
+        animation: float 25s infinite ease-in-out alternate;
       }
 
       /* Light Theme Mesh Override */
       .light-theme .blob-cont { background: #f8fafc; }
-      .light-theme .blob { opacity: 0.3; filter: blur(60px); }
+      .light-theme .blob { opacity: 0.2; filter: blur(80px); }
 
       @keyframes float {
         0% { transform: translate(0, 0) scale(1); }
         100% { transform: translate(100px, 50px) scale(1.1); }
       }
 
-      /* Custom Scrollbar - Slim & Elegant */
+      /* Custom Scrollbar */
       .custom-scrollbar::-webkit-scrollbar {
         width: 4px;
         height: 4px;
@@ -102,24 +102,25 @@
         background: rgba(0, 0, 0, 0.2);
       }
 
-      /* Ultra Glass Panels */
+      /* Ultra Glass Panels - Enhanced Visibility */
       .glass-panel {
-        background: rgba(18, 18, 20, 0.6);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
-        border: 1px solid rgba(255, 255, 255, 0.03);
+        background: rgba(22, 22, 24, 0.75); /* Darker, more opaque base */
+        backdrop-filter: blur(40px); /* Heavy blur */
+        -webkit-backdrop-filter: blur(40px);
+        border: 1px solid rgba(255, 255, 255, 0.08); /* Sharper border */
         box-shadow: 
-          0 4px 6px -1px rgba(0, 0, 0, 0.1),
-          0 2px 4px -1px rgba(0, 0, 0, 0.06),
-          inset 0 0 20px rgba(255, 255, 255, 0.02);
+          0 24px 48px -12px rgba(0, 0, 0, 0.6), /* Strong lift shadow */
+          0 0 0 1px rgba(0,0,0,0.2), /* Subtle rim */
+          inset 0 1px 0 rgba(255, 255, 255, 0.08); /* Top edge highlight */
       }
       
       .light-theme .glass-panel {
-        background: rgba(255, 255, 255, 0.65);
-        border: 1px solid rgba(255, 255, 255, 0.4);
+        background: rgba(255, 255, 255, 0.90); /* Whiter, cleaner */
+        border: 1px solid rgba(255, 255, 255, 0.8);
         box-shadow: 
-          0 10px 40px -10px rgba(0,0,0,0.05),
-          inset 0 0 20px rgba(255, 255, 255, 0.5);
+          0 20px 40px -12px rgba(0, 0, 0, 0.08),
+          0 2px 8px -2px rgba(0, 0, 0, 0.04),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.5);
       }
 
       /* Animations */
@@ -131,7 +132,6 @@
       @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
       @keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
 
-      /* Utility for text gradients */
       .text-gradient {
         background-clip: text;
         -webkit-background-clip: text;

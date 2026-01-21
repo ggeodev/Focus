@@ -47,6 +47,17 @@ export interface CronogramaDia {
   materias: { nome: string; blocos: number }[];
 }
 
+export interface ScheduleEvent {
+  id: string;
+  dayIndex: number; // 0 = Domingo, 1 = Segunda...
+  startTime: string; // "HH:MM"
+  endTime: string;   // "HH:MM"
+  type: 'study' | 'custom';
+  subject?: string; // Se type == study
+  title?: string;   // Se type == custom (ou override)
+  color?: string;
+}
+
 export interface StudyBlockTask {
   id: string;
   text: string;
@@ -188,7 +199,8 @@ export interface AppState {
   // Novos dados
   metasSemanais: MetaTarefa[];
   metasMensais: MetaTarefa[]; 
-  cronograma: Record<number, CronogramaDia>; // 0-6
+  cronograma: Record<number, CronogramaDia>; // 0-6 (Legacy Support)
+  detailedSchedule?: ScheduleEvent[]; // NEW: Tabela de horários
   studyBlocks?: StudyBlock[]; // Blocos do dia atual
   lastLoginDate?: string; // Para resetar os blocos
   lastWeeklyReset?: string; // Para resetar metas no domingo

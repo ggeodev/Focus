@@ -1,8 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
-import { Clock, Plus, Minus, Calendar, Trash2, Zap, BarChart3, ChevronDown } from 'lucide-react';
-import { AppState, StudyBlock, CronogramaDia } from '../types';
-import { formatTimeShort } from '../utils';
+import { Clock, Plus, Trash2, Edit3, X, Save, Zap } from 'lucide-react';
+import { AppState, ScheduleEvent } from '../types';
 
 interface ScheduleViewProps {
   state: AppState;
@@ -12,310 +11,319 @@ interface ScheduleViewProps {
 }
 
 const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 06:00 to 23:00
+
+// Configuração Visual (Compacta)
+const PIXELS_PER_HOUR = 60; // Antes era 120
+const PIXELS_PER_MINUTE = 1; // Antes era 2
+const TOTAL_HEIGHT = HOURS.length * PIXELS_PER_HOUR;
 
 const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, t }) => {
   const isLight = theme === 'light';
-  const [addingToDay, setAddingToDay] = useState<number | null>(null);
   const primaryColor = state.settings.primaryColor || 'indigo';
+  
+  const [selectedDayMobile, setSelectedDayMobile] = useState(new Date().getDay());
+  const [editingEvent, setEditingEvent] = useState<Partial<ScheduleEvent> | null>(null);
+  const [showModal, setShowModal] = useState(false);
 
-  // Duração do bloco em minutos (padrão 50 se não definido)
-  const blockDuration = state.settings.defaultPomoDuration || 50;
+  const events = state.detailedSchedule || [];
 
-  // Cálculos Gerais da Semana
-  const weeklyStats = useMemo(() => {
-    let totalBlocks = 0;
-    const distribution: Record<string, number> = {};
+  // --- CRUD ---
+  const saveEvent = () => {
+    if (!editingEvent?.startTime || !editingEvent?.endTime || editingEvent.dayIndex === undefined) {
+      alert("Preencha horário e dia.");
+      return;
+    }
+    
+    if (editingEvent.type === 'study' && !editingEvent.subject) {
+      alert("Selecione uma matéria.");
+      return;
+    }
 
-    Object.values(state.cronograma).forEach((day: CronogramaDia) => {
-      day.materias.forEach(m => {
-        totalBlocks += m.blocos;
-        distribution[m.nome] = (distribution[m.nome] || 0) + m.blocos;
-      });
-    });
+    if (editingEvent.type === 'custom' && !editingEvent.title) {
+        alert("Digite um título.");
+        return;
+    }
 
-    const totalMinutes = totalBlocks * blockDuration;
-    const totalHours = totalMinutes / 60;
-
-    return { totalBlocks, totalHours, distribution };
-  }, [state.cronograma, blockDuration]);
-
-  const updateBlocks = (dayIndex: number, subject: string, delta: number) => {
     updateState(prev => {
-      // 1. Atualizar a definição do Cronograma
-      const currentDay = prev.cronograma[dayIndex] || { materias: [] };
-      const materias = [...currentDay.materias];
-      const idx = materias.findIndex(m => m.nome === subject);
-
-      if (idx >= 0) {
-        const newBlocks = materias[idx].blocos + delta;
-        if (newBlocks <= 0) {
-           materias.splice(idx, 1); // Remove se zerar
-        } else {
-           materias[idx].blocos = newBlocks;
-        }
-      } else if (delta > 0) {
-        materias.push({ nome: subject, blocos: delta });
-      }
-
-      // 2. Atualizar os StudyBlocks (Blocos Reais) se for hoje
-      let newStudyBlocks = [...(prev.studyBlocks || [])];
-      const todayIndex = new Date().getDay();
+      const newEvents = prev.detailedSchedule ? [...prev.detailedSchedule] : [];
       
-      if (dayIndex === todayIndex) {
-        if (delta > 0) {
-          for (let i = 0; i < delta; i++) {
-            newStudyBlocks.push({
-              id: Date.now().toString() + Math.random(),
-              subject: subject,
-              status: 'open',
-              tasks: []
-            });
-          }
-        } else {
-          let countToRemove = Math.abs(delta);
-          while (countToRemove > 0) {
-            let removeIdx = -1;
-            // Busca reverso pelo último aberto
-            for (let i = newStudyBlocks.length - 1; i >= 0; i--) {
-              if (newStudyBlocks[i].subject === subject && newStudyBlocks[i].status === 'open') {
-                removeIdx = i;
-                break;
-              }
-            }
-            // Fallback: Busca reverso por qualquer um
-            if (removeIdx === -1) {
-               for (let i = newStudyBlocks.length - 1; i >= 0; i--) {
-                if (newStudyBlocks[i].subject === subject) {
-                  removeIdx = i;
-                  break;
-                }
-              }
-            }
-
-            if (removeIdx !== -1) {
-              newStudyBlocks.splice(removeIdx, 1);
-              countToRemove--;
-            } else {
-              break;
-            }
-          }
-        }
-      }
-
-      return {
-        ...prev,
-        cronograma: { ...prev.cronograma, [dayIndex]: { materias } },
-        studyBlocks: newStudyBlocks
+      const eventToSave: ScheduleEvent = {
+        id: editingEvent.id || Date.now().toString(),
+        dayIndex: editingEvent.dayIndex!,
+        startTime: editingEvent.startTime,
+        endTime: editingEvent.endTime,
+        type: editingEvent.type || 'study',
+        subject: editingEvent.subject,
+        title: editingEvent.title,
+        color: editingEvent.color
       };
+
+      if (editingEvent.id) {
+        // Edit
+        const idx = newEvents.findIndex(e => e.id === editingEvent.id);
+        if (idx >= 0) newEvents[idx] = eventToSave;
+      } else {
+        // Add
+        newEvents.push(eventToSave);
+      }
+
+      return { ...prev, detailedSchedule: newEvents };
     });
+    
+    setShowModal(false);
+    setEditingEvent(null);
   };
 
-  const handleAddSubject = (dayIndex: number, subject: string) => {
-    updateBlocks(dayIndex, subject, 1);
-    setAddingToDay(null);
+  const deleteEvent = (id: string) => {
+    // Confirmação removida conforme solicitado
+    updateState(prev => ({
+      ...prev,
+      detailedSchedule: (prev.detailedSchedule || []).filter(e => e.id !== id)
+    }));
+    setShowModal(false);
   };
 
-  // Helper para formatar horas (ex: 1.5h)
-  const formatHours = (blocks: number) => {
-    const hours = (blocks * blockDuration) / 60;
-    // Se for inteiro, não mostra decimal. Se tiver decimal, mostra 1 casa.
-    return hours % 1 === 0 ? `${hours}h` : `${hours.toFixed(1)}h`;
+  const openNewEvent = (dayIndex: number, hour?: number) => {
+    const start = hour ? `${hour.toString().padStart(2, '0')}:00` : "08:00";
+    const end = hour ? `${(hour+1).toString().padStart(2, '0')}:00` : "09:00";
+    
+    setEditingEvent({
+      dayIndex,
+      startTime: start,
+      endTime: end,
+      type: 'study',
+      subject: state.subjects[0] || ''
+    });
+    setShowModal(true);
   };
 
-  return (
-    <div className="space-y-10 animate-fade-in pb-20">
-      
-      {/* HEADER HERO SECTION */}
-      <div className="flex flex-col md:flex-row gap-8 items-start justify-between">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-3">
-            <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
-              <Clock size={24} />
-            </div>
-            <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.cronograma}</h1>
+  const openEditEvent = (event: ScheduleEvent) => {
+    setEditingEvent({ ...event });
+    setShowModal(true);
+  };
+
+  // --- RENDER HELPERS ---
+  const getEventStyle = (event: ScheduleEvent) => {
+    // Calculate position based on time (assuming 06:00 start for visual grid)
+    const startHour = parseInt(event.startTime.split(':')[0]);
+    const startMin = parseInt(event.startTime.split(':')[1]);
+    const endHour = parseInt(event.endTime.split(':')[0]);
+    const endMin = parseInt(event.endTime.split(':')[1]);
+
+    const startMinutes = (startHour * 60) + startMin;
+    const endMinutes = (endHour * 60) + endMin;
+    const durationMinutes = endMinutes - startMinutes;
+    
+    // Grid starts at 06:00 (360 mins)
+    const offsetMinutes = startMinutes - 360; 
+    
+    return {
+      top: `${offsetMinutes * PIXELS_PER_MINUTE}px`,
+      height: `${durationMinutes * PIXELS_PER_MINUTE}px`,
+      backgroundColor: event.type === 'study' 
+        ? (state.subjectColors[event.subject || ''] || primaryColor) + '30' // 30 opacity
+        : (isLight ? '#f4f4f5' : '#27272a'),
+      borderColor: event.type === 'study' 
+        ? (state.subjectColors[event.subject || ''] || primaryColor) 
+        : (isLight ? '#d4d4d8' : '#52525b'),
+      color: event.type === 'study'
+        ? (state.subjectColors[event.subject || ''] || primaryColor)
+        : (isLight ? '#52525b' : '#a1a1aa')
+    };
+  };
+
+  const renderDayColumn = (dayIndex: number) => {
+    const dayEvents = events.filter(e => e.dayIndex === dayIndex);
+    
+    return (
+      <div className="relative border-r border-dashed border-opacity-10 border-gray-500 w-full" style={{ height: `${TOTAL_HEIGHT}px` }}>
+        {/* Grid Lines */}
+        {HOURS.map(h => (
+          <div key={h} 
+               className={`absolute w-full border-b border-dashed ${isLight ? 'border-zinc-100' : 'border-zinc-800/50'}`} 
+               style={{ top: `${(h-6)*PIXELS_PER_HOUR}px`, height: `${PIXELS_PER_HOUR}px` }} 
+               onClick={() => openNewEvent(dayIndex, h)}>
           </div>
-          <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Planeje sua semana bloco a bloco ({blockDuration}min).</p>
-        </div>
+        ))}
 
-        {/* Weekly Stats Card */}
-        <div className={`flex items-center gap-6 px-8 py-6 rounded-[2rem] border shadow-xl ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/60 border-zinc-800'}`}>
-           <div className="flex flex-col">
-              <span className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Carga Semanal</span>
-              <div className="flex items-baseline gap-1">
-                <span className={`text-3xl font-black font-mono ${isLight ? 'text-slate-800' : 'text-white'}`}>{weeklyStats.totalHours.toFixed(1)}</span>
-                <span className={`text-sm font-bold ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>horas</span>
-              </div>
-           </div>
-           <div className={`h-12 w-px ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'}`}></div>
-           <div className="flex flex-col">
-              <span className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Blocos</span>
-              <div className="flex items-baseline gap-1">
-                <span className={`text-3xl font-black font-mono ${isLight ? `text-${primaryColor}-600` : `text-${primaryColor}-400`}`}>{weeklyStats.totalBlocks}</span>
-              </div>
-           </div>
-        </div>
-      </div>
-
-      {/* GRID DE DIAS */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {DAYS.map((dayName, dayIdx) => {
-          const dayData = state.cronograma[dayIdx] || { materias: [] };
-          const activeSubjects = dayData.materias.filter(m => m.blocos > 0);
-          
-          const totalDayBlocks = activeSubjects.reduce((acc, m) => acc + m.blocos, 0);
-          const totalDayMinutes = totalDayBlocks * blockDuration;
-          const totalDayHours = totalDayMinutes / 60;
-          
-          // Visual Density Calculation
-          const isHeavyDay = totalDayHours >= 4;
-          const isMediumDay = totalDayHours >= 2 && totalDayHours < 4;
-
+        {/* Events */}
+        {dayEvents.map(ev => {
+          const style = getEventStyle(ev);
           return (
-            <div key={dayIdx} className={`rounded-[2rem] border shadow-lg transition-all flex flex-col relative group ${
-              isLight ? `bg-white border-zinc-100 hover:border-${primaryColor}-200` : 'bg-[#0c0c0e] border-zinc-800 hover:border-zinc-700'
-            }`}>
-              
-              {/* Barra de Composição Visual no Topo */}
-              {totalDayBlocks > 0 && (
-                <div className="flex w-full h-1.5 absolute top-0 left-0 right-0 overflow-hidden rounded-t-[2rem]">
-                  {activeSubjects.map((m, idx) => (
-                    <div 
-                      key={idx}
-                      style={{ 
-                        width: `${(m.blocos / totalDayBlocks) * 100}%`,
-                        backgroundColor: state.subjectColors[m.nome] || '#6366f1'
-                      }}
-                      className="h-full"
-                    />
-                  ))}
-                </div>
-              )}
-
-              <div className="p-6 flex flex-col h-full">
-                {/* Cabeçalho do Dia */}
-                <div className="flex justify-between items-start mb-6">
-                  <div>
-                    <h3 className={`font-black text-lg ${isLight ? 'text-slate-800' : 'text-zinc-100'}`}>{dayName}</h3>
-                    {totalDayBlocks > 0 ? (
-                      <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded ${
-                        isHeavyDay 
-                          ? (isLight ? 'bg-rose-100 text-rose-600' : 'bg-rose-900/30 text-rose-400') 
-                          : isMediumDay 
-                            ? (isLight ? 'bg-amber-100 text-amber-600' : 'bg-amber-900/30 text-amber-400')
-                            : (isLight ? 'bg-emerald-100 text-emerald-600' : 'bg-emerald-900/30 text-emerald-400')
-                      }`}>
-                        {formatHours(totalDayBlocks)} Planejadas
-                      </span>
-                    ) : (
-                      <span className={`text-[10px] font-bold uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>
-                        Livre
-                      </span>
-                    )}
-                  </div>
-                  <div className={`p-2 rounded-xl transition-colors ${
-                    isLight ? 'bg-zinc-50 text-zinc-400' : 'bg-zinc-900 text-zinc-600'
-                  }`}>
-                    <Calendar size={16} />
-                  </div>
-                </div>
-
-                {/* Lista de Matérias - COMPACTADA & OTIMIZADA */}
-                <div className="space-y-3 flex-1 overflow-y-auto custom-scrollbar max-h-[400px] pr-1">
-                  {activeSubjects.length > 0 ? activeSubjects.map(m => {
-                    const subColor = state.subjectColors[m.nome] || '#6366f1';
-                    return (
-                      <div key={m.nome} className={`flex items-center justify-between p-2 rounded-xl border transition-all hover:scale-[1.02] ${
-                        isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/30 border-zinc-800/50'
-                      }`}>
-                        <div className="flex items-center gap-2 flex-1 min-w-0">
-                          {/* BADGE DE QUANTIDADE */}
-                          <div 
-                            className="w-8 h-8 rounded-lg flex flex-col items-center justify-center shrink-0 transition-transform group-hover:scale-105"
-                            style={{ backgroundColor: `${subColor}15`, color: subColor }}
-                          >
-                            <span className="text-sm font-black leading-none">{m.blocos}</span>
-                          </div>
-
-                          <div className="flex flex-col min-w-0 flex-1">
-                            <span 
-                              className={`text-xs font-bold leading-tight line-clamp-2 ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}
-                              title={m.nome}
-                            >
-                              {m.nome}
-                            </span>
-                            <span className={`text-[9px] font-medium mt-0.5 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
-                              {formatHours(m.blocos)}
-                            </span>
-                          </div>
-                        </div>
-                        
-                        {/* BOTÕES DE AÇÃO COMPACTOS */}
-                        <div className="flex items-center gap-1 pl-1 shrink-0">
-                          <button 
-                            onClick={() => updateBlocks(dayIdx, m.nome, -1)}
-                            className={`p-1 rounded-md hover:bg-red-500/20 hover:text-red-500 transition-colors ${isLight ? 'text-zinc-300' : 'text-zinc-600'}`}
-                          >
-                            <Minus size={12} />
-                          </button>
-                          <button 
-                            onClick={() => updateBlocks(dayIdx, m.nome, 1)}
-                            className={`p-1 rounded-md hover:bg-emerald-500/20 hover:text-emerald-500 transition-colors ${isLight ? 'text-zinc-300' : 'text-zinc-600'}`}
-                          >
-                            <Plus size={12} />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  }) : (
-                     <div className="h-full flex flex-col items-center justify-center opacity-30 py-8">
-                        <Zap size={24} className="mb-2" />
-                        <span className="text-[10px] uppercase font-bold tracking-widest">Descanso</span>
-                     </div>
-                  )}
-                </div>
-                
-                {/* Botão de Adicionar */}
-                <div className="mt-6">
-                   {addingToDay === dayIdx ? (
-                     <div className="animate-slide-down relative z-20">
-                       <select 
-                         className={`w-full p-3 rounded-xl text-xs font-bold outline-none shadow-xl border ${
-                           isLight 
-                             ? `bg-white border-${primaryColor}-200 text-zinc-800` 
-                             : `bg-zinc-800 border-${primaryColor}-500/50 text-white`
-                         }`}
-                         onChange={(e) => {
-                           if(e.target.value) handleAddSubject(dayIdx, e.target.value);
-                         }}
-                         defaultValue=""
-                         autoFocus
-                         onBlur={() => setAddingToDay(null)}
-                       >
-                         <option value="" disabled>Selecionar Matéria...</option>
-                         {state.subjects.filter(s => !activeSubjects.some(active => active.nome === s)).map(s => (
-                           <option key={s} value={s}>{s}</option>
-                         ))}
-                       </select>
-                       <button onClick={() => setAddingToDay(null)} className="absolute right-3 top-3 text-zinc-500"><ChevronDown size={14} className="rotate-180" /></button>
-                     </div>
-                   ) : (
-                     <button 
-                      onClick={() => setAddingToDay(dayIdx)}
-                      className={`w-full py-3 rounded-xl border border-dashed flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 ${
-                        isLight 
-                          ? `border-zinc-300 text-zinc-400 hover:border-${primaryColor}-400 hover:text-${primaryColor}-600 hover:bg-${primaryColor}-50` 
-                          : `border-zinc-800 text-zinc-600 hover:border-zinc-700 hover:text-zinc-300 hover:bg-zinc-800`
-                      }`}
-                     >
-                       <Plus size={12} /> Adicionar Matéria
-                     </button>
-                   )}
-                </div>
+            <div 
+              key={ev.id}
+              onClick={(e) => { e.stopPropagation(); openEditEvent(ev); }}
+              className="absolute left-1 right-1 rounded-lg border-l-4 p-1.5 cursor-pointer transition-all hover:brightness-110 shadow-sm overflow-hidden flex flex-col justify-start"
+              style={style}
+            >
+              <div className="flex justify-between items-start">
+                <span className="truncate font-bold leading-tight text-[10px] md:text-xs pr-1">
+                    {ev.type === 'study' ? ev.subject : ev.title}
+                </span>
               </div>
+              <span className="uppercase tracking-wider opacity-70 text-[8px] mt-0.5">
+                {ev.startTime} - {ev.endTime}
+              </span>
             </div>
           );
         })}
       </div>
+    );
+  };
+
+  return (
+    <div className="h-[calc(100vh-60px)] flex flex-col animate-fade-in -mt-4">
+      {/* HEADER */}
+      <div className="flex justify-between items-center mb-4 px-4 md:px-0 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
+            <Clock size={24} />
+          </div>
+          <div>
+            <h1 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.cronograma}</h1>
+            <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium hidden md:block`}>
+              Organize seus blocos de foco e compromissos.
+            </p>
+          </div>
+        </div>
+        <button 
+          onClick={() => openNewEvent(selectedDayMobile)}
+          className={`px-6 py-3 rounded-xl bg-${primaryColor}-600 text-white font-black text-xs uppercase tracking-widest shadow-lg hover:scale-105 transition-all`}
+        >
+          <Plus size={16} className="inline mr-2" /> Novo Bloco
+        </button>
+      </div>
+
+      {/* MOBILE TABS */}
+      <div className="md:hidden flex overflow-x-auto pb-4 mb-2 px-4 gap-2 shrink-0 custom-scrollbar">
+        {DAYS.map((d, i) => (
+          <button
+            key={i}
+            onClick={() => setSelectedDayMobile(i)}
+            className={`px-4 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all ${
+              selectedDayMobile === i 
+                ? `bg-${primaryColor}-600 text-white shadow-md` 
+                : (isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-900 text-zinc-500')
+            }`}
+          >
+            {d.slice(0, 3)}
+          </button>
+        ))}
+      </div>
+
+      {/* SCHEDULE GRID CONTAINER */}
+      <div className={`flex-1 overflow-y-auto custom-scrollbar relative rounded-3xl border shadow-xl ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+        
+        <div className="flex min-w-[600px] md:min-w-full">
+          {/* Time Column */}
+          <div className={`w-12 shrink-0 flex flex-col pt-4 border-r ${isLight ? 'border-zinc-100 bg-zinc-50' : 'border-zinc-800 bg-zinc-900/50'} sticky left-0 z-20`}>
+            {HOURS.map(h => (
+              <div key={h} className="text-center text-[10px] font-mono opacity-50 relative -top-2" style={{ height: `${PIXELS_PER_HOUR}px` }}>
+                {h.toString().padStart(2, '0')}:00
+              </div>
+            ))}
+          </div>
+
+          {/* Days Columns */}
+          <div className="flex-1 flex">
+            {/* Desktop: Show All. Mobile: Show Selected */}
+            {DAYS.map((dayName, idx) => (
+              <div 
+                key={dayName} 
+                className={`flex-1 min-w-[100px] flex flex-col ${
+                  // Logic to hide non-selected days on mobile
+                  'md:flex'
+                } ${selectedDayMobile !== idx ? 'hidden md:flex' : 'flex'}`}
+              >
+                {/* Column Header */}
+                <div className={`text-center py-3 font-black uppercase text-[10px] tracking-widest sticky top-0 z-10 border-b backdrop-blur-sm ${
+                  isLight ? 'bg-white/90 border-zinc-100 text-zinc-600' : 'bg-[#0c0c0e]/90 border-zinc-800 text-zinc-400'
+                }`}>
+                  {dayName}
+                </div>
+                
+                {/* Column Content */}
+                {renderDayColumn(idx)}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* EDIT MODAL */}
+      {showModal && editingEvent && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className={`w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl border flex flex-col gap-6 animate-slide-in relative ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+            <button onClick={() => setShowModal(false)} className={`absolute top-6 right-6 p-2 rounded-full ${isLight ? 'hover:bg-zinc-100' : 'hover:bg-zinc-800'}`}><X size={20}/></button>
+            
+            <div>
+              <h3 className={`text-xl font-black mb-1 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                {editingEvent.id ? 'Editar Bloco' : 'Novo Bloco'}
+              </h3>
+              <p className="text-xs text-zinc-500 font-bold uppercase tracking-widest">
+                {DAYS[editingEvent.dayIndex || 0]}
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Início</label>
+                  <input type="time" value={editingEvent.startTime} onChange={e => setEditingEvent({...editingEvent, startTime: e.target.value})} className={`w-full p-3 rounded-xl font-bold border outline-none ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`} />
+                </div>
+                <div>
+                  <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Fim</label>
+                  <input type="time" value={editingEvent.endTime} onChange={e => setEditingEvent({...editingEvent, endTime: e.target.value})} className={`w-full p-3 rounded-xl font-bold border outline-none ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`} />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Tipo de Bloco</label>
+                <div className={`flex p-1 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+                  <button onClick={() => setEditingEvent({...editingEvent, type: 'study'})} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${editingEvent.type === 'study' ? `bg-${primaryColor}-600 text-white shadow-md` : 'text-zinc-500'}`}>Estudo (Foco)</button>
+                  <button onClick={() => setEditingEvent({...editingEvent, type: 'custom'})} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${editingEvent.type === 'custom' ? `bg-zinc-600 text-white shadow-md` : 'text-zinc-500'}`}>Manual</button>
+                </div>
+              </div>
+
+              {editingEvent.type === 'study' ? (
+                <div>
+                  <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Matéria</label>
+                  <select 
+                    value={editingEvent.subject} 
+                    onChange={e => setEditingEvent({...editingEvent, subject: e.target.value})}
+                    className={`w-full p-4 rounded-xl font-bold border outline-none ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`}
+                  >
+                    <option value="" disabled>Selecionar...</option>
+                    {state.subjects.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Título</label>
+                  <input 
+                    value={editingEvent.title || ''} 
+                    onChange={e => setEditingEvent({...editingEvent, title: e.target.value})}
+                    placeholder="Ex: Academia, Almoço..."
+                    className={`w-full p-4 rounded-xl font-bold border outline-none ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-4 pt-2">
+              {editingEvent.id && (
+                <button onClick={() => deleteEvent(editingEvent.id!)} className={`p-4 rounded-xl border transition-all ${isLight ? 'border-zinc-200 text-zinc-400 hover:text-red-500 hover:bg-red-50' : 'border-zinc-800 text-zinc-600 hover:text-red-500 hover:bg-red-900/10'}`}>
+                  <Trash2 size={20} />
+                </button>
+              )}
+              <button onClick={saveEvent} className={`flex-1 py-4 bg-${primaryColor}-600 text-white rounded-xl font-black uppercase tracking-widest shadow-lg hover:bg-${primaryColor}-500 transition-all flex items-center justify-center gap-2`}>
+                <Save size={18} /> Salvar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

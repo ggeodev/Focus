@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Menu } from 'lucide-react';
 import { 
   Tab, AppState, StudyLog, QuestionData, UserSettings, 
-  TimerMode, PomoState, StudyBlock, TopicMetadata, RevisaoItem
+  TimerMode, PomoState, StudyBlock, TopicMetadata, RevisaoItem, ScheduleEvent
 } from './types';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
@@ -81,6 +81,7 @@ const INITIAL_STATE: AppState = {
   metasSemanais: [],
   metasMensais: [], 
   cronograma: { 0: { materias: [] }, 1: { materias: [] }, 2: { materias: [] }, 3: { materias: [] }, 4: { materias: [] }, 5: { materias: [] }, 6: { materias: [] } },
+  detailedSchedule: [],
   studyBlocks: [],
   revisoes: [],
   projetos: [],
@@ -202,6 +203,9 @@ const App: React.FC = () => {
           if (!newState.hiddenSubjects) {
             newState.hiddenSubjects = [];
           }
+          if (!newState.detailedSchedule) {
+            newState.detailedSchedule = [];
+          }
           return newState;
         });
       }
@@ -250,31 +254,70 @@ const App: React.FC = () => {
     }
 
     if (appData.lastLoginDate !== today) {
+      // New Day: Generate blocks based on DETAILED SCHEDULE if available, otherwise fallback to simple schedule
       newBlocks = [];
-      scheduleForToday.forEach(materia => {
-        for (let i = 0; i < materia.blocos; i++) {
-          newBlocks.push({
-            id: Date.now().toString() + Math.random(),
-            subject: materia.nome,
-            status: 'open',
-            tasks: []
-          });
-        }
-      });
+      
+      const detailedForToday = (appData.detailedSchedule || []).filter(ev => ev.dayIndex === dayOfWeek && ev.type === 'study');
+      
+      if (detailedForToday.length > 0) {
+        // Use Detailed Schedule
+        detailedForToday.sort((a,b) => a.startTime.localeCompare(b.startTime)).forEach(ev => {
+           if (ev.subject) {
+             newBlocks.push({
+               id: Date.now().toString() + Math.random(),
+               subject: ev.subject,
+               startTime: ev.startTime,
+               status: 'open',
+               tasks: []
+             });
+           }
+        });
+      } else {
+        // Fallback to old schedule system
+        scheduleForToday.forEach(materia => {
+          for (let i = 0; i < materia.blocos; i++) {
+            newBlocks.push({
+              id: Date.now().toString() + Math.random(),
+              subject: materia.nome,
+              status: 'open',
+              tasks: []
+            });
+          }
+        });
+      }
+      
       newLastLoginDate = today;
       shouldUpdate = true;
-    } else if (appData.studyBlocks.length === 0 && scheduleForToday.length > 0) {
-       scheduleForToday.forEach(materia => {
-        for (let i = 0; i < materia.blocos; i++) {
-          newBlocks.push({
-            id: Date.now().toString() + Math.random(),
-            subject: materia.nome,
-            status: 'open',
-            tasks: []
+    } else if (appData.studyBlocks.length === 0) {
+       // Also try to populate if list is empty (e.g. first load)
+       const detailedForToday = (appData.detailedSchedule || []).filter(ev => ev.dayIndex === dayOfWeek && ev.type === 'study');
+       
+       if (detailedForToday.length > 0) {
+          detailedForToday.sort((a,b) => a.startTime.localeCompare(b.startTime)).forEach(ev => {
+             if (ev.subject) {
+               newBlocks.push({
+                 id: Date.now().toString() + Math.random(),
+                 subject: ev.subject,
+                 startTime: ev.startTime,
+                 status: 'open',
+                 tasks: []
+               });
+             }
           });
-        }
-      });
-      shouldUpdate = true;
+          shouldUpdate = true;
+       } else if (scheduleForToday.length > 0) {
+          scheduleForToday.forEach(materia => {
+            for (let i = 0; i < materia.blocos; i++) {
+              newBlocks.push({
+                id: Date.now().toString() + Math.random(),
+                subject: materia.nome,
+                status: 'open',
+                tasks: []
+              });
+            }
+          });
+          shouldUpdate = true;
+       }
     }
 
     if (shouldUpdate) {
@@ -286,7 +329,7 @@ const App: React.FC = () => {
         metasSemanais: newMetas
       }));
     }
-  }, [isDataLoaded, appData.lastLoginDate, appData.lastWeeklyReset, appData.cronograma, updateState, appData.studyBlocks.length, appData.metasSemanais]);
+  }, [isDataLoaded, appData.lastLoginDate, appData.lastWeeklyReset, appData.cronograma, appData.detailedSchedule, updateState, appData.studyBlocks.length, appData.metasSemanais]);
 
   // --- TIMER LOGIC (GLOBAL) ---
   useEffect(() => {
@@ -577,21 +620,6 @@ const App: React.FC = () => {
 
   const handleUpdateBlocks = useCallback((newBlocks: StudyBlock[]) => {
     updateState(prev => {
-      const oldBlocks = prev.studyBlocks || [];
-      if (newBlocks.length < oldBlocks.length) {
-        const missingBlock = oldBlocks.find(ob => !newBlocks.some(nb => nb.id === ob.id));
-        if (missingBlock) {
-          const currentDayIndex = new Date().getDay();
-          const daySchedule = prev.cronograma[currentDayIndex] || { materias: [] };
-          const newMaterias = daySchedule.materias.map(m => {
-            if (m.nome === missingBlock.subject) {
-              return { ...m, blocos: Math.max(0, m.blocos - 1) };
-            }
-            return m;
-          }).filter(m => m.blocos > 0);
-          return { ...prev, studyBlocks: newBlocks, cronograma: { ...prev.cronograma, [currentDayIndex]: { materias: newMaterias } } };
-        }
-      }
       return { ...prev, studyBlocks: newBlocks };
     });
   }, [updateState]);

@@ -66,8 +66,8 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
       fixed inset-y-4 left-4 z-40 w-64 flex flex-col shrink-0 transition-all duration-500 rounded-[2.5rem]
       md:relative md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-[120%]'}
       ${isLight 
-        ? 'bg-white/80 backdrop-blur-2xl shadow-2xl border border-white/50' 
-        : 'bg-black/20 backdrop-blur-2xl border border-white/5 shadow-2xl'}
+        ? 'bg-white/90 backdrop-blur-2xl shadow-2xl border border-zinc-100' 
+        : 'bg-[#0f0f11]/85 backdrop-blur-3xl border border-white/10 shadow-2xl'}
     `}>
       <div className={`p-8 mb-2 flex items-center gap-3`}>
         <div className={`w-10 h-10 bg-gradient-to-br from-${primaryColor}-500 to-${primaryColor}-700 rounded-xl flex items-center justify-center font-black text-white shadow-lg shadow-${primaryColor}-600/30 transform hover:scale-110 transition-transform`}>F</div>
