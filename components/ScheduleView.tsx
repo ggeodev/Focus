@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Clock, Plus, Trash2, Edit3, X, Save, Zap } from 'lucide-react';
 import { AppState, ScheduleEvent } from '../types';
 
@@ -8,25 +8,50 @@ interface ScheduleViewProps {
   updateState: (updater: (prev: AppState) => AppState) => void;
   theme: 'dark' | 'light';
   t: any;
+  onSync: () => void; // Trigger sync with Focus tab
 }
 
 const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 06:00 to 23:00
+const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 to 23:00 (24h)
 
 // Configuração Visual (Compacta)
-const PIXELS_PER_HOUR = 60; // Antes era 120
-const PIXELS_PER_MINUTE = 1; // Antes era 2
+const PIXELS_PER_HOUR = 60; 
+const PIXELS_PER_MINUTE = 1; 
 const TOTAL_HEIGHT = HOURS.length * PIXELS_PER_HOUR;
 
-const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, t }) => {
+const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, t, onSync }) => {
   const isLight = theme === 'light';
   const primaryColor = state.settings.primaryColor || 'indigo';
   
   const [selectedDayMobile, setSelectedDayMobile] = useState(new Date().getDay());
   const [editingEvent, setEditingEvent] = useState<Partial<ScheduleEvent> | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [currentTimeOffset, setCurrentTimeOffset] = useState(0);
+
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const events = state.detailedSchedule || [];
+
+  // Update current time line every minute
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      const minutes = (now.getHours() * 60) + now.getMinutes();
+      setCurrentTimeOffset(minutes * PIXELS_PER_MINUTE);
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 60000);
+    
+    // Auto-scroll to current time on mount
+    setTimeout(() => {
+        if(containerRef.current) {
+            const scrollPos = (new Date().getHours() * 60 * PIXELS_PER_MINUTE) - 100;
+            containerRef.current.scrollTop = Math.max(0, scrollPos);
+        }
+    }, 100);
+
+    return () => clearInterval(interval);
+  }, []);
 
   // --- CRUD ---
   const saveEvent = () => {
@@ -49,7 +74,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
       const newEvents = prev.detailedSchedule ? [...prev.detailedSchedule] : [];
       
       const eventToSave: ScheduleEvent = {
-        id: editingEvent.id || Date.now().toString(),
+        id: editingEvent.id || Date.now().toString() + Math.random(),
         dayIndex: editingEvent.dayIndex!,
         startTime: editingEvent.startTime,
         endTime: editingEvent.endTime,
@@ -71,22 +96,26 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
       return { ...prev, detailedSchedule: newEvents };
     });
     
+    // Trigger sync immediately after state update propagates
+    setTimeout(onSync, 50); 
+    
     setShowModal(false);
     setEditingEvent(null);
   };
 
   const deleteEvent = (id: string) => {
-    // Confirmação removida conforme solicitado
     updateState(prev => ({
       ...prev,
       detailedSchedule: (prev.detailedSchedule || []).filter(e => e.id !== id)
     }));
+    setTimeout(onSync, 50);
     setShowModal(false);
   };
 
   const openNewEvent = (dayIndex: number, hour?: number) => {
-    const start = hour ? `${hour.toString().padStart(2, '0')}:00` : "08:00";
-    const end = hour ? `${(hour+1).toString().padStart(2, '0')}:00` : "09:00";
+    const currentHour = hour !== undefined ? hour : new Date().getHours();
+    const start = `${currentHour.toString().padStart(2, '0')}:00`;
+    const end = `${((currentHour+1)%24).toString().padStart(2, '0')}:00`;
     
     setEditingEvent({
       dayIndex,
@@ -105,47 +134,55 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
 
   // --- RENDER HELPERS ---
   const getEventStyle = (event: ScheduleEvent) => {
-    // Calculate position based on time (assuming 06:00 start for visual grid)
     const startHour = parseInt(event.startTime.split(':')[0]);
     const startMin = parseInt(event.startTime.split(':')[1]);
     const endHour = parseInt(event.endTime.split(':')[0]);
     const endMin = parseInt(event.endTime.split(':')[1]);
 
-    const startMinutes = (startHour * 60) + startMin;
-    const endMinutes = (endHour * 60) + endMin;
+    let startMinutes = (startHour * 60) + startMin;
+    let endMinutes = (endHour * 60) + endMin;
+    
+    // Handle midnight crossing (simple fix: clamp to 24h for view)
+    if (endMinutes < startMinutes) endMinutes = 24 * 60; 
+
     const durationMinutes = endMinutes - startMinutes;
     
-    // Grid starts at 06:00 (360 mins)
-    const offsetMinutes = startMinutes - 360; 
-    
     return {
-      top: `${offsetMinutes * PIXELS_PER_MINUTE}px`,
-      height: `${durationMinutes * PIXELS_PER_MINUTE}px`,
-      backgroundColor: event.type === 'study' 
-        ? (state.subjectColors[event.subject || ''] || primaryColor) + '30' // 30 opacity
+      top: `${startMinutes * PIXELS_PER_MINUTE}px`,
+      height: `${Math.max(20, durationMinutes * PIXELS_PER_MINUTE)}px`,
+      background: event.type === 'study' 
+        ? `linear-gradient(135deg, ${state.subjectColors[event.subject || ''] || primaryColor}40 0%, ${state.subjectColors[event.subject || ''] || primaryColor}20 100%)`
         : (isLight ? '#f4f4f5' : '#27272a'),
-      borderColor: event.type === 'study' 
-        ? (state.subjectColors[event.subject || ''] || primaryColor) 
-        : (isLight ? '#d4d4d8' : '#52525b'),
-      color: event.type === 'study'
-        ? (state.subjectColors[event.subject || ''] || primaryColor)
-        : (isLight ? '#52525b' : '#a1a1aa')
+      borderLeft: `4px solid ${event.type === 'study' ? (state.subjectColors[event.subject || ''] || primaryColor) : (isLight ? '#d4d4d8' : '#52525b')}`,
+      color: isLight ? '#18181b' : '#f4f4f5',
+      boxShadow: `0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)`
     };
   };
 
   const renderDayColumn = (dayIndex: number) => {
     const dayEvents = events.filter(e => e.dayIndex === dayIndex);
+    const isToday = dayIndex === new Date().getDay();
     
     return (
-      <div className="relative border-r border-dashed border-opacity-10 border-gray-500 w-full" style={{ height: `${TOTAL_HEIGHT}px` }}>
+      <div className="relative border-r border-dashed border-opacity-5 border-gray-500 w-full group/col" style={{ height: `${TOTAL_HEIGHT}px` }}>
         {/* Grid Lines */}
         {HOURS.map(h => (
           <div key={h} 
-               className={`absolute w-full border-b border-dashed ${isLight ? 'border-zinc-100' : 'border-zinc-800/50'}`} 
-               style={{ top: `${(h-6)*PIXELS_PER_HOUR}px`, height: `${PIXELS_PER_HOUR}px` }} 
+               className={`absolute w-full border-b border-dashed transition-colors ${isLight ? 'border-zinc-100 hover:bg-zinc-50' : 'border-zinc-800/50 hover:bg-white/5'}`} 
+               style={{ top: `${h*PIXELS_PER_HOUR}px`, height: `${PIXELS_PER_HOUR}px` }} 
                onClick={() => openNewEvent(dayIndex, h)}>
           </div>
         ))}
+
+        {/* Current Time Line */}
+        {isToday && (
+            <div 
+                className="absolute w-full border-t-2 border-red-500 z-10 pointer-events-none flex items-center"
+                style={{ top: `${currentTimeOffset}px` }}
+            >
+                <div className="w-2 h-2 rounded-full bg-red-500 -ml-1 shadow-[0_0_8px_red]"></div>
+            </div>
+        )}
 
         {/* Events */}
         {dayEvents.map(ev => {
@@ -154,15 +191,15 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
             <div 
               key={ev.id}
               onClick={(e) => { e.stopPropagation(); openEditEvent(ev); }}
-              className="absolute left-1 right-1 rounded-lg border-l-4 p-1.5 cursor-pointer transition-all hover:brightness-110 shadow-sm overflow-hidden flex flex-col justify-start"
+              className={`absolute left-1 right-1 rounded-lg p-2 cursor-pointer transition-all hover:scale-[1.02] hover:z-20 overflow-hidden flex flex-col justify-start backdrop-blur-sm border border-white/5`}
               style={style}
             >
               <div className="flex justify-between items-start">
-                <span className="truncate font-bold leading-tight text-[10px] md:text-xs pr-1">
+                <span className="truncate font-black leading-tight text-[10px] md:text-xs pr-1">
                     {ev.type === 'study' ? ev.subject : ev.title}
                 </span>
               </div>
-              <span className="uppercase tracking-wider opacity-70 text-[8px] mt-0.5">
+              <span className="uppercase tracking-wider opacity-60 text-[8px] mt-0.5 font-bold">
                 {ev.startTime} - {ev.endTime}
               </span>
             </div>
@@ -183,7 +220,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
           <div>
             <h1 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.cronograma}</h1>
             <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium hidden md:block`}>
-              Organize seus blocos de foco e compromissos.
+              Fluxo contínuo 24h. Sincronização automática com Foco.
             </p>
           </div>
         </div>
@@ -213,13 +250,16 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
       </div>
 
       {/* SCHEDULE GRID CONTAINER */}
-      <div className={`flex-1 overflow-y-auto custom-scrollbar relative rounded-3xl border shadow-xl ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+      <div 
+        ref={containerRef}
+        className={`flex-1 overflow-y-auto custom-scrollbar relative rounded-3xl border shadow-2xl ${isLight ? 'bg-white border-zinc-200 shadow-zinc-200/50' : 'bg-[#0c0c0e] border-zinc-800 shadow-black/50'}`}
+      >
         
         <div className="flex min-w-[600px] md:min-w-full">
           {/* Time Column */}
-          <div className={`w-12 shrink-0 flex flex-col pt-4 border-r ${isLight ? 'border-zinc-100 bg-zinc-50' : 'border-zinc-800 bg-zinc-900/50'} sticky left-0 z-20`}>
+          <div className={`w-12 shrink-0 flex flex-col pt-0 border-r ${isLight ? 'border-zinc-100 bg-zinc-50' : 'border-zinc-800 bg-zinc-900/50'} sticky left-0 z-30`}>
             {HOURS.map(h => (
-              <div key={h} className="text-center text-[10px] font-mono opacity-50 relative -top-2" style={{ height: `${PIXELS_PER_HOUR}px` }}>
+              <div key={h} className="text-center text-[9px] font-bold font-mono opacity-40 relative -top-2" style={{ height: `${PIXELS_PER_HOUR}px` }}>
                 {h.toString().padStart(2, '0')}:00
               </div>
             ))}
@@ -237,9 +277,9 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                 } ${selectedDayMobile !== idx ? 'hidden md:flex' : 'flex'}`}
               >
                 {/* Column Header */}
-                <div className={`text-center py-3 font-black uppercase text-[10px] tracking-widest sticky top-0 z-10 border-b backdrop-blur-sm ${
-                  isLight ? 'bg-white/90 border-zinc-100 text-zinc-600' : 'bg-[#0c0c0e]/90 border-zinc-800 text-zinc-400'
-                }`}>
+                <div className={`text-center py-3 font-black uppercase text-[10px] tracking-widest sticky top-0 z-20 border-b backdrop-blur-md ${
+                  isLight ? 'bg-white/80 border-zinc-100 text-zinc-600' : 'bg-[#0c0c0e]/80 border-zinc-800 text-zinc-400'
+                } ${idx === new Date().getDay() ? (isLight ? 'text-indigo-600 bg-indigo-50/50' : 'text-indigo-400 bg-indigo-900/20') : ''}`}>
                   {dayName}
                 </div>
                 

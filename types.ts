@@ -66,6 +66,7 @@ export interface StudyBlockTask {
 
 export interface StudyBlock {
   id: string;
+  scheduleId?: string; // Link to ScheduleEvent to prevent duplicates
   subject: string;
   startTime?: string; // HH:MM
   status: 'open' | 'completed';

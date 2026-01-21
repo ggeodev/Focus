@@ -222,6 +222,67 @@ const App: React.FC = () => {
     });
   }, []);
 
+  // --- SYNC ENGINE: SCHEDULE TO FOCUS ---
+  const syncScheduleToFocus = useCallback(() => {
+    setAppDataState(prev => {
+      const dayOfWeek = new Date().getDay();
+      const todayEvents = (prev.detailedSchedule || []).filter(ev => ev.dayIndex === dayOfWeek && ev.type === 'study');
+      
+      const currentBlocks = [...(prev.studyBlocks || [])];
+      let hasChanges = false;
+
+      // 1. Add missing blocks from schedule
+      todayEvents.forEach(evt => {
+        const existingBlock = currentBlocks.find(b => b.scheduleId === evt.id);
+        if (!existingBlock) {
+          // Create new block linked to schedule event
+          if (evt.subject) {
+            currentBlocks.push({
+              id: Date.now().toString() + Math.random(), // Unique instance ID
+              scheduleId: evt.id, // Link to schedule
+              subject: evt.subject,
+              startTime: evt.startTime,
+              status: 'open',
+              tasks: []
+            });
+            hasChanges = true;
+          }
+        } else {
+          // Update existing block details if changed in schedule
+          if (existingBlock.subject !== evt.subject || existingBlock.startTime !== evt.startTime) {
+            existingBlock.subject = evt.subject || existingBlock.subject;
+            existingBlock.startTime = evt.startTime || existingBlock.startTime;
+            hasChanges = true;
+          }
+        }
+      });
+
+      // 2. Remove blocks that were deleted from schedule (only if they are open)
+      // We keep manual blocks (those without scheduleId)
+      const validScheduleIds = new Set(todayEvents.map(e => e.id));
+      const filteredBlocks = currentBlocks.filter(b => {
+        if (b.scheduleId) {
+          // If it has a schedule ID, it must exist in today's events OR be completed/started? 
+          // For now, let's sync strictly: if removed from schedule, remove from focus (unless active).
+          if (!validScheduleIds.has(b.scheduleId) && b.status === 'open' && b.id !== activeBlockId) {
+            hasChanges = true;
+            return false; 
+          }
+        }
+        return true;
+      });
+
+      // Sort by time
+      filteredBlocks.sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+
+      if (!hasChanges) return prev; // No unnecessary updates
+
+      const nextState = { ...prev, studyBlocks: filteredBlocks };
+      saveData('focus-app-data', nextState);
+      return nextState;
+    });
+  }, [activeBlockId]);
+
   const handleDeleteSubject = useCallback((name: string) => {
     if (!confirm(`Tem certeza que deseja excluir "${name}" e todos os seus dados?`)) return;
     updateState(prev => {
@@ -238,11 +299,8 @@ const App: React.FC = () => {
     if (!isDataLoaded) return;
     const today = getTodayISO();
     const startOfWeek = getStartOfWeekISO();
-    const dayOfWeek = new Date().getDay();
-    const scheduleForToday = appData.cronograma?.[dayOfWeek]?.materias || [];
     
     let shouldUpdate = false;
-    let newBlocks = [...(appData.studyBlocks || [])];
     let newLastLoginDate = appData.lastLoginDate;
     let newLastWeeklyReset = appData.lastWeeklyReset;
     let newMetas = appData.metasSemanais;
@@ -254,82 +312,32 @@ const App: React.FC = () => {
     }
 
     if (appData.lastLoginDate !== today) {
-      // New Day: Generate blocks based on DETAILED SCHEDULE if available, otherwise fallback to simple schedule
-      newBlocks = [];
-      
-      const detailedForToday = (appData.detailedSchedule || []).filter(ev => ev.dayIndex === dayOfWeek && ev.type === 'study');
-      
-      if (detailedForToday.length > 0) {
-        // Use Detailed Schedule
-        detailedForToday.sort((a,b) => a.startTime.localeCompare(b.startTime)).forEach(ev => {
-           if (ev.subject) {
-             newBlocks.push({
-               id: Date.now().toString() + Math.random(),
-               subject: ev.subject,
-               startTime: ev.startTime,
-               status: 'open',
-               tasks: []
-             });
-           }
-        });
-      } else {
-        // Fallback to old schedule system
-        scheduleForToday.forEach(materia => {
-          for (let i = 0; i < materia.blocos; i++) {
-            newBlocks.push({
-              id: Date.now().toString() + Math.random(),
-              subject: materia.nome,
-              status: 'open',
-              tasks: []
-            });
-          }
-        });
+      // New Day: Force full sync/reset
+      updateState(prev => {
+         // Clear old blocks
+         return {
+           ...prev,
+           lastLoginDate: today,
+           lastWeeklyReset: newLastWeeklyReset,
+           metasSemanais: newMetas,
+           studyBlocks: [] // Clear first, then sync will populate
+         };
+      });
+      // Trigger sync in next tick
+      setTimeout(syncScheduleToFocus, 100);
+    } else {
+      // Same day, check if sync needed (e.g. first load of the day)
+      if (shouldUpdate) {
+        updateState(prev => ({
+          ...prev,
+          lastWeeklyReset: newLastWeeklyReset,
+          metasSemanais: newMetas
+        }));
       }
-      
-      newLastLoginDate = today;
-      shouldUpdate = true;
-    } else if (appData.studyBlocks.length === 0) {
-       // Also try to populate if list is empty (e.g. first load)
-       const detailedForToday = (appData.detailedSchedule || []).filter(ev => ev.dayIndex === dayOfWeek && ev.type === 'study');
-       
-       if (detailedForToday.length > 0) {
-          detailedForToday.sort((a,b) => a.startTime.localeCompare(b.startTime)).forEach(ev => {
-             if (ev.subject) {
-               newBlocks.push({
-                 id: Date.now().toString() + Math.random(),
-                 subject: ev.subject,
-                 startTime: ev.startTime,
-                 status: 'open',
-                 tasks: []
-               });
-             }
-          });
-          shouldUpdate = true;
-       } else if (scheduleForToday.length > 0) {
-          scheduleForToday.forEach(materia => {
-            for (let i = 0; i < materia.blocos; i++) {
-              newBlocks.push({
-                id: Date.now().toString() + Math.random(),
-                subject: materia.nome,
-                status: 'open',
-                tasks: []
-              });
-            }
-          });
-          shouldUpdate = true;
-       }
+      // Always try to sync on load to catch up
+      syncScheduleToFocus();
     }
-
-    if (shouldUpdate) {
-      updateState(prev => ({
-        ...prev,
-        lastLoginDate: newLastLoginDate,
-        lastWeeklyReset: newLastWeeklyReset,
-        studyBlocks: newBlocks,
-        metasSemanais: newMetas
-      }));
-    }
-  }, [isDataLoaded, appData.lastLoginDate, appData.lastWeeklyReset, appData.cronograma, appData.detailedSchedule, updateState, appData.studyBlocks.length, appData.metasSemanais]);
+  }, [isDataLoaded, appData.lastLoginDate, appData.lastWeeklyReset]);
 
   // --- TIMER LOGIC (GLOBAL) ---
   useEffect(() => {
@@ -740,7 +748,7 @@ const App: React.FC = () => {
         )}
 
         {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
+        {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} onSync={syncScheduleToFocus} />}
         {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'roteiros' && <RoadmapsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'biblioteca' && <LibraryView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
