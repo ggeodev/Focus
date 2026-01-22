@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Clock, Plus, Trash2, Edit3, X, Save, Zap } from 'lucide-react';
+import { Clock, Plus, Trash2, Edit3, X, Save, Zap, ChevronRight } from 'lucide-react';
 import { AppState, ScheduleEvent } from '../types';
 
 interface ScheduleViewProps {
@@ -8,16 +8,17 @@ interface ScheduleViewProps {
   updateState: (updater: (prev: AppState) => AppState) => void;
   theme: 'dark' | 'light';
   t: any;
-  onSync: () => void; // Trigger sync with Focus tab
+  onSync: () => void;
 }
 
 const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 to 23:00 (24h)
+const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 to 23:00
 
-// Configuração Visual (Maior)
-const PIXELS_PER_HOUR = 100; // Increased size
+// Configuração Visual
+const PIXELS_PER_HOUR = 100; 
 const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60; 
 const TOTAL_HEIGHT = HOURS.length * PIXELS_PER_HOUR;
+const HEADER_HEIGHT_CLASS = "h-12"; // Altura fixa para alinhamento (48px)
 
 const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, t, onSync }) => {
   const isLight = theme === 'light';
@@ -96,7 +97,6 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
       return { ...prev, detailedSchedule: newEvents };
     });
     
-    // Trigger sync immediately after state update propagates
     setTimeout(onSync, 50); 
     
     setShowModal(false);
@@ -142,7 +142,6 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     let startMinutes = (startHour * 60) + startMin;
     let endMinutes = (endHour * 60) + endMin;
     
-    // Handle midnight crossing (simple fix: clamp to 24h for view)
     if (endMinutes < startMinutes) endMinutes = 24 * 60; 
 
     const durationMinutes = endMinutes - startMinutes;
@@ -257,28 +256,43 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         
         <div className="flex min-w-[600px] md:min-w-full">
           {/* Time Column */}
-          <div className={`w-12 shrink-0 flex flex-col pt-0 border-r ${isLight ? 'border-zinc-100 bg-zinc-50' : 'border-zinc-800 bg-zinc-900/50'} sticky left-0 z-30`}>
+          <div className={`w-14 shrink-0 flex flex-col border-r ${isLight ? 'border-zinc-100 bg-zinc-50' : 'border-zinc-800 bg-zinc-900/50'} sticky left-0 z-30`}>
+            {/* Header Spacer - FIXED HEIGHT & STICKY TOP to match Day Headers */}
+            <div className={`${HEADER_HEIGHT_CLASS} border-b ${isLight ? 'border-zinc-100 bg-zinc-50' : 'border-zinc-800 bg-zinc-900'} sticky top-0 z-40 flex items-center justify-center`}>
+               <Clock size={16} className={isLight ? 'text-zinc-400' : 'text-zinc-600'} />
+            </div>
+            
+            {/* Time Slots */}
             {HOURS.map(h => (
-              <div key={h} className="text-center text-[9px] font-bold font-mono opacity-40 relative -top-2" style={{ height: `${PIXELS_PER_HOUR}px` }}>
-                {h.toString().padStart(2, '0')}:00
+              <div key={h} className="relative w-full" style={{ height: `${PIXELS_PER_HOUR}px` }}>
+                {/* 
+                   Fix for 00:00 cutoff:
+                   If h=0 (00:00), push top down slightly (top-1) instead of centering (-translate-y-1/2).
+                   This prevents the sticky header from covering the top of the number 00.
+                */}
+                <div className={`absolute right-2 text-xs font-black font-mono ${isLight ? 'text-zinc-400' : 'text-zinc-500'} ${h === 0 ? 'top-1' : 'top-0 -translate-y-1/2'}`}>
+                  {h.toString().padStart(2, '0')}:00
+                </div>
+                {/* Meia hora marker opcional */}
+                <div className={`absolute top-1/2 right-2 text-[8px] font-bold font-mono opacity-30 ${isLight ? 'text-zinc-400' : 'text-zinc-600'} -translate-y-1/2`}>
+                  :30
+                </div>
               </div>
             ))}
           </div>
 
           {/* Days Columns */}
           <div className="flex-1 flex">
-            {/* Desktop: Show All. Mobile: Show Selected */}
             {DAYS.map((dayName, idx) => (
               <div 
                 key={dayName} 
-                className={`flex-1 min-w-[100px] flex flex-col ${
-                  // Logic to hide non-selected days on mobile
-                  'md:flex'
-                } ${selectedDayMobile !== idx ? 'hidden md:flex' : 'flex'}`}
+                className={`flex-1 min-w-[100px] flex flex-col ${selectedDayMobile !== idx ? 'hidden md:flex' : 'flex'}`}
               >
-                {/* Column Header */}
-                <div className={`text-center py-3 font-black uppercase text-[10px] tracking-widest sticky top-0 z-20 border-b backdrop-blur-md ${
-                  isLight ? 'bg-white/80 border-zinc-100 text-zinc-600' : 'bg-[#0c0c0e]/80 border-zinc-800 text-zinc-400'
+                {/* Column Header - FIXED HEIGHT & STICKY TOP */}
+                <div className={`${HEADER_HEIGHT_CLASS} flex items-center justify-center font-black uppercase text-[10px] tracking-widest sticky top-0 z-20 border-b backdrop-blur-md ${
+                  isLight 
+                    ? 'bg-white/90 border-zinc-100 text-zinc-600' 
+                    : 'bg-[#0c0c0e]/90 border-zinc-800 text-zinc-400'
                 } ${idx === new Date().getDay() ? (isLight ? 'text-indigo-600 bg-indigo-50/50' : 'text-indigo-400 bg-indigo-900/20') : ''}`}>
                   {dayName}
                 </div>
