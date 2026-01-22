@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
-import { BookCheck, Calendar, AlertCircle, CheckCircle2, History, TrendingUp, Info, Calculator, Layers, X, Save, Edit, Clock } from 'lucide-react';
+import { BookCheck, Calendar, AlertCircle, CheckCircle2, History, TrendingUp, Info, Calculator, Layers, X, Save, Edit, Clock, EyeOff } from 'lucide-react';
 import { AppState, RevisaoItem } from '../types';
 
 interface RevisionViewProps {
@@ -167,16 +167,24 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
           const isOverdue = rev.dataProxima < todayStr;
           const history = rev.historicoAcertos || [];
           const lastAcc = history.length > 0 ? history[history.length - 1] : null;
+          const isPassive = state.hiddenSubjects?.includes(rev.materia);
           
           return (
             <div key={rev.id} className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col justify-between group transition-all hover:scale-[1.02] ${
               isLight 
                 ? `bg-white border-zinc-100 hover:border-${primaryColor}-200` 
                 : `bg-[#0c0c0e] border-zinc-800 hover:border-${primaryColor}-500/20`
-            }`}>
+            } ${isPassive ? 'opacity-80 border-dashed bg-opacity-50' : ''}`}>
               <div className="mb-6">
                 <div className="flex justify-between items-start mb-2">
-                  <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg ${isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-900 text-zinc-500'}`}>{rev.materia}</span>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg ${isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-900 text-zinc-500'}`}>{rev.materia}</span>
+                    {isPassive && (
+                        <span className="text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg bg-zinc-800 text-zinc-400 flex items-center gap-1 border border-zinc-700">
+                            <EyeOff size={10} /> Passiva
+                        </span>
+                    )}
+                  </div>
                   {isOverdue && (
                     <div className="px-3 py-1 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-full text-[10px] font-black uppercase animate-pulse flex items-center gap-1">
                       <Clock size={10} /> Atrasada

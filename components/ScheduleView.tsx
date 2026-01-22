@@ -14,9 +14,9 @@ interface ScheduleViewProps {
 const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 to 23:00 (24h)
 
-// Configuração Visual (Compacta)
-const PIXELS_PER_HOUR = 60; 
-const PIXELS_PER_MINUTE = 1; 
+// Configuração Visual (Maior)
+const PIXELS_PER_HOUR = 100; // Increased size
+const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60; 
 const TOTAL_HEIGHT = HOURS.length * PIXELS_PER_HOUR;
 
 const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, t, onSync }) => {
@@ -45,7 +45,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     // Auto-scroll to current time on mount
     setTimeout(() => {
         if(containerRef.current) {
-            const scrollPos = (new Date().getHours() * 60 * PIXELS_PER_MINUTE) - 100;
+            const scrollPos = (new Date().getHours() * 60 * PIXELS_PER_MINUTE) - 150;
             containerRef.current.scrollTop = Math.max(0, scrollPos);
         }
     }, 100);
@@ -149,7 +149,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     
     return {
       top: `${startMinutes * PIXELS_PER_MINUTE}px`,
-      height: `${Math.max(20, durationMinutes * PIXELS_PER_MINUTE)}px`,
+      height: `${Math.max(30, durationMinutes * PIXELS_PER_MINUTE)}px`,
       background: event.type === 'study' 
         ? `linear-gradient(135deg, ${state.subjectColors[event.subject || ''] || primaryColor}40 0%, ${state.subjectColors[event.subject || ''] || primaryColor}20 100%)`
         : (isLight ? '#f4f4f5' : '#27272a'),
@@ -220,7 +220,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
           <div>
             <h1 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.cronograma}</h1>
             <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium hidden md:block`}>
-              Fluxo contínuo 24h. Sincronização automática com Foco.
+              Fluxo contínuo 24h.
             </p>
           </div>
         </div>

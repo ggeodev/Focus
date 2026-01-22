@@ -696,6 +696,7 @@ const App: React.FC = () => {
             logs={appData.logs} 
             subjects={appData.subjects} 
             questions={appData.questions}
+            questionLogs={appData.questionLogs}
             username={appData.settings.username} 
             t={t} 
             theme={appData.settings.theme} 

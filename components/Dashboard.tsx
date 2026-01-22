@@ -1,7 +1,7 @@
 
 import React, { useMemo } from 'react';
-import { Clock, Activity, Flame, Layout, Calendar, TrendingUp } from 'lucide-react';
-import { StudyLog, QuestionData } from '../types';
+import { Clock, Activity, Flame, Layout, Calendar, TrendingUp, CheckCircle2 } from 'lucide-react';
+import { StudyLog, QuestionData, QuestionLog } from '../types';
 import { formatTimeShort, getTodayISO, toLocalISO, calculateStreak } from '../utils';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
@@ -9,13 +9,14 @@ interface DashboardProps {
   logs: StudyLog[];
   subjects: string[];
   questions?: Record<string, QuestionData>;
+  questionLogs?: QuestionLog[];
   username?: string;
   theme?: 'dark' | 'light';
   t: any;
   primaryColor?: string;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, username = 'Usuário', theme = 'dark', t, primaryColor = 'indigo' }) => {
+const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, questionLogs = [], username = 'Usuário', theme = 'dark', t, primaryColor = 'indigo' }) => {
   const isLight = theme === 'light';
   
   const today = getTodayISO();
@@ -61,6 +62,29 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, u
       rate: total > 0 ? (correct / total) * 100 : 0 
     };
   }, [questions]);
+
+  // New: Weekly Questions Logic
+  const weeklyQuestions = useMemo(() => {
+    const now = new Date();
+    const day = now.getDay();
+    const diff = now.getDate() - day; 
+    const startOfWeek = new Date(now.setDate(diff));
+    startOfWeek.setHours(0, 0, 0, 0);
+
+    const logs = questionLogs.filter(l => new Date(l.date) >= startOfWeek);
+    const total = logs.reduce((acc, l) => acc + l.correct + l.incorrect, 0);
+    
+    const bySubject: Record<string, number> = {};
+    logs.forEach(l => {
+        bySubject[l.subject] = (bySubject[l.subject] || 0) + l.correct + l.incorrect;
+    });
+
+    const breakdown = Object.entries(bySubject)
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, count]) => ({ name, count }));
+
+    return { total, breakdown };
+  }, [questionLogs]);
 
   const recentSubjects = React.useMemo(() => {
     const seen = new Set();
@@ -140,25 +164,34 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, u
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* Performance Card */}
-        <div className={`p-8 rounded-[3rem] flex flex-col items-center justify-center text-center shadow-2xl transition-all duration-500 border relative overflow-hidden group ${
+        {/* NEW: Weekly Questions Card */}
+        <div className={`p-8 rounded-[3rem] shadow-2xl transition-all duration-500 border overflow-hidden relative group ${
           isLight ? 'bg-white border-zinc-100' : 'glass-panel'
         }`}>
-          <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/5 to-transparent pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
-          
-          <div className={`w-56 h-56 rounded-full border-8 flex items-center justify-center mb-6 relative ${isLight ? 'border-zinc-50' : 'border-white/5'}`}>
-             <div className={`text-7xl font-display font-bold tracking-tighter ${isLight ? 'text-zinc-900' : 'text-white'}`}>{questionSummary.rate.toFixed(0)}%</div>
-             <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
-               <circle cx="50" cy="50" r="46" fill="none" stroke={questionSummary.rate >= 70 ? "#10b981" : "#f59e0b"} strokeWidth="8" strokeDasharray="289" strokeDashoffset={289 - (289 * questionSummary.rate) / 100} strokeLinecap="round" className="drop-shadow-[0_0_10px_rgba(16,185,129,0.5)] transition-all duration-1000 ease-out" />
-             </svg>
-          </div>
-          
-          <span className={`text-[10px] font-black uppercase tracking-[0.3em] mb-2 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>{t.globalPerformance}</span>
-          <div className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase border backdrop-blur-md ${
-            isLight ? 'bg-zinc-100 text-zinc-600 border-zinc-200' : 'bg-white/5 text-zinc-300 border-white/10'
-          }`}>
-            {questionSummary.correct} / {questionSummary.total} Questões
-          </div>
+           <div className={`flex items-center gap-3 mb-6 ${isLight ? 'text-zinc-800' : 'text-white'}`}>
+              <CheckCircle2 size={24} className="text-emerald-500" />
+              <h3 className="font-black text-xl uppercase tracking-tighter">Questões na Semana</h3>
+           </div>
+           
+           <div className="mb-6 text-center">
+              <span className={`text-5xl font-black tracking-tight ${isLight ? 'text-zinc-900' : 'text-white'}`}>
+                {weeklyQuestions.total}
+              </span>
+              <p className={`text-[10px] font-bold uppercase tracking-widest mt-1 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Resolvidas</p>
+           </div>
+
+           <div className="space-y-2 max-h-[150px] overflow-y-auto custom-scrollbar pr-2">
+              {weeklyQuestions.breakdown.length > 0 ? weeklyQuestions.breakdown.map((item) => (
+                <div key={item.name} className={`flex items-center justify-between p-3 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-white/5 border-white/5'}`}>
+                   <span className={`text-xs font-bold truncate max-w-[70%] ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`}>{item.name}</span>
+                   <span className={`text-xs font-black font-mono ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`}>{item.count}</span>
+                </div>
+              )) : (
+                <div className="text-center py-4 opacity-40">
+                   <p className="text-[10px] font-bold uppercase">Sem dados nesta semana</p>
+                </div>
+              )}
+           </div>
         </div>
 
         {/* Recent Subjects & Mini Chart */}
