@@ -57,21 +57,28 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
 
   // --- DRAG AND DROP ---
   const handleDragStart = (e: React.DragEvent, id: string) => {
-    e.dataTransfer.setData('eventId', id);
-    setDraggingId(id);
+    e.stopPropagation();
+    e.dataTransfer.setData('text/plain', id);
+    e.dataTransfer.effectAllowed = "move";
+    // Defer setting state to avoid removing the element from DOM immediately which cancels drag in some browsers
+    setTimeout(() => setDraggingId(id), 0);
   };
 
   const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault(); // Necessary to allow dropping
+    e.preventDefault(); 
+    e.dataTransfer.dropEffect = "move";
   };
 
   const handleDrop = (e: React.DragEvent, dayIndex: number, hour: number) => {
     e.preventDefault();
-    const eventId = e.dataTransfer.getData('eventId');
+    const eventId = e.dataTransfer.getData('text/plain');
     if (!eventId) return;
 
     const event = events.find(ev => ev.id === eventId);
-    if (!event) return;
+    if (!event) {
+        setDraggingId(null);
+        return;
+    }
 
     // Calculate duration
     const startH = parseInt(event.startTime.split(':')[0]);
@@ -84,7 +91,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
 
     // New Start Time
     const newStartH = hour;
-    const newStartM = 0; // Snap to hour for simplicity, or could calculate offsetY
+    const newStartM = 0; // Snap to hour for simplicity
     
     const newEndTotalM = (newStartH * 60 + newStartM) + durationMinutes;
     const newEndH = Math.floor(newEndTotalM / 60) % 24;
@@ -100,7 +107,11 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         )
     }));
     
+    setDraggingId(null);
     setTimeout(onSync, 50);
+  };
+
+  const handleDragEnd = () => {
     setDraggingId(null);
   };
 
@@ -195,6 +206,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     if (endMinutes < startMinutes) endMinutes = 24 * 60; 
 
     const durationMinutes = endMinutes - startMinutes;
+    const isDragging = draggingId === event.id;
     
     return {
       top: `${startMinutes * PIXELS_PER_MINUTE}px`,
@@ -205,8 +217,9 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
       borderLeft: `4px solid ${event.type === 'study' ? (state.subjectColors[event.subject || ''] || primaryColor) : (isLight ? '#d4d4d8' : '#52525b')}`,
       color: isLight ? '#18181b' : '#f4f4f5',
       boxShadow: `0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)`,
-      opacity: draggingId === event.id ? 0.5 : 1,
-      zIndex: draggingId === event.id ? 50 : 10
+      opacity: isDragging ? 0.4 : 1,
+      zIndex: isDragging ? 50 : 10,
+      pointerEvents: draggingId ? 'none' : 'auto' // Allow drops on underlying grid
     };
   };
 
@@ -246,9 +259,10 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
               key={ev.id}
               draggable
               onDragStart={(e) => handleDragStart(e, ev.id)}
+              onDragEnd={handleDragEnd}
               onClick={(e) => { e.stopPropagation(); openEditEvent(ev); }}
               className={`absolute left-1 right-1 rounded-lg p-2 cursor-pointer transition-all hover:scale-[1.02] hover:z-20 overflow-hidden flex flex-col justify-start backdrop-blur-sm border border-white/5 select-none`}
-              style={style}
+              style={style as React.CSSProperties}
             >
               <div className="flex justify-between items-start pointer-events-none">
                 <span className="truncate font-black leading-tight text-[10px] md:text-xs pr-1">
