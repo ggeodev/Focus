@@ -3,11 +3,11 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Focus - Estudo & Produtividade</title>
     
     <!-- PWA Primary Meta Tags -->
-    <meta name="theme-color" content="#6366f1" />
+    <meta name="theme-color" content="#09090b" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Focus" />
@@ -17,7 +17,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     
     <style>
       :root {
@@ -27,17 +27,25 @@
 
       body {
         font-family: var(--font-sans);
-        background-color: #020203; /* Deepest black/gray */
+        background-color: #09090b;
         color: #f4f4f5;
         margin: 0;
         overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
       }
 
       h1, h2, h3, h4, h5, h6, .font-display {
         font-family: var(--font-display);
       }
 
-      /* Noise Texture Overlay */
+      /* Custom Selection Color */
+      ::selection {
+        background: rgba(99, 102, 241, 0.3);
+        color: white;
+      }
+
+      /* Noise Texture Overlay - Subtler */
       .bg-noise {
         position: fixed;
         top: 0;
@@ -46,8 +54,8 @@
         height: 100vh;
         z-index: 50;
         pointer-events: none;
-        opacity: 0.035;
-        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        opacity: 0.04;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
       }
 
       /* Mesh Gradient Animation */
@@ -59,83 +67,104 @@
         height: 100vh;
         z-index: -1;
         overflow: hidden;
-        background: #020203;
+        background: #09090b;
       }
       
       .blob {
         position: absolute;
         border-radius: 50%;
-        filter: blur(100px); /* Increased blur for softer background */
-        opacity: 0.25; /* Reduced opacity for more contrast with cards */
-        animation: float 25s infinite ease-in-out alternate;
+        filter: blur(80px);
+        opacity: 0.4;
+        animation: float 20s infinite ease-in-out alternate;
+        will-change: transform;
       }
 
       /* Light Theme Mesh Override */
       .light-theme .blob-cont { background: #f8fafc; }
-      .light-theme .blob { opacity: 0.2; filter: blur(80px); }
+      .light-theme .blob { opacity: 0.15; filter: blur(60px); }
 
       @keyframes float {
         0% { transform: translate(0, 0) scale(1); }
-        100% { transform: translate(100px, 50px) scale(1.1); }
+        50% { transform: translate(30px, 20px) scale(1.1); }
+        100% { transform: translate(-20px, 40px) scale(0.95); }
       }
 
-      /* Custom Scrollbar */
+      /* Custom Scrollbar - Slimmer & cleaner */
       .custom-scrollbar::-webkit-scrollbar {
-        width: 4px;
-        height: 4px;
+        width: 6px;
+        height: 6px;
       }
       .custom-scrollbar::-webkit-scrollbar-track {
         background: transparent;
       }
       .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.08);
         border-radius: 99px;
+        transition: background 0.2s;
       }
       .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.2);
       }
       
       .light-theme .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: rgba(0, 0, 0, 0.1);
+        background: rgba(0, 0, 0, 0.08);
       }
       .light-theme .custom-scrollbar::-webkit-scrollbar-thumb:hover {
         background: rgba(0, 0, 0, 0.2);
       }
 
-      /* Ultra Glass Panels - Enhanced Visibility */
+      /* Ultra Glass Panels - The "Premium" Look */
       .glass-panel {
-        background: rgba(22, 22, 24, 0.75); /* Darker, more opaque base */
-        backdrop-filter: blur(40px); /* Heavy blur */
-        -webkit-backdrop-filter: blur(40px);
-        border: 1px solid rgba(255, 255, 255, 0.08); /* Sharper border */
+        background: rgba(18, 18, 20, 0.65);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid rgba(255, 255, 255, 0.06);
         box-shadow: 
-          0 24px 48px -12px rgba(0, 0, 0, 0.6), /* Strong lift shadow */
-          0 0 0 1px rgba(0,0,0,0.2), /* Subtle rim */
-          inset 0 1px 0 rgba(255, 255, 255, 0.08); /* Top edge highlight */
+          0 4px 24px -1px rgba(0, 0, 0, 0.2),
+          0 0 0 1px rgba(0,0,0,0.2),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
       }
       
       .light-theme .glass-panel {
-        background: rgba(255, 255, 255, 0.90); /* Whiter, cleaner */
-        border: 1px solid rgba(255, 255, 255, 0.8);
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.6);
         box-shadow: 
-          0 20px 40px -12px rgba(0, 0, 0, 0.08),
-          0 2px 8px -2px rgba(0, 0, 0, 0.04),
+          0 4px 20px -2px rgba(0, 0, 0, 0.05),
+          0 10px 15px -3px rgba(0, 0, 0, 0.02),
           inset 0 0 0 1px rgba(255, 255, 255, 0.5);
       }
 
       /* Animations */
-      .animate-fade-in { animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-      .animate-slide-up { animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-      .animate-scale-in { animation: scaleIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+      .animate-fade-in { animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .animate-slide-up { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .animate-slide-down { animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .animate-scale-in { animation: scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
       
       @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-      @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-      @keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+      @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
 
-      .text-gradient {
-        background-clip: text;
-        -webkit-background-clip: text;
-        color: transparent;
+      /* Utility for subtle shines */
+      .animate-shine {
+        position: relative;
+        overflow: hidden;
+      }
+      .animate-shine::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 50%;
+        height: 100%;
+        background: linear-gradient(to right, transparent, rgba(255,255,255,0.1), transparent);
+        transform: skewX(-20deg);
+        animation: shine 3s infinite;
+      }
+      @keyframes shine {
+        0% { left: -100%; }
+        20% { left: 200%; }
+        100% { left: 200%; }
       }
     </style>
 <script type="importmap">

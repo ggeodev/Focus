@@ -109,7 +109,8 @@ const App: React.FC = () => {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
   // --- GLOBAL AUDIO STATE ---
-  const [activeSound, setActiveSound] = useState<'rain' | 'coffee' | 'ocean' | null>(null);
+  const [activeSound, setActiveSound] = useState<'rain' | 'coffee' | 'ocean' | 'youtube' | null>(null);
+  const [youtubeId, setYoutubeId] = useState('jfKfPfyJRdk'); // Default Lofi Girl
   const [volume, setVolume] = useState(0.5);
   const ambientAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -119,7 +120,7 @@ const App: React.FC = () => {
       ambientAudioRef.current.pause();
     }
 
-    if (activeSound) {
+    if (activeSound && activeSound !== 'youtube') {
       if (!ambientAudioRef.current) {
         ambientAudioRef.current = new Audio(SOUNDS[activeSound]);
         ambientAudioRef.current.loop = true;
@@ -138,7 +139,7 @@ const App: React.FC = () => {
       }
     } 
     
-    if (!activeSound && ambientAudioRef.current) {
+    if ((!activeSound || activeSound === 'youtube') && ambientAudioRef.current) {
        ambientAudioRef.current.pause();
     }
   }, [activeSound]);
@@ -291,7 +292,19 @@ const App: React.FC = () => {
       const newQuestions = { ...prev.questions }; delete newQuestions[name];
       const newTopics = { ...prev.topics }; delete newTopics[name];
       const newGoals = { ...prev.goals }; delete newGoals[name];
-      return { ...prev, subjects: newSubjects, hiddenSubjects: newHidden, questions: newQuestions, topics: newTopics, goals: newGoals };
+      
+      // Also delete from revisions
+      const newRevisoes = (prev.revisoes || []).filter(r => r.materia !== name);
+
+      return { 
+        ...prev, 
+        subjects: newSubjects, 
+        hiddenSubjects: newHidden, 
+        questions: newQuestions, 
+        topics: newTopics, 
+        goals: newGoals,
+        revisoes: newRevisoes
+      };
     });
   }, [updateState]);
 
@@ -669,12 +682,25 @@ const App: React.FC = () => {
   return (
     <div className={`flex h-screen overflow-hidden ${appData.settings.theme === 'light' ? 'bg-[#f8fafc] text-zinc-900 light-theme' : `text-[#f4f4f5]`}`}>
       
-      {/* Background Mesh Gradients */}
+      {/* Background Mesh Gradients - Enhanced */}
       <div className="blob-cont">
-        <div className={`blob w-[600px] h-[600px] top-[-100px] left-[-100px] bg-${primaryColor}-500`}></div>
-        <div className="blob w-[500px] h-[500px] bottom-[-100px] right-[-100px] bg-purple-600 animation-delay-2000"></div>
-        <div className="blob w-[400px] h-[400px] bottom-[20%] left-[20%] bg-emerald-500 animation-delay-4000"></div>
+        <div className={`blob w-[700px] h-[700px] top-[-100px] left-[-200px] bg-${primaryColor}-500/20 mix-blend-multiply filter blur-3xl opacity-30 animate-blob`}></div>
+        <div className="blob w-[600px] h-[600px] bottom-[-100px] right-[-100px] bg-purple-600/20 mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
+        <div className="blob w-[500px] h-[500px] bottom-[20%] left-[20%] bg-pink-600/20 mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000"></div>
       </div>
+
+      {/* Hidden YouTube Player */}
+      {activeSound === 'youtube' && (
+        <div className="hidden">
+          <iframe 
+            width="1" height="1" 
+            src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&loop=1&playlist=${youtubeId}&controls=0`} 
+            title="YouTube audio player" 
+            frameBorder="0" 
+            allow="autoplay" 
+          />
+        </div>
+      )}
 
       <Sidebar 
         activeTab={activeTab} 
@@ -686,7 +712,7 @@ const App: React.FC = () => {
         onExport={() => {}}
       />
       
-      <main className="flex-1 overflow-y-auto p-6 md:p-10 max-w-7xl mx-auto w-full relative custom-scrollbar z-10">
+      <main className="flex-1 overflow-y-auto p-6 md:p-10 max-w-7xl mx-auto w-full relative custom-scrollbar z-10 animate-fade-in">
         <button onClick={() => setIsSidebarOpen(true)} className="md:hidden mb-6 p-3 bg-white/10 backdrop-blur-md border border-white/5 rounded-xl">
           <Menu />
         </button>
@@ -744,6 +770,8 @@ const App: React.FC = () => {
             setActiveSound={setActiveSound}
             volume={volume}
             setVolume={setVolume}
+            youtubeId={youtubeId}
+            setYoutubeId={setYoutubeId}
             primaryColor={primaryColor}
           />
         )}

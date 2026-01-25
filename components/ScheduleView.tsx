@@ -15,7 +15,7 @@ const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sáb
 const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 to 23:00
 
 // Configuração Visual
-const PIXELS_PER_HOUR = 100; 
+const PIXELS_PER_HOUR = 80; 
 const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60; 
 const TOTAL_HEIGHT = HOURS.length * PIXELS_PER_HOUR;
 const HEADER_HEIGHT_CLASS = "h-12"; // Altura fixa para alinhamento (48px)
@@ -28,6 +28,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
   const [editingEvent, setEditingEvent] = useState<Partial<ScheduleEvent> | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [currentTimeOffset, setCurrentTimeOffset] = useState(0);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -53,6 +54,55 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
 
     return () => clearInterval(interval);
   }, []);
+
+  // --- DRAG AND DROP ---
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    e.dataTransfer.setData('eventId', id);
+    setDraggingId(id);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault(); // Necessary to allow dropping
+  };
+
+  const handleDrop = (e: React.DragEvent, dayIndex: number, hour: number) => {
+    e.preventDefault();
+    const eventId = e.dataTransfer.getData('eventId');
+    if (!eventId) return;
+
+    const event = events.find(ev => ev.id === eventId);
+    if (!event) return;
+
+    // Calculate duration
+    const startH = parseInt(event.startTime.split(':')[0]);
+    const startM = parseInt(event.startTime.split(':')[1]);
+    const endH = parseInt(event.endTime.split(':')[0]);
+    const endM = parseInt(event.endTime.split(':')[1]);
+    
+    let durationMinutes = (endH * 60 + endM) - (startH * 60 + startM);
+    if (durationMinutes < 0) durationMinutes += 24 * 60; // Handle overnight
+
+    // New Start Time
+    const newStartH = hour;
+    const newStartM = 0; // Snap to hour for simplicity, or could calculate offsetY
+    
+    const newEndTotalM = (newStartH * 60 + newStartM) + durationMinutes;
+    const newEndH = Math.floor(newEndTotalM / 60) % 24;
+    const newEndM = newEndTotalM % 60;
+
+    const newStartTime = `${newStartH.toString().padStart(2, '0')}:${newStartM.toString().padStart(2, '0')}`;
+    const newEndTime = `${newEndH.toString().padStart(2, '0')}:${newEndM.toString().padStart(2, '0')}`;
+
+    updateState(prev => ({
+        ...prev,
+        detailedSchedule: (prev.detailedSchedule || []).map(ev => 
+            ev.id === eventId ? { ...ev, dayIndex, startTime: newStartTime, endTime: newEndTime } : ev
+        )
+    }));
+    
+    setTimeout(onSync, 50);
+    setDraggingId(null);
+  };
 
   // --- CRUD ---
   const saveEvent = () => {
@@ -154,7 +204,9 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         : (isLight ? '#f4f4f5' : '#27272a'),
       borderLeft: `4px solid ${event.type === 'study' ? (state.subjectColors[event.subject || ''] || primaryColor) : (isLight ? '#d4d4d8' : '#52525b')}`,
       color: isLight ? '#18181b' : '#f4f4f5',
-      boxShadow: `0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)`
+      boxShadow: `0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)`,
+      opacity: draggingId === event.id ? 0.5 : 1,
+      zIndex: draggingId === event.id ? 50 : 10
     };
   };
 
@@ -164,12 +216,15 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     
     return (
       <div className="relative border-r border-dashed border-opacity-5 border-gray-500 w-full group/col" style={{ height: `${TOTAL_HEIGHT}px` }}>
-        {/* Grid Lines */}
+        {/* Grid Lines (Drop Targets) */}
         {HOURS.map(h => (
           <div key={h} 
                className={`absolute w-full border-b border-dashed transition-colors ${isLight ? 'border-zinc-100 hover:bg-zinc-50' : 'border-zinc-800/50 hover:bg-white/5'}`} 
                style={{ top: `${h*PIXELS_PER_HOUR}px`, height: `${PIXELS_PER_HOUR}px` }} 
-               onClick={() => openNewEvent(dayIndex, h)}>
+               onClick={() => openNewEvent(dayIndex, h)}
+               onDragOver={handleDragOver}
+               onDrop={(e) => handleDrop(e, dayIndex, h)}
+          >
           </div>
         ))}
 
@@ -189,16 +244,18 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
           return (
             <div 
               key={ev.id}
+              draggable
+              onDragStart={(e) => handleDragStart(e, ev.id)}
               onClick={(e) => { e.stopPropagation(); openEditEvent(ev); }}
-              className={`absolute left-1 right-1 rounded-lg p-2 cursor-pointer transition-all hover:scale-[1.02] hover:z-20 overflow-hidden flex flex-col justify-start backdrop-blur-sm border border-white/5`}
+              className={`absolute left-1 right-1 rounded-lg p-2 cursor-pointer transition-all hover:scale-[1.02] hover:z-20 overflow-hidden flex flex-col justify-start backdrop-blur-sm border border-white/5 select-none`}
               style={style}
             >
-              <div className="flex justify-between items-start">
+              <div className="flex justify-between items-start pointer-events-none">
                 <span className="truncate font-black leading-tight text-[10px] md:text-xs pr-1">
                     {ev.type === 'study' ? ev.subject : ev.title}
                 </span>
               </div>
-              <span className="uppercase tracking-wider opacity-60 text-[8px] mt-0.5 font-bold">
+              <span className="uppercase tracking-wider opacity-60 text-[8px] mt-0.5 font-bold pointer-events-none">
                 {ev.startTime} - {ev.endTime}
               </span>
             </div>
@@ -219,7 +276,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
           <div>
             <h1 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.cronograma}</h1>
             <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium hidden md:block`}>
-              Fluxo contínuo 24h.
+              Fluxo contínuo 24h. Arraste para mover.
             </p>
           </div>
         </div>

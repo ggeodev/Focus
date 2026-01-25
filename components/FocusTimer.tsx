@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Save, Check, X, Clock, Coffee, BookOpen, Layers, CheckCircle2, MoreVertical, Trash2, ListTodo, Plus, Play, Pause, RotateCcw, ChevronDown, MonitorPlay, Focus, Timer, Zap, Maximize2, Minimize2, CloudRain, Waves, Volume2, VolumeX, SkipForward } from 'lucide-react';
+import { Save, Check, X, Clock, Coffee, BookOpen, Layers, CheckCircle2, MoreVertical, Trash2, ListTodo, Plus, Play, Pause, RotateCcw, ChevronDown, MonitorPlay, Focus, Timer, Zap, Maximize2, Minimize2, CloudRain, Waves, Volume2, VolumeX, SkipForward, Youtube } from 'lucide-react';
 import { TimerMode, PomoState, StudyBlock } from '../types';
 import { formatTime } from '../utils';
 
@@ -49,10 +49,14 @@ interface FocusTimerProps {
   setActiveBlockId: (id: string | null) => void;
 
   // Audio Controls (Passed from App)
-  activeSound: 'rain' | 'coffee' | 'ocean' | null;
-  setActiveSound: (sound: 'rain' | 'coffee' | 'ocean' | null) => void;
+  activeSound: 'rain' | 'coffee' | 'ocean' | 'youtube' | null;
+  setActiveSound: (sound: 'rain' | 'coffee' | 'ocean' | 'youtube' | null) => void;
   volume: number;
   setVolume: (v: number) => void;
+  
+  // YouTube config
+  youtubeId?: string;
+  setYoutubeId?: (id: string) => void;
   
   primaryColor?: string;
 }
@@ -89,6 +93,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   setActiveSound,
   volume,
   setVolume,
+  youtubeId,
+  setYoutubeId,
   primaryColor = 'indigo'
 }) => {
   const isLight = theme === 'light';
@@ -101,6 +107,10 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   const [managingTasksBlockId, setManagingTasksBlockId] = useState<string | null>(null);
   const [modalNewTask, setModalNewTask] = useState('');
   const [isZenMode, setIsZenMode] = useState(false);
+  
+  // New: Youtube Input State
+  const [showYoutubeInput, setShowYoutubeInput] = useState(false);
+  const [tempYoutubeId, setTempYoutubeId] = useState(youtubeId || '');
 
   useEffect(() => {
     const handleClickOutside = () => setMenuOpenId(null);
@@ -116,6 +126,21 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
   }, [isZenMode]);
+
+  const handleUpdateYoutube = () => {
+    if (tempYoutubeId.trim() && setYoutubeId) {
+        // Extract ID if URL is pasted
+        let id = tempYoutubeId.trim();
+        const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+        const match = id.match(regExp);
+        if (match && match[2].length === 11) {
+            id = match[2];
+        }
+        setYoutubeId(id);
+        setShowYoutubeInput(false);
+        setActiveSound('youtube');
+    }
+  };
 
   // --- GRADIENT CIRCULAR PROGRESS ---
   const radius = 130;
@@ -419,6 +444,17 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
               <button onClick={() => setActiveSound('ocean')} className={`p-3 rounded-xl transition-all ${activeSound === 'ocean' ? 'bg-cyan-500 text-white shadow-lg' : 'text-zinc-400 hover:text-cyan-500'}`} title="Oceano">
                 <Waves size={18} />
               </button>
+              <button 
+                onClick={() => {
+                    if (activeSound === 'youtube') setShowYoutubeInput(true);
+                    else setActiveSound('youtube');
+                }} 
+                className={`p-3 rounded-xl transition-all ${activeSound === 'youtube' ? 'bg-red-600 text-white shadow-lg' : 'text-zinc-400 hover:text-red-500'}`} 
+                title="YouTube Playlist"
+                onDoubleClick={() => setShowYoutubeInput(true)}
+              >
+                <Youtube size={18} />
+              </button>
            </div>
 
            {/* Zen Mode Only: Save Button */}
@@ -447,6 +483,20 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
              </button>
            )}
         </div>
+
+        {/* YouTube Input Popover */}
+        {showYoutubeInput && (
+            <div className={`absolute bottom-24 z-50 p-4 rounded-2xl shadow-xl border flex gap-2 animate-slide-up ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+                <input 
+                    value={tempYoutubeId}
+                    onChange={(e) => setTempYoutubeId(e.target.value)}
+                    placeholder="Cole ID ou Link do YouTube"
+                    className={`p-2 rounded-lg text-xs font-bold outline-none border w-48 ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-zinc-950 border-zinc-700 text-white'}`}
+                />
+                <button onClick={handleUpdateYoutube} className="p-2 bg-red-600 text-white rounded-lg hover:bg-red-500"><Check size={14}/></button>
+                <button onClick={() => setShowYoutubeInput(false)} className={`p-2 rounded-lg ${isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-800 text-zinc-400'}`}><X size={14}/></button>
+            </div>
+        )}
 
         {/* 4. Subject Selector - MORE PROMINENT (Hidden in Zen) */}
         {!isZenMode && (

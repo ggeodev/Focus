@@ -66,8 +66,8 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
       fixed inset-y-4 left-4 z-40 w-64 flex flex-col shrink-0 transition-all duration-500 rounded-[2.5rem]
       md:relative md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-[120%]'}
       ${isLight 
-        ? 'bg-white/90 backdrop-blur-2xl shadow-2xl border border-zinc-100' 
-        : 'bg-[#0f0f11]/85 backdrop-blur-3xl border border-white/10 shadow-2xl'}
+        ? 'bg-white/80 backdrop-blur-2xl shadow-2xl border border-white/50' 
+        : 'bg-[#0f0f11]/80 backdrop-blur-2xl border border-white/10 shadow-2xl'}
     `}>
       <div className={`p-8 mb-2 flex items-center gap-3`}>
         <div className={`w-10 h-10 bg-gradient-to-br from-${primaryColor}-500 to-${primaryColor}-700 rounded-xl flex items-center justify-center font-black text-white shadow-lg shadow-${primaryColor}-600/30 transform hover:scale-110 transition-transform`}>F</div>
@@ -87,16 +87,16 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
                   <button
                     key={item.id}
                     onClick={() => onTabChange(item.id as Tab)}
-                    className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300 group relative overflow-hidden ${
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 group relative overflow-hidden ${
                       isActive
-                        ? 'text-white'
+                        ? 'text-white shadow-lg shadow-${primaryColor}-500/20 scale-[1.02]'
                         : isLight 
-                          ? 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900' 
+                          ? 'text-zinc-500 hover:bg-zinc-100/80 hover:text-zinc-900' 
                           : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-100'
                     }`}
                   >
                     {isActive && (
-                      <div className={`absolute inset-0 bg-gradient-to-r from-${primaryColor}-600 to-${primaryColor}-500 opacity-100 transition-opacity shadow-lg`}></div>
+                      <div className={`absolute inset-0 bg-gradient-to-r from-${primaryColor}-600 to-${primaryColor}-500 opacity-100 transition-opacity backdrop-blur-md`}></div>
                     )}
                     
                     <item.icon size={18} className={`relative z-10 transition-transform duration-300 group-hover:scale-110 ${isActive ? 'text-white' : ''}`} />
@@ -105,7 +105,7 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
                     </span>
                     
                     {isActive && (
-                      <div className="absolute right-4 w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_10px_white] animate-pulse z-10" />
+                      <div className="absolute right-4 w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_white] animate-pulse z-10" />
                     )}
                   </button>
                 );
