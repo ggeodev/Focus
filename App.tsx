@@ -684,9 +684,9 @@ const App: React.FC = () => {
       
       {/* Background Mesh Gradients - Enhanced */}
       <div className="blob-cont">
-        <div className={`blob w-[700px] h-[700px] top-[-100px] left-[-200px] bg-${primaryColor}-500/20 mix-blend-multiply filter blur-3xl opacity-30 animate-blob`}></div>
-        <div className="blob w-[600px] h-[600px] bottom-[-100px] right-[-100px] bg-purple-600/20 mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
-        <div className="blob w-[500px] h-[500px] bottom-[20%] left-[20%] bg-pink-600/20 mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000"></div>
+        <div className={`blob w-[700px] h-[700px] top-[-100px] left-[-200px] bg-${primaryColor}-600 opacity-60 filter blur-3xl animate-blob`}></div>
+        <div className="blob w-[600px] h-[600px] bottom-[-100px] right-[-100px] bg-purple-600 opacity-50 filter blur-3xl animate-blob animation-delay-2000"></div>
+        <div className="blob w-[500px] h-[500px] bottom-[20%] left-[20%] bg-pink-600 opacity-40 filter blur-3xl animate-blob animation-delay-4000"></div>
       </div>
 
       {/* Hidden YouTube Player */}
