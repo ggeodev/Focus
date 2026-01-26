@@ -116,21 +116,38 @@ const App: React.FC = () => {
 
   // Audio Effect Handler
   useEffect(() => {
-    if (ambientAudioRef.current) {
-      ambientAudioRef.current.pause();
+    const audioEl = ambientAudioRef.current;
+
+    // 1. Stop Audio if Muted or YouTube selected
+    if (!activeSound || activeSound === 'youtube') {
+      if (audioEl) {
+        audioEl.pause();
+        audioEl.currentTime = 0; // Reset completely to avoid leaking sound
+      }
+      return;
     }
 
-    if (activeSound && activeSound !== 'youtube') {
+    // 2. Play Ambient Sound
+    if (activeSound) {
       if (!ambientAudioRef.current) {
         ambientAudioRef.current = new Audio(SOUNDS[activeSound]);
         ambientAudioRef.current.loop = true;
       } else {
+        // Change track if needed
         if (ambientAudioRef.current.src !== SOUNDS[activeSound]) {
            ambientAudioRef.current.src = SOUNDS[activeSound];
+           ambientAudioRef.current.currentTime = 0;
         }
       }
       
-      const adjustedVolume = activeSound === 'coffee' ? volume * 0.8 : volume;
+      // Calculate Volume with Equalization
+      let adjustedVolume = volume;
+      if (activeSound === 'rain') {
+        adjustedVolume = volume * 0.7; // Reduce rain (too loud)
+      } else if (activeSound === 'coffee' || activeSound === 'ocean') {
+        adjustedVolume = Math.min(1, volume * 1.8); // Boost others (too quiet)
+      }
+      
       ambientAudioRef.current.volume = adjustedVolume;
       
       const playPromise = ambientAudioRef.current.play();
@@ -138,15 +155,17 @@ const App: React.FC = () => {
         playPromise.catch(error => console.log("Ambient Audio play blocked", error));
       }
     } 
-    
-    if ((!activeSound || activeSound === 'youtube') && ambientAudioRef.current) {
-       ambientAudioRef.current.pause();
-    }
   }, [activeSound]);
 
+  // Real-time Volume Adjustment
   useEffect(() => {
-    if (ambientAudioRef.current) {
-      const adjustedVolume = activeSound === 'coffee' ? volume * 0.8 : volume;
+    if (ambientAudioRef.current && activeSound && activeSound !== 'youtube') {
+      let adjustedVolume = volume;
+      if (activeSound === 'rain') {
+        adjustedVolume = volume * 0.7;
+      } else if (activeSound === 'coffee' || activeSound === 'ocean') {
+        adjustedVolume = Math.min(1, volume * 1.8);
+      }
       ambientAudioRef.current.volume = adjustedVolume;
     }
   }, [volume, activeSound]);
