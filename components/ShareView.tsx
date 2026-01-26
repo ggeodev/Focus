@@ -12,7 +12,7 @@ interface ShareViewProps {
   t: any;
 }
 
-type SharePeriod = 'day' | 'week' | 'month' | 'year';
+type SharePeriod = 'day' | 'week' | 'month' | 'year' | 'all';
 type LayoutMode = 'stories' | 'web';
 
 const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
@@ -31,19 +31,25 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
     const startOfPeriod = new Date(now);
     startOfPeriod.setHours(0, 0, 0, 0);
 
+    let filterActive = true;
+
     if (period === 'week') {
       const day = startOfPeriod.getDay(); // 0 (Sun) to 6 (Sat)
-      const diff = startOfPeriod.getDate() - day + (day === 0 ? -6 : 1); // Ajuste para segunda-feira como início
+      // Ajuste para Domingo como início (0)
+      const diff = startOfPeriod.getDate() - day; 
       startOfPeriod.setDate(diff);
     } else if (period === 'month') {
       startOfPeriod.setDate(1); // Dia 1 do mês atual
     } else if (period === 'year') {
       startOfPeriod.setMonth(0, 1); // 1 de Janeiro do ano atual
+    } else if (period === 'all') {
+      filterActive = false; // Desativa filtro de tempo
     }
 
     const startTime = startOfPeriod.getTime();
 
     const periodLogs = state.logs.filter(l => {
+      if (!filterActive) return true;
       const logDate = new Date(l.date);
       return logDate.getTime() >= startTime;
     });
@@ -142,6 +148,14 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
     }
   };
 
+  const periodLabels: Record<string, string> = {
+    day: t.day,
+    week: t.week,
+    month: t.month,
+    year: t.year,
+    all: 'Geral'
+  };
+
   return (
     <div className="max-w-7xl mx-auto space-y-10 animate-fade-in pb-20 px-4">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -174,16 +188,16 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
               <Monitor size={14} /> Web
             </button>
           </div>
-          <div className="flex bg-zinc-900/50 p-1 rounded-2xl border border-zinc-800/50 backdrop-blur-sm">
-            {(['day', 'week', 'month', 'year'] as SharePeriod[]).map((p) => (
+          <div className="flex bg-zinc-900/50 p-1 rounded-2xl border border-zinc-800/50 backdrop-blur-sm overflow-x-auto custom-scrollbar">
+            {(['day', 'week', 'month', 'year', 'all'] as SharePeriod[]).map((p) => (
               <button
                 key={p}
                 onClick={() => setPeriod(p)}
-                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
                   period === p ? `bg-${primaryColor}-600 text-white shadow-lg` : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
-                {t[p]}
+                {periodLabels[p] || p}
               </button>
             ))}
           </div>
@@ -255,7 +269,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                 </div>
                 {layoutMode === 'web' && (
                   <div className={`px-6 py-2 rounded-full border text-[11px] font-black tracking-[0.2em] uppercase ${isLight ? 'bg-slate-50 border-slate-100 text-slate-400' : 'bg-zinc-900 border-zinc-800 text-zinc-500'}`}>
-                    VISÃO GERAL: {t[period]}
+                    VISÃO: {periodLabels[period]?.toUpperCase() || period.toUpperCase()}
                   </div>
                 )}
               </div>
