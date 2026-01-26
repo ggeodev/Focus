@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
-import { BookCheck, Calendar, AlertCircle, CheckCircle2, History, TrendingUp, Info, Calculator, Layers, X, Save, Edit, Clock, EyeOff } from 'lucide-react';
+import { BookCheck, Calendar, AlertCircle, CheckCircle2, History, TrendingUp, Info, Calculator, Layers, X, Save, Edit, Clock, EyeOff, Trash2 } from 'lucide-react';
 import { AppState, RevisaoItem } from '../types';
 
 interface RevisionViewProps {
@@ -65,6 +65,16 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     }));
 
     closeModal();
+  };
+
+  const deleteRevision = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    if (confirm("Remover esta revisão permanentemente?")) {
+        updateState(prev => ({
+            ...prev,
+            revisoes: prev.revisoes.filter(r => r.id !== id)
+        }));
+    }
   };
 
   const handleFlashcardReview = (quality: 'hard' | 'good' | 'easy') => {
@@ -185,11 +195,20 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
                         </span>
                     )}
                   </div>
-                  {isOverdue && (
-                    <div className="px-3 py-1 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-full text-[10px] font-black uppercase animate-pulse flex items-center gap-1">
-                      <Clock size={10} /> Atrasada
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {isOverdue && (
+                        <div className="px-3 py-1 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-full text-[10px] font-black uppercase animate-pulse flex items-center gap-1">
+                        <Clock size={10} /> Atrasada
+                        </div>
+                    )}
+                    <button 
+                        onClick={(e) => deleteRevision(e, rev.id)}
+                        className={`p-1.5 rounded-lg transition-all opacity-0 group-hover:opacity-100 ${isLight ? 'hover:bg-rose-100 text-zinc-400 hover:text-rose-500' : 'hover:bg-rose-900/30 text-zinc-600 hover:text-rose-500'}`}
+                        title="Excluir Revisão"
+                    >
+                        <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
                 <h3 className={`font-black text-xl leading-tight ${isLight ? 'text-slate-800' : 'text-white'}`}>{rev.assunto}</h3>
               </div>
