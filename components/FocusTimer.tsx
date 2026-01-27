@@ -1,10 +1,10 @@
 
 import React, { useState, useEffect } from 'react';
-import { Save, Check, X, Clock, Coffee, BookOpen, ListTodo, Plus, Play, Pause, RotateCcw, MonitorPlay, Maximize2, Minimize2, CloudRain, VolumeX, SkipForward, Youtube, Search, ChevronDown, MoreVertical, CheckCircle2, Trash2 } from 'lucide-react';
+import { Save, Check, X, Clock, Coffee, BookOpen, ListTodo, Plus, Play, Pause, RotateCcw, MonitorPlay, Maximize2, Minimize2, CloudRain, VolumeX, SkipForward, Youtube, Search, ChevronDown, MoreVertical, CheckCircle2, Trash2, Volume2 } from 'lucide-react';
 import { TimerMode, PomoState, StudyBlock } from '../types';
 import { formatTime } from '../utils';
 
-interface FocusTimerProps {
+export interface FocusTimerProps {
   subjects: string[];
   topics: Record<string, string[]>;
   studyBlocks: StudyBlock[];
@@ -24,18 +24,18 @@ interface FocusTimerProps {
   pomoState: PomoState;
   setPomoState: (state: PomoState) => void;
 
-  // Cronômetro
+  // Stopwatch
   stopwatchTimeLeft: number;
   stopwatchActive: boolean;
   setStopwatchActive: (active: boolean) => void;
 
-  // Comuns
+  // Config
   breakPreset: number;
   setBreakPreset: (preset: number) => void;
   selectedSubject: string;
   setSelectedSubject: (subject: string) => void;
   
-  // NEW PROPS
+  // Topic & Stats (Required for App.tsx build)
   selectedTopic: string;
   setSelectedTopic: (topic: string) => void;
   sessionCorrect: number | string;
@@ -43,14 +43,22 @@ interface FocusTimerProps {
   sessionIncorrect: number | string;
   setSessionIncorrect: (val: number | string) => void;
 
+  // Actions
   onSaveSession: () => void;
+  onStartBreak?: () => void;
   onReset: () => void;
+  
   activeBlockId: string | null;
   setActiveBlockId: (id: string | null) => void;
+  
+  // Audio & Extras
   activeSound: 'rain' | 'coffee' | 'ocean' | 'youtube' | null;
   setActiveSound: (sound: 'rain' | 'coffee' | 'ocean' | 'youtube' | null) => void;
+  volume?: number;
+  setVolume?: (vol: number) => void;
   youtubeId?: string;
   setYoutubeId?: (id: string) => void;
+  
   primaryColor?: string;
   isMinimalist?: boolean;
 }
@@ -86,11 +94,14 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   sessionIncorrect,
   setSessionIncorrect,
   onSaveSession,
+  onStartBreak,
   onReset,
   activeBlockId,
   setActiveBlockId,
   activeSound,
   setActiveSound,
+  volume,
+  setVolume,
   youtubeId,
   setYoutubeId,
   primaryColor = 'indigo',
@@ -108,13 +119,17 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   const [isZenMode, setIsZenMode] = useState(false);
   const [showSubjectSelector, setShowSubjectSelector] = useState(false);
   const [subjectSearch, setSubjectSearch] = useState('');
+  const [showVolumeControl, setShowVolumeControl] = useState(false);
   
-  // New: Youtube Input State
+  // YouTube Input State
   const [showYoutubeInput, setShowYoutubeInput] = useState(false);
   const [tempYoutubeId, setTempYoutubeId] = useState(youtubeId || '');
 
   useEffect(() => {
-    const handleClickOutside = () => setMenuOpenId(null);
+    const handleClickOutside = () => {
+      setMenuOpenId(null);
+      setShowVolumeControl(false);
+    };
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
@@ -396,7 +411,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         </div>
 
         {/* BOTTOM CONTROLS BAR */}
-        <div className={`flex items-center gap-6 px-8 py-4 rounded-full border transition-all animate-slide-up ${
+        <div className={`flex items-center gap-6 px-8 py-4 rounded-full border transition-all animate-slide-up relative ${
           isMinimalist 
             ? (isLight ? 'bg-white border-zinc-200' : 'bg-black border-zinc-800')
             : (isLight ? 'bg-white/80 border-zinc-200 shadow-xl backdrop-blur-md' : 'bg-zinc-900/60 border-zinc-800 shadow-2xl backdrop-blur-md')
@@ -408,6 +423,25 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
               <button onClick={() => setActiveSound('rain')} className={`p-3 rounded-full transition-all ${activeSound === 'rain' ? `bg-${primaryColor}-500 text-white` : (isLight ? 'text-zinc-400 hover:text-indigo-600' : 'text-zinc-600 hover:text-indigo-400')}`} title="Chuva"><CloudRain size={18}/></button>
               <button onClick={() => setActiveSound('coffee')} className={`p-3 rounded-full transition-all ${activeSound === 'coffee' ? 'bg-amber-600 text-white' : (isLight ? 'text-zinc-400 hover:text-amber-600' : 'text-zinc-600 hover:text-amber-400')}`} title="Cafeteria"><Coffee size={18}/></button>
               <button onClick={() => { if (activeSound === 'youtube') setShowYoutubeInput(true); else setActiveSound('youtube'); }} className={`p-3 rounded-full transition-all ${activeSound === 'youtube' ? 'bg-red-600 text-white' : (isLight ? 'text-zinc-400 hover:text-red-600' : 'text-zinc-600 hover:text-red-400')}`} title="YouTube"><Youtube size={18}/></button>
+              
+              {/* Volume Button */}
+              <div className="relative">
+                <button onClick={(e) => { e.stopPropagation(); setShowVolumeControl(!showVolumeControl); }} className={`p-3 rounded-full transition-all ${isLight ? 'text-zinc-400 hover:bg-zinc-100' : 'text-zinc-600 hover:bg-zinc-800'}`}><Volume2 size={18}/></button>
+                
+                {showVolumeControl && setVolume && (
+                  <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-4 p-4 rounded-xl border flex flex-col items-center gap-2 ${isLight ? 'bg-white border-zinc-200 shadow-xl' : 'bg-zinc-900 border-zinc-800 shadow-2xl'}`} onClick={e => e.stopPropagation()}>
+                    <input 
+                      type="range" 
+                      min="0" 
+                      max="1" 
+                      step="0.1" 
+                      value={volume} 
+                      onChange={(e) => setVolume(parseFloat(e.target.value))}
+                      className="h-24 -rotate-90 w-6 bg-zinc-200 rounded-lg appearance-none cursor-pointer"
+                    />
+                  </div>
+                )}
+              </div>
            </div>
 
            <div className={`w-px h-8 ${isLight ? 'bg-zinc-300' : 'bg-zinc-700'}`}></div>
