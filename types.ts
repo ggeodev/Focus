@@ -222,6 +222,7 @@ export interface UserSettings {
   primaryColor?: string; // Global accent color
   isTestMode?: boolean;
   isEpicMode?: boolean;
+  isMinimalistMode?: boolean; // Swiss Style Toggle
   defaultPomoDuration?: number;
   defaultBreakDuration?: number;
 }

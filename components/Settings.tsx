@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, Clock, CheckSquare, Zap, Languages, Trash2, Settings as SettingsIcon, Flame, Terminal, Play, Key, X, Check, Sparkles, Lightbulb, Plus, Timer, Palette } from 'lucide-react';
+import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, Clock, CheckSquare, Zap, Languages, Trash2, Settings as SettingsIcon, Flame, Terminal, Play, Key, X, Check, Sparkles, Lightbulb, Plus, Timer, Palette, Grid } from 'lucide-react';
 import { UserSettings, AppState, QuestionData, Language } from '../types';
 import { formatTimeShort, calculateStreak } from '../utils';
 
@@ -253,33 +253,62 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
           </div>
         </div>
 
-        {/* COMPORTAMENTO ÉPICO SECTION */}
+        {/* MODOS ESPECIAIS: ÉPICO & MINIMALISTA */}
         <div className={`p-6 rounded-[2rem] shadow-lg md:col-span-2 transition-all duration-500 ${
           isLight ? 'bg-white border border-zinc-100 shadow-zinc-200/40' : 'glass-panel'
         }`}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className={`p-2.5 rounded-xl ${isDivineUnlocked ? 'bg-amber-500 text-purple-900' : 'bg-zinc-800 text-zinc-600'}`}>
-                <Sparkles size={18} />
+          <div className="space-y-6">
+            {/* Visual Minimalista */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`p-2.5 rounded-xl ${isLight ? 'bg-zinc-100 text-zinc-600' : 'bg-zinc-800 text-zinc-400'}`}>
+                  <Grid size={18} />
+                </div>
+                <div>
+                  <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Visual Minimalista</h2>
+                  <p className={`text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-500'}`}>Swiss Style. Sem distrações, alta performance.</p>
+                </div>
               </div>
-              <div>
-                <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>{t.epicModeLabel}</h2>
-                <p className={`text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-500'}`}>{t.epicModeDescription}</p>
-              </div>
-            </div>
-            <button 
-              disabled={!isDivineUnlocked}
-              onClick={() => onUpdate({ isEpicMode: !settings.isEpicMode })}
-              className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-                !isDivineUnlocked 
-                  ? 'bg-zinc-800 text-zinc-700 cursor-not-allowed' 
-                  : settings.isEpicMode 
-                    ? 'bg-amber-500 text-purple-900 shadow-[0_0_15px_rgba(245,158,11,0.4)]' 
+              <button 
+                onClick={() => onUpdate({ isMinimalistMode: !settings.isMinimalistMode })}
+                className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
+                  settings.isMinimalistMode 
+                    ? `bg-${primaryColor}-600 text-white shadow-lg` 
                     : 'bg-zinc-800 text-zinc-400 hover:text-white'
-              }`}
-            >
-              {settings.isEpicMode ? t.statusActive : t.statusDisabled}
-            </button>
+                }`}
+              >
+                {settings.isMinimalistMode ? t.statusActive : t.statusDisabled}
+              </button>
+            </div>
+
+            {/* Divisor */}
+            <div className={`h-px w-full ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}></div>
+
+            {/* Modo Épico */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`p-2.5 rounded-xl ${isDivineUnlocked ? 'bg-amber-500 text-purple-900' : 'bg-zinc-800 text-zinc-600'}`}>
+                  <Sparkles size={18} />
+                </div>
+                <div>
+                  <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>{t.epicModeLabel}</h2>
+                  <p className={`text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-500'}`}>{t.epicModeDescription}</p>
+                </div>
+              </div>
+              <button 
+                disabled={!isDivineUnlocked}
+                onClick={() => onUpdate({ isEpicMode: !settings.isEpicMode })}
+                className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
+                  !isDivineUnlocked 
+                    ? 'bg-zinc-800 text-zinc-700 cursor-not-allowed' 
+                    : settings.isEpicMode 
+                      ? 'bg-amber-500 text-purple-900 shadow-[0_0_15px_rgba(245,158,11,0.4)]' 
+                      : 'bg-zinc-800 text-zinc-400 hover:text-white'
+                }`}
+              >
+                {settings.isEpicMode ? t.statusActive : t.statusDisabled}
+              </button>
+            </div>
           </div>
         </div>
 

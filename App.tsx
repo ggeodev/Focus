@@ -726,18 +726,25 @@ const App: React.FC = () => {
   const showMiniTimer = activeTab !== 'focus' && (pomoActive || stopwatchActive || (timerMode === 'pomodoro' && pomoTimeLeft !== pomoPreset * 60 && pomoTimeLeft !== 0));
 
   const primaryColor = appData.settings.primaryColor || 'indigo';
+  const isMinimalist = appData.settings.isMinimalistMode;
 
   if (!isDataLoaded) return null;
 
   return (
-    <div className={`flex h-screen overflow-hidden ${appData.settings.theme === 'light' ? 'bg-[#f8fafc] text-zinc-900 light-theme' : `text-[#f4f4f5]`}`}>
+    <div className={`flex h-screen overflow-hidden ${
+      isMinimalist 
+        ? (appData.settings.theme === 'light' ? 'bg-white text-zinc-900 light-theme' : 'bg-black text-white')
+        : (appData.settings.theme === 'light' ? 'bg-[#f8fafc] text-zinc-900 light-theme' : `text-[#f4f4f5]`)
+    }`}>
       
       {/* Background Mesh Gradients - Enhanced */}
-      <div className="blob-cont">
-        <div className={`blob w-[700px] h-[700px] top-[-100px] left-[-200px] bg-${primaryColor}-600 opacity-60 filter blur-3xl animate-blob`}></div>
-        <div className="blob w-[600px] h-[600px] bottom-[-100px] right-[-100px] bg-purple-600 opacity-50 filter blur-3xl animate-blob animation-delay-2000"></div>
-        <div className="blob w-[500px] h-[500px] bottom-[20%] left-[20%] bg-pink-600 opacity-40 filter blur-3xl animate-blob animation-delay-4000"></div>
-      </div>
+      {!isMinimalist && (
+        <div className="blob-cont">
+          <div className={`blob w-[700px] h-[700px] top-[-100px] left-[-200px] bg-${primaryColor}-600 opacity-60 filter blur-3xl animate-blob`}></div>
+          <div className="blob w-[600px] h-[600px] bottom-[-100px] right-[-100px] bg-purple-600 opacity-50 filter blur-3xl animate-blob animation-delay-2000"></div>
+          <div className="blob w-[500px] h-[500px] bottom-[20%] left-[20%] bg-pink-600 opacity-40 filter blur-3xl animate-blob animation-delay-4000"></div>
+        </div>
+      )}
 
       {/* Hidden YouTube Player */}
       {activeSound === 'youtube' && (
