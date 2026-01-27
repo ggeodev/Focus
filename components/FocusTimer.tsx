@@ -1,6 +1,6 @@
 
-import React, { useState, useEffect, useRef } from 'react';
-import { Save, Check, X, Clock, Coffee, BookOpen, Layers, CheckCircle2, MoreVertical, Trash2, ListTodo, Plus, Play, Pause, RotateCcw, ChevronDown, MonitorPlay, Focus, Timer, Zap, Maximize2, Minimize2, CloudRain, Waves, Volume2, VolumeX, SkipForward, Youtube } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Save, Check, X, Clock, Coffee, BookOpen, ListTodo, Plus, Play, Pause, RotateCcw, MonitorPlay, Maximize2, Minimize2, CloudRain, VolumeX, SkipForward, Youtube, Search, ChevronDown, MoreVertical, CheckCircle2, Trash2 } from 'lucide-react';
 import { TimerMode, PomoState, StudyBlock } from '../types';
 import { formatTime } from '../utils';
 
@@ -84,15 +84,12 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   setBreakPreset,
   selectedSubject,
   setSelectedSubject,
-  setSelectedTopic,
   onSaveSession,
   onReset,
   activeBlockId,
   setActiveBlockId,
   activeSound,
   setActiveSound,
-  volume,
-  setVolume,
   youtubeId,
   setYoutubeId,
   primaryColor = 'indigo'
@@ -107,6 +104,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   const [managingTasksBlockId, setManagingTasksBlockId] = useState<string | null>(null);
   const [modalNewTask, setModalNewTask] = useState('');
   const [isZenMode, setIsZenMode] = useState(false);
+  const [showSubjectSelector, setShowSubjectSelector] = useState(false);
+  const [subjectSearch, setSubjectSearch] = useState('');
   
   // New: Youtube Input State
   const [showYoutubeInput, setShowYoutubeInput] = useState(false);
@@ -202,7 +201,10 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   };
 
   const handleStartStop = () => {
-    if (!selectedSubject) return;
+    if (!selectedSubject) {
+      setShowSubjectSelector(true);
+      return;
+    }
     isPomo ? setPomoActive(!pomoActive) : setStopwatchActive(!stopwatchActive);
   };
 
@@ -214,10 +216,15 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
     setModalNewTask('');
   };
 
+  const selectSubjectAndClose = (sub: string) => {
+    setSelectedSubject(sub);
+    setShowSubjectSelector(false);
+    setSubjectSearch('');
+  };
+
   const currentTime = isPomo ? pomoTimeLeft : stopwatchTimeLeft;
   const isTimerActive = isPomo ? pomoActive : stopwatchActive;
   const managingBlock = studyBlocks.find(b => b.id === managingTasksBlockId);
-  const activeBlock = studyBlocks.find(b => b.id === activeBlockId);
 
   // --- THEME LOGIC ---
   const getThemeColors = () => {
@@ -245,6 +252,9 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   };
 
   const themeColors = getThemeColors();
+
+  // Filter subjects
+  const filteredSubjects = subjects.filter(s => s.toLowerCase().includes(subjectSearch.toLowerCase()));
 
   // --- ZEN MODE CONTAINER ---
   const Container = 'div';
@@ -280,11 +290,20 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
            <div className={`text-xs font-black uppercase tracking-[0.3em] mb-2 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
              {isTimerActive ? themeColors.label : 'PRONTO'}
            </div>
-           {selectedSubject ? (
-             <div className={`text-xl md:text-2xl font-black ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}>{selectedSubject}</div>
-           ) : (
-             <div className="text-xl md:text-2xl font-black text-zinc-500 animate-pulse">Selecione uma matéria</div>
-           )}
+           
+           <button 
+             onClick={() => setShowSubjectSelector(!showSubjectSelector)}
+             className={`group flex items-center justify-center gap-2 px-4 py-2 rounded-xl transition-all ${
+               selectedSubject 
+                 ? (isLight ? 'hover:bg-zinc-100 text-zinc-800' : 'hover:bg-zinc-800 text-zinc-200') 
+                 : (isLight ? 'text-zinc-400' : 'text-zinc-500')
+             }`}
+           >
+             <span className={`text-xl md:text-2xl font-black ${!selectedSubject && 'animate-pulse'}`}>
+               {selectedSubject || 'Selecione uma matéria'}
+             </span>
+             <ChevronDown size={20} className={`transition-transform duration-300 ${showSubjectSelector ? 'rotate-180' : ''} opacity-50 group-hover:opacity-100`} />
+           </button>
         </div>
 
         {/* THE MAIN DIAL */}
@@ -342,7 +361,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
              {/* Center Control (Play/Pause) */}
              <button 
                 onClick={handleStartStop}
-                disabled={!selectedSubject && !isBreak}
                 className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
                   isTimerActive 
                     ? (isLight ? 'bg-zinc-100 text-zinc-900 hover:bg-zinc-200' : 'bg-white/10 text-white hover:bg-white/20')
@@ -448,24 +466,57 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
 
       {/* --- COLUMN 2: TASKS & PLANNING --- */}
       {!isZenMode && (
-        <div className="lg:col-span-7 flex flex-col gap-6 w-full pt-4">
+        <div className="lg:col-span-7 flex flex-col gap-6 w-full pt-4 relative">
           
-          {/* Subject Selector (If not already selected via click) */}
-          {!selectedSubject && (
-             <div className={`p-6 rounded-3xl border border-dashed flex flex-col items-center justify-center text-center min-h-[150px] ${isLight ? 'border-zinc-300 bg-zinc-50' : 'border-zinc-800 bg-zinc-900/30'}`}>
+          {/* SUBJECT SELECTOR OVERLAY */}
+          {showSubjectSelector && (
+            <div className={`absolute inset-0 z-50 rounded-[2.5rem] backdrop-blur-xl border flex flex-col p-8 animate-fade-in ${
+              isLight ? 'bg-white/90 border-zinc-200' : 'bg-black/90 border-zinc-800'
+            }`}>
+               <div className="flex items-center justify-between mb-6">
+                 <h2 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Selecione o Foco</h2>
+                 <button onClick={() => setShowSubjectSelector(false)} className={`p-2 rounded-full ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}><X size={20}/></button>
+               </div>
+               
+               <div className={`flex items-center gap-3 px-4 py-3 rounded-2xl border mb-6 ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+                  <Search size={18} className="text-zinc-500" />
+                  <input 
+                    autoFocus
+                    value={subjectSearch}
+                    onChange={(e) => setSubjectSearch(e.target.value)}
+                    placeholder="Buscar matéria..."
+                    className={`flex-1 bg-transparent outline-none font-medium ${isLight ? 'text-zinc-800' : 'text-white'}`}
+                  />
+               </div>
+
+               <div className="flex-1 overflow-y-auto custom-scrollbar">
+                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    {filteredSubjects.map(s => (
+                      <button 
+                        key={s} 
+                        onClick={() => selectSubjectAndClose(s)}
+                        className={`p-4 rounded-2xl border text-left transition-all hover:scale-[1.02] ${
+                          selectedSubject === s 
+                            ? `border-${primaryColor}-500 bg-${primaryColor}-600 text-white shadow-lg` 
+                            : (isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-700 hover:border-zinc-300' : 'bg-zinc-900/50 border-zinc-800 text-zinc-300 hover:border-zinc-700')
+                        }`}
+                      >
+                        <span className="font-bold text-sm line-clamp-2">{s}</span>
+                      </button>
+                    ))}
+                    {filteredSubjects.length === 0 && (
+                      <div className="col-span-full text-center py-10 opacity-50 font-bold">Nenhuma matéria encontrada.</div>
+                    )}
+                 </div>
+               </div>
+            </div>
+          )}
+
+          {/* Subject Selector (If not already selected via click - Fallback) */}
+          {!selectedSubject && !showSubjectSelector && (
+             <div className={`p-6 rounded-3xl border border-dashed flex flex-col items-center justify-center text-center min-h-[150px] cursor-pointer hover:opacity-80 transition-opacity ${isLight ? 'border-zinc-300 bg-zinc-50' : 'border-zinc-800 bg-zinc-900/30'}`} onClick={() => setShowSubjectSelector(true)}>
                 <BookOpen size={32} className="mb-2 opacity-30" />
-                <p className="text-sm font-bold opacity-50 mb-4">Escolha uma matéria para começar</p>
-                <div className="flex flex-wrap justify-center gap-2">
-                   {subjects.map(s => (
-                     <button 
-                       key={s} 
-                       onClick={() => setSelectedSubject(s)}
-                       className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${isLight ? 'bg-white border-zinc-200 hover:border-indigo-400' : 'bg-zinc-800 border-zinc-700 hover:border-indigo-500'}`}
-                     >
-                       {s}
-                     </button>
-                   ))}
-                </div>
+                <p className="text-sm font-bold opacity-50 mb-4">Clique para selecionar uma matéria</p>
              </div>
           )}
 

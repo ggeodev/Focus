@@ -37,7 +37,7 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
   const startOfWeek = getStartOfWeekISO();
   const logsThisWeek = logs.filter(l => toLocalISO(new Date(l.date)) >= startOfWeek);
 
-  const totalGoalHours = Object.values(goals).reduce((a: number, b: number) => a + b, 0);
+  const totalGoalHours = (Object.values(goals) as number[]).reduce((a, b) => a + b, 0);
   const totalStudiedHours = logsThisWeek.reduce((a, b) => a + b.duration, 0) / 3600;
   const totalPercent = totalGoalHours > 0 ? (totalStudiedHours / totalGoalHours) * 100 : 0;
 
