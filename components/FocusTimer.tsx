@@ -34,6 +34,15 @@ interface FocusTimerProps {
   setBreakPreset: (preset: number) => void;
   selectedSubject: string;
   setSelectedSubject: (subject: string) => void;
+  
+  // NEW PROPS
+  selectedTopic: string;
+  setSelectedTopic: (topic: string) => void;
+  sessionCorrect: number | string;
+  setSessionCorrect: (val: number | string) => void;
+  sessionIncorrect: number | string;
+  setSessionIncorrect: (val: number | string) => void;
+
   onSaveSession: () => void;
   onReset: () => void;
   activeBlockId: string | null;
@@ -48,6 +57,7 @@ interface FocusTimerProps {
 
 const FocusTimer: React.FC<FocusTimerProps> = ({ 
   subjects, 
+  topics,
   studyBlocks,
   onUpdateBlocks,
   theme = 'dark', 
@@ -69,6 +79,12 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   setBreakPreset,
   selectedSubject,
   setSelectedSubject,
+  selectedTopic,
+  setSelectedTopic,
+  sessionCorrect,
+  setSessionCorrect,
+  sessionIncorrect,
+  setSessionIncorrect,
   onSaveSession,
   onReset,
   activeBlockId,
@@ -290,6 +306,20 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
              </span>
              <ChevronDown size={20} className={`transition-transform duration-300 ${showSubjectSelector ? 'rotate-180' : ''} opacity-50 group-hover:opacity-100`} />
            </button>
+
+           {/* TOPIC SELECTOR */}
+           {selectedSubject && topics[selectedSubject]?.length > 0 && (
+             <div className="mt-2 flex justify-center">
+               <select
+                 value={selectedTopic}
+                 onChange={(e) => setSelectedTopic(e.target.value)}
+                 className={`bg-transparent text-xs font-bold outline-none text-center appearance-none cursor-pointer ${isLight ? 'text-zinc-500 hover:text-zinc-800' : 'text-zinc-500 hover:text-zinc-300'}`}
+               >
+                 <option value="">Geral (Sem tópico)</option>
+                 {topics[selectedSubject].map(t => <option key={t} value={t}>{t}</option>)}
+               </select>
+             </div>
+           )}
         </div>
 
         {/* THE MAIN DIAL */}
@@ -416,9 +446,35 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
            )}
         </div>
 
+        {/* SESSION STATS INPUTS */}
+        {!isZenMode && (
+           <div className="flex gap-6 mt-6 opacity-80 hover:opacity-100 transition-opacity">
+              <div className="flex flex-col items-center gap-1">
+                 <span className="text-[9px] font-black uppercase tracking-widest text-emerald-500">Acertos</span>
+                 <input 
+                   type="number" 
+                   min="0"
+                   value={sessionCorrect}
+                   onChange={(e) => setSessionCorrect(e.target.value)}
+                   className={`w-16 bg-transparent border-b text-center font-bold outline-none ${isLight ? 'border-zinc-300 text-zinc-800' : 'border-zinc-700 text-white'}`} 
+                 />
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                 <span className="text-[9px] font-black uppercase tracking-widest text-rose-500">Erros</span>
+                 <input 
+                   type="number" 
+                   min="0"
+                   value={sessionIncorrect}
+                   onChange={(e) => setSessionIncorrect(e.target.value)}
+                   className={`w-16 bg-transparent border-b text-center font-bold outline-none ${isLight ? 'border-zinc-300 text-zinc-800' : 'border-zinc-700 text-white'}`} 
+                 />
+              </div>
+           </div>
+        )}
+
         {/* CONFIG INPUTS (Hidden in Zen) */}
         {!isZenMode && !isTimerActive && isPomo && (
-           <div className="flex gap-4 mt-8 opacity-60 hover:opacity-100 transition-opacity">
+           <div className="flex gap-4 mt-6 opacity-60 hover:opacity-100 transition-opacity">
               <div className="flex items-center gap-2">
                  <span className="text-[10px] font-bold uppercase">Foco</span>
                  <input 
