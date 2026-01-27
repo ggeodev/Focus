@@ -16,9 +16,10 @@ interface SidebarProps {
   unlockedAchievements: string[];
   t: any;
   onExport: () => void;
+  isMinimalist?: boolean;
 }
 
-const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, isOpen, settings, t }) => {
+const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, isOpen, settings, t, isMinimalist }) => {
   const isLight = settings.theme === 'light';
   const primaryColor = settings.primaryColor || 'indigo';
 
@@ -63,15 +64,22 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
 
   return (
     <aside className={`
-      fixed inset-y-4 left-4 z-40 w-64 flex flex-col shrink-0 transition-all duration-500 rounded-[2.5rem]
-      md:relative md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-[120%]'}
-      ${isLight 
-        ? 'bg-white/80 backdrop-blur-2xl shadow-2xl border border-white/50' 
-        : 'bg-[#0f0f11]/80 backdrop-blur-2xl border border-white/10 shadow-2xl'}
+      fixed inset-y-0 left-0 z-40 w-64 flex flex-col shrink-0 transition-transform duration-300
+      md:relative md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+      ${isMinimalist 
+        ? (isLight ? 'bg-white border-r border-zinc-200' : 'bg-black border-r border-zinc-800') 
+        : (isLight 
+            ? 'm-4 rounded-[2.5rem] bg-white/80 backdrop-blur-2xl shadow-2xl border border-white/50' 
+            : 'm-4 rounded-[2.5rem] bg-[#0f0f11]/80 backdrop-blur-2xl border border-white/10 shadow-2xl')
+      }
     `}>
       <div className={`p-8 mb-2 flex items-center gap-3`}>
-        <div className={`w-10 h-10 bg-gradient-to-br from-${primaryColor}-500 to-${primaryColor}-700 rounded-xl flex items-center justify-center font-black text-white shadow-lg shadow-${primaryColor}-600/30 transform hover:scale-110 transition-transform`}>F</div>
-        <span className={`font-display font-black text-2xl tracking-tighter ${isLight ? 'text-zinc-800' : 'text-white'}`}>Focus</span>
+        <div className={`w-10 h-10 flex items-center justify-center font-black transition-all ${
+          isMinimalist 
+            ? `rounded-none ${isLight ? 'bg-black text-white' : 'bg-white text-black'}` 
+            : `rounded-xl bg-gradient-to-br from-${primaryColor}-500 to-${primaryColor}-700 text-white shadow-lg shadow-${primaryColor}-600/30`
+        }`}>F</div>
+        <span className={`font-display font-black text-2xl tracking-tighter ${isLight ? 'text-zinc-800' : 'text-white'}`}>Focus.</span>
       </div>
 
       <nav className="flex-1 overflow-y-auto px-4 pb-4 custom-scrollbar space-y-8">
@@ -83,6 +91,26 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
             <div className="space-y-1">
               {group.items.map((item) => {
                 const isActive = activeTab === item.id;
+                
+                // Minimalist Swiss Style Active State
+                if (isMinimalist) {
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => onTabChange(item.id as Tab)}
+                      className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-bold border border-transparent transition-all ${
+                        isActive
+                          ? (isLight ? 'bg-zinc-100 text-black border-zinc-200' : 'bg-zinc-900 text-white border-zinc-800')
+                          : (isLight ? 'text-zinc-500 hover:text-black' : 'text-zinc-500 hover:text-white')
+                      }`}
+                    >
+                      <item.icon size={18} className={isActive ? (isLight ? 'text-black' : 'text-white') : ''} />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                }
+
+                // Standard Style
                 return (
                   <button
                     key={item.id}

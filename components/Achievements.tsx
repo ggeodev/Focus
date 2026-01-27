@@ -14,7 +14,8 @@ interface AchievementsProps {
 
 const Achievements: React.FC<AchievementsProps> = ({ state, onSelectHighlight, onMarkSeen, theme = 'dark', t }) => {
   const isLight = theme === 'light';
-  const primaryColor = state.settings.primaryColor || 'indigo';
+  const isMinimalist = state.settings.isMinimalistMode;
+  const primaryColor = isMinimalist ? 'zinc' : (state.settings.primaryColor || 'indigo');
 
   const unlockedList = useMemo(() => {
     return new Set(state.unlockedAchievements || []);
@@ -73,7 +74,7 @@ const Achievements: React.FC<AchievementsProps> = ({ state, onSelectHighlight, o
     <div className="space-y-12 animate-fade-in pb-20">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
+          <div className={`p-3 rounded-2xl shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
             <Trophy size={24} />
           </div>
           <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.achievements}</h1>
@@ -114,7 +115,7 @@ const Achievements: React.FC<AchievementsProps> = ({ state, onSelectHighlight, o
               className={`h-full transition-all duration-1000 ease-out ${
                 isDivineComplete 
                   ? 'bg-gradient-to-r from-amber-500 to-amber-200 shadow-[0_0_15px_rgba(245,158,11,0.6)]' 
-                  : `bg-${primaryColor}-600 shadow-md`
+                  : (isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : `bg-${primaryColor}-600 shadow-md`)
               }`}
               style={{ width: `${stats.percent}%` }}
             />
@@ -127,12 +128,13 @@ const Achievements: React.FC<AchievementsProps> = ({ state, onSelectHighlight, o
         return (
           <div key={cat.difficulty} className="space-y-6">
             <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-xl ${styles.bg} border shadow-sm`}>
+              {/* Force colors here even in minimalist mode as requested */}
+              <div className={`p-2 rounded-xl ${isMinimalist ? 'border bg-transparent' : styles.bg} ${isMinimalist ? (isLight ? 'border-zinc-300' : 'border-zinc-700') : 'border shadow-sm'}`}>
                 {cat.difficulty === 'easy' && <Zap size={20} className={styles.color} />}
                 {cat.difficulty === 'medium' && <Award size={20} className={styles.color} />}
                 {cat.difficulty === 'hard' && <ShieldCheck size={20} className={styles.color} />}
                 {cat.difficulty === 'legendary' && <Star size={20} className={styles.color} />}
-                {cat.difficulty === 'divine' && <Trophy size={20} className={isLight ? 'text-amber-900' : "text-amber-400"} />}
+                {cat.difficulty === 'divine' && <Trophy size={20} className={styles.color} />}
               </div>
               <h2 className={`text-xl font-black uppercase tracking-tighter ${styles.color}`}>{cat.title}</h2>
             </div>
@@ -167,9 +169,9 @@ const Achievements: React.FC<AchievementsProps> = ({ state, onSelectHighlight, o
                           e.stopPropagation();
                           onSelectHighlight(ach.id);
                         }}
-                        className={`absolute bottom-4 right-4 p-2 rounded-xl border transition-all hover:scale-110 active:scale-90 z-20 ${
+                        className={`absolute bottom-4 right-4 p-2 rounded-xl border transition-all hover:scale-110 active:scale-95 z-20 ${
                           isPinned 
-                            ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg' 
+                            ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : 'bg-indigo-600 text-white border-indigo-500 shadow-lg')
                             : isLight ? 'bg-white text-slate-400 border-slate-200 hover:text-indigo-600' : 'bg-zinc-800 text-zinc-500 border-zinc-700 hover:text-white'
                         }`}
                         title="Fixar Conquista"
@@ -179,7 +181,7 @@ const Achievements: React.FC<AchievementsProps> = ({ state, onSelectHighlight, o
                     )}
                     <div className="absolute top-4 right-4">
                       {isUnlocked ? (
-                        <CheckCircle2 size={16} className={styles.color} />
+                        <CheckCircle2 size={16} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : styles.color} />
                       ) : (
                         <Lock size={16} className={isLight ? 'text-slate-600' : 'text-zinc-700'} />
                       )}
@@ -187,7 +189,7 @@ const Achievements: React.FC<AchievementsProps> = ({ state, onSelectHighlight, o
                     <div className="flex flex-col items-center gap-4 w-full">
                       <h3 className={`font-black text-xl leading-tight ${
                         isUnlocked 
-                          ? (cat.difficulty === 'divine' ? (isLight ? 'text-amber-950' : 'text-amber-400') : styles.color)
+                          ? (cat.difficulty === 'divine' && !isMinimalist ? (isLight ? 'text-amber-950' : 'text-amber-400') : (isMinimalist ? (isLight ? 'text-black' : 'text-white') : styles.color))
                           : (isLight ? 'text-slate-600' : 'text-zinc-600')
                       }`}>
                         {translated.title}

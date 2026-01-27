@@ -12,11 +12,17 @@ interface NotebookViewProps {
 
 const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, t }) => {
   const isLight = theme === 'light';
+  const isMinimalist = state.settings.isMinimalistMode;
   const [selectedSubject, setSelectedSubject] = useState<string>('Todos');
   const [search, setSearch] = useState('');
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
-  const primaryColor = state.settings.primaryColor || 'indigo';
   
+  // No modo minimalista, ignoramos a cor primária e usamos preto/branco
+  const primaryColor = isMinimalist ? 'zinc' : (state.settings.primaryColor || 'indigo');
+  const accentClass = isMinimalist 
+    ? (isLight ? 'bg-black text-white' : 'bg-white text-black') 
+    : `bg-${primaryColor}-600 text-white`;
+
   // Editor State
   const [editorTitle, setEditorTitle] = useState('');
   const [editorContent, setEditorContent] = useState('');
@@ -125,7 +131,7 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
         {/* Header Left */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
+            <div className={`p-3 rounded-2xl shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
               <NotebookPen size={24} />
             </div>
             <div>
@@ -135,7 +141,7 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
           </div>
           <button 
             onClick={createNote}
-            className={`p-3 bg-${primaryColor}-600 text-white rounded-xl shadow-lg hover:bg-${primaryColor}-500 transition-all active:scale-95`}
+            className={`p-3 rounded-xl shadow-lg transition-all active:scale-95 ${accentClass}`}
           >
             <Plus size={20} />
           </button>
@@ -148,7 +154,7 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
               onClick={() => setSelectedSubject('Todos')}
               className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest whitespace-nowrap transition-all border ${
                 selectedSubject === 'Todos' 
-                  ? `bg-${primaryColor}-600 text-white border-${primaryColor}-600 shadow-md` 
+                  ? `${isMinimalist ? (isLight ? 'bg-black text-white border-black' : 'bg-white text-black border-white') : `bg-${primaryColor}-600 text-white border-${primaryColor}-600 shadow-md`}` 
                   : isLight ? 'bg-white border-zinc-200 text-zinc-500 hover:bg-zinc-50' : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:bg-zinc-800'
               }`}
             >
@@ -160,10 +166,10 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
                 onClick={() => setSelectedSubject(sub)}
                 className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest whitespace-nowrap transition-all border ${
                   selectedSubject === sub 
-                    ? 'bg-white text-zinc-900 border-zinc-300 shadow-md' 
+                    ? (isMinimalist ? (isLight ? 'bg-zinc-200 text-black border-zinc-300' : 'bg-zinc-800 text-white border-zinc-700') : 'bg-white text-zinc-900 border-zinc-300 shadow-md')
                     : isLight ? 'bg-white border-zinc-200 text-zinc-500 hover:bg-zinc-50' : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:bg-zinc-800'
                 }`}
-                style={selectedSubject === sub ? { borderColor: state.subjectColors[sub], color: isLight ? '#000' : '#fff', backgroundColor: isLight ? '#fff' : state.subjectColors[sub] + '20' } : {}}
+                style={(!isMinimalist && selectedSubject === sub) ? { borderColor: state.subjectColors[sub], color: isLight ? '#000' : '#fff', backgroundColor: isLight ? '#fff' : state.subjectColors[sub] + '20' } : {}}
               >
                 {sub}
               </button>
@@ -190,20 +196,25 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
               onClick={() => selectNote(note)}
               className={`p-5 rounded-2xl border cursor-pointer transition-all group relative ${
                 activeNoteId === note.id 
-                  ? (isLight ? `bg-${primaryColor}-50 border-${primaryColor}-200 shadow-md` : 'bg-zinc-800 border-zinc-700 shadow-md') 
+                  ? (isMinimalist 
+                      ? (isLight ? 'bg-zinc-100 border-zinc-300' : 'bg-zinc-800 border-zinc-600')
+                      : (isLight ? `bg-${primaryColor}-50 border-${primaryColor}-200 shadow-md` : 'bg-zinc-800 border-zinc-700 shadow-md')) 
                   : (isLight ? `bg-white border-zinc-100 hover:border-${primaryColor}-200 hover:shadow-sm` : 'bg-zinc-900/40 border-zinc-800 hover:bg-zinc-800/60')
               }`}
             >
               <div className="flex justify-between items-start mb-2">
                 <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-md`} 
-                  style={{ 
+                  style={isMinimalist ? {
+                    backgroundColor: isLight ? '#f4f4f5' : '#27272a',
+                    color: isLight ? '#52525b' : '#a1a1aa'
+                  } : { 
                     backgroundColor: state.subjectColors[note.subject] + '20',
                     color: state.subjectColors[note.subject] || (isLight ? '#71717a' : '#a1a1aa')
                   }}
                 >
                   {note.subject}
                 </span>
-                {note.isPinned && <Pin size={14} className="text-amber-500 fill-amber-500 rotate-45" />}
+                {note.isPinned && <Pin size={14} className={`${isMinimalist ? (isLight ? 'text-black' : 'text-white') : 'text-amber-500 fill-amber-500'} rotate-45`} />}
               </div>
               
               <h3 className={`font-bold text-sm mb-1 line-clamp-1 ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}>
@@ -261,7 +272,7 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
                </div>
                <button 
                  onClick={saveNote}
-                 className={`flex items-center gap-2 px-6 py-2 bg-${primaryColor}-600 hover:bg-${primaryColor}-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg transition-all active:scale-95`}
+                 className={`flex items-center gap-2 px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest shadow-lg transition-all active:scale-95 ${accentClass}`}
                >
                  <Save size={16} /> Salvar
                </button>

@@ -34,31 +34,16 @@ interface FocusTimerProps {
   setBreakPreset: (preset: number) => void;
   selectedSubject: string;
   setSelectedSubject: (subject: string) => void;
-  selectedTopic: string;
-  setSelectedTopic: (topic: string) => void;
-  sessionCorrect: number | string;
-  setSessionCorrect: (val: number | string) => void;
-  sessionIncorrect: number | string;
-  setSessionIncorrect: (val: number | string) => void;
   onSaveSession: () => void;
   onReset: () => void;
-  onStartBreak: () => void;
-  
-  // Global Active Block
   activeBlockId: string | null;
   setActiveBlockId: (id: string | null) => void;
-
-  // Audio Controls (Passed from App)
   activeSound: 'rain' | 'coffee' | 'ocean' | 'youtube' | null;
   setActiveSound: (sound: 'rain' | 'coffee' | 'ocean' | 'youtube' | null) => void;
-  volume: number;
-  setVolume: (v: number) => void;
-  
-  // YouTube config
   youtubeId?: string;
   setYoutubeId?: (id: string) => void;
-  
   primaryColor?: string;
+  isMinimalist?: boolean;
 }
 
 const FocusTimer: React.FC<FocusTimerProps> = ({ 
@@ -92,7 +77,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   setActiveSound,
   youtubeId,
   setYoutubeId,
-  primaryColor = 'indigo'
+  primaryColor = 'indigo',
+  isMinimalist
 }) => {
   const isLight = theme === 'light';
   const isPomo = mode === 'pomodoro';
@@ -308,10 +294,12 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
 
         {/* THE MAIN DIAL */}
         <div className="relative w-[360px] h-[360px] flex items-center justify-center mb-10">
-          {/* Back Glow */}
-          <div className={`absolute inset-0 rounded-full blur-[60px] transition-all duration-1000 ${
-            isTimerActive ? `opacity-20 scale-110 ${themeColors.bg}` : 'opacity-0 scale-90'
-          }`}></div>
+          {/* Back Glow - Disable in Minimalist */}
+          {!isMinimalist && (
+            <div className={`absolute inset-0 rounded-full blur-[60px] transition-all duration-1000 ${
+              isTimerActive ? `opacity-20 scale-110 ${themeColors.bg}` : 'opacity-0 scale-90'
+            }`}></div>
+          )}
 
           {/* SVG Ring */}
           <div className="absolute inset-0">
@@ -328,16 +316,16 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
               </defs>
 
               {/* Track */}
-              <circle cx="180" cy="180" r={radius} fill="none" stroke={isLight ? "#e2e8f0" : "#27272a"} strokeWidth="4" />
+              <circle cx="180" cy="180" r={radius} fill="none" stroke={isLight ? "#e2e8f0" : "#27272a"} strokeWidth={isMinimalist ? "2" : "4"} />
               
               {/* Progress */}
               {isPomo && (
                 <circle 
                   cx="180" cy="180" r={radius} 
                   fill="none" 
-                  stroke={themeColors.stroke}
-                  strokeWidth="8" 
-                  strokeLinecap="round"
+                  stroke={isMinimalist ? (isLight ? '#000' : '#fff') : themeColors.stroke}
+                  strokeWidth={isMinimalist ? "4" : "8"} 
+                  strokeLinecap={isMinimalist ? "butt" : "round"}
                   strokeDasharray={circumference}
                   strokeDashoffset={strokeDashoffset}
                   className="transition-all duration-1000 ease-linear drop-shadow-md"
@@ -346,11 +334,11 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
             </svg>
           </div>
 
-          {/* Inner Glass Circle */}
-          <div className={`w-[280px] h-[280px] rounded-full backdrop-blur-2xl flex flex-col items-center justify-center border shadow-2xl relative z-10 transition-all duration-500 ${
-            isLight 
-              ? 'bg-white/60 border-white/50 shadow-zinc-200/50' 
-              : 'bg-black/40 border-white/5 shadow-black/80'
+          {/* Inner Circle - Minimalist uses border instead of glass */}
+          <div className={`w-[280px] h-[280px] rounded-full flex flex-col items-center justify-center relative z-10 transition-all duration-500 ${
+            isMinimalist
+              ? (isLight ? 'bg-white border border-zinc-200' : 'bg-black border border-zinc-800')
+              : (isLight ? 'bg-white/60 border-white/50 shadow-zinc-200/50 backdrop-blur-2xl border shadow-2xl' : 'bg-black/40 border-white/5 shadow-black/80 backdrop-blur-2xl border shadow-2xl')
           }`}>
              
              {/* Time Display */}
@@ -364,7 +352,9 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                 className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
                   isTimerActive 
                     ? (isLight ? 'bg-zinc-100 text-zinc-900 hover:bg-zinc-200' : 'bg-white/10 text-white hover:bg-white/20')
-                    : `bg-${primaryColor}-600 text-white shadow-lg shadow-${primaryColor}-600/40 hover:scale-105`
+                    : (isMinimalist 
+                        ? (isLight ? 'bg-black text-white hover:bg-zinc-800' : 'bg-white text-black hover:bg-zinc-200') 
+                        : `bg-${primaryColor}-600 text-white shadow-lg shadow-${primaryColor}-600/40 hover:scale-105`)
                 }`}
              >
                 {isTimerActive 
@@ -376,8 +366,10 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         </div>
 
         {/* BOTTOM CONTROLS BAR */}
-        <div className={`flex items-center gap-6 px-8 py-4 rounded-full border backdrop-blur-md transition-all animate-slide-up ${
-          isLight ? 'bg-white/80 border-zinc-200 shadow-xl' : 'bg-zinc-900/60 border-zinc-800 shadow-2xl'
+        <div className={`flex items-center gap-6 px-8 py-4 rounded-full border transition-all animate-slide-up ${
+          isMinimalist 
+            ? (isLight ? 'bg-white border-zinc-200' : 'bg-black border-zinc-800')
+            : (isLight ? 'bg-white/80 border-zinc-200 shadow-xl backdrop-blur-md' : 'bg-zinc-900/60 border-zinc-800 shadow-2xl backdrop-blur-md')
         }`}>
            
            {/* Sound Controls */}
@@ -541,12 +533,15 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                 <div 
                   key={block.id} 
                   onDoubleClick={() => { if (!isMenuOpen) setActiveBlockId(isActive ? null : block.id); }}
-                  className={`relative group rounded-[2rem] transition-all duration-500 border overflow-visible ${
-                    isActive 
-                      ? (isLight ? `bg-white border-${primaryColor}-500 shadow-xl shadow-${primaryColor}-500/10 scale-[1.02]` : `bg-[#0f0f11] border-${primaryColor}-500 shadow-2xl shadow-${primaryColor}-500/10 scale-[1.02]`)
-                      : isCompleted
-                        ? (isLight ? 'bg-emerald-50 border-emerald-200 shadow-sm' : 'bg-emerald-950/20 border-emerald-900/40')
-                        : (isLight ? 'bg-white border-zinc-200 hover:border-indigo-300 hover:shadow-lg' : 'bg-zinc-900/40 border-zinc-800 hover:bg-zinc-900/60 hover:border-zinc-700')
+                  className={`relative group transition-all duration-500 border overflow-visible ${
+                    isMinimalist 
+                      ? (isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800')
+                      : `rounded-[2rem] ${isActive 
+                          ? (isLight ? `bg-white border-${primaryColor}-500 shadow-xl scale-[1.02]` : `bg-[#0f0f11] border-${primaryColor}-500 shadow-2xl scale-[1.02]`)
+                          : isCompleted
+                            ? (isLight ? 'bg-emerald-50 border-emerald-200' : 'bg-emerald-950/20 border-emerald-900/40')
+                            : (isLight ? 'bg-white border-zinc-200 hover:shadow-lg' : 'bg-zinc-900/40 border-zinc-800 hover:bg-zinc-900/60')
+                        }`
                   }`}
                 >
                   <div className={`absolute left-0 top-8 bottom-8 w-1 rounded-r-full transition-all ${

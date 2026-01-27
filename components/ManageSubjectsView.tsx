@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import { Plus, Trash2, Edit3, Check, BookOpen, ChevronDown, ChevronUp, Palette, Settings, Save, X, RefreshCw, BookCheck, Eye, EyeOff, MoreHorizontal } from 'lucide-react';
 import { QuestionData, QuestionLog, TopicMetadata, RevisaoItem } from '../types';
@@ -70,7 +71,7 @@ const TopicItem = ({
 
   return (
     <div className={`group flex flex-col md:flex-row md:items-center justify-between p-4 rounded-2xl border gap-4 transition-all hover:shadow-lg ${isLight ? 'bg-white border-zinc-200' : 'bg-[#121214] border-zinc-800 hover:border-zinc-700'}`}>
-      <div className="flex-1 min-w-0 flex items-center gap-4">
+      <div className="flex-1 min-h-0 flex items-center gap-4">
         <button 
           onClick={(e) => { e.stopPropagation(); onToggleRevision(subject, topic); }}
           className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 border active:scale-90 ${
@@ -188,6 +189,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   const [showPassive, setShowPassive] = useState(false);
 
   const isLight = theme === 'light';
+  const isMinimalist = primaryColor === 'zinc';
   
   const activeSubjects = subjects.filter(s => !hiddenSubjects.includes(s));
   const passiveSubjectsList = subjects.filter(s => hiddenSubjects.includes(s));
@@ -360,7 +362,9 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                       </div>
                       <div className="flex flex-col">
                         <div className="flex items-center gap-3">
-                          <div className="w-3 h-3 rounded-full shadow-sm ring-2 ring-offset-2 ring-offset-transparent" style={{ backgroundColor: subjectColor, '--tw-ring-color': subjectColor } as React.CSSProperties} />
+                          {!isMinimalist && (
+                            <div className="w-3 h-3 rounded-full shadow-sm ring-2 ring-offset-2 ring-offset-transparent" style={{ backgroundColor: subjectColor, '--tw-ring-color': subjectColor } as React.CSSProperties} />
+                          )}
                           <h3 className={`text-xl font-black truncate ${isLight ? 'text-slate-800' : 'text-zinc-100'}`}>{s}</h3>
                           {isPassive && <span className="text-[9px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 uppercase tracking-widest font-bold">Passiva</span>}
                         </div>
@@ -375,7 +379,9 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                         <button onClick={() => onToggleSubjectPassive(s)} className={`p-2 rounded-lg transition-all ${isLight ? 'hover:bg-white text-zinc-400 hover:text-zinc-600' : 'hover:bg-zinc-800 text-zinc-600 hover:text-zinc-400'}`} title={isPassive ? "Ativar" : "Desativar"}>
                           {isPassive ? <Eye size={18} /> : <EyeOff size={18} />}
                         </button>
-                        <button onClick={() => setColorPickerOpen(colorPickerOpen === s ? null : s)} className={`p-2 rounded-lg transition-all ${isLight ? 'hover:bg-white text-zinc-400 hover:text-zinc-600' : 'hover:bg-zinc-800 text-zinc-600 hover:text-zinc-400'}`}><Palette size={18} /></button>
+                        {!isMinimalist && (
+                          <button onClick={() => setColorPickerOpen(colorPickerOpen === s ? null : s)} className={`p-2 rounded-lg transition-all ${isLight ? 'hover:bg-white text-zinc-400 hover:text-zinc-600' : 'hover:bg-zinc-800 text-zinc-600 hover:text-zinc-400'}`}><Palette size={18} /></button>
+                        )}
                         <button onClick={() => { setEditingId(s); setEditValue(s); }} className={`p-2 rounded-lg transition-all ${isLight ? 'hover:bg-white text-zinc-400 hover:text-zinc-600' : 'hover:bg-zinc-800 text-zinc-600 hover:text-zinc-400'}`}><Edit3 size={18} /></button>
                       </div>
                       <button onClick={() => onDeleteSubject(s)} className={`p-3 rounded-xl transition-all ${isLight ? 'hover:bg-red-50 text-red-300 hover:text-red-500' : 'hover:bg-red-900/20 text-zinc-700 hover:text-red-500'}`}><Trash2 size={18} /></button>
@@ -385,7 +391,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
               </div>
 
               {/* Color Picker */}
-              {colorPickerOpen === s && (
+              {colorPickerOpen === s && !isMinimalist && (
                 <div className={`p-6 border-t border-b flex flex-wrap gap-3 justify-center animate-slide-down ${isLight ? 'bg-slate-50 border-zinc-100' : 'bg-zinc-900/50 border-zinc-800'}`}>
                   {COLOR_PALETTE.map(color => (
                     <button key={color} onClick={() => { onSetColor(s, color); setColorPickerOpen(null); }} className={`w-10 h-10 rounded-full border-4 transition-transform hover:scale-110 ${subjectColor === color ? 'border-white scale-110 shadow-lg' : 'border-transparent'}`} style={{ backgroundColor: color }} />

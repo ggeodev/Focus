@@ -12,12 +12,16 @@ interface RoadmapsViewProps {
 
 const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, t }) => {
   const isLight = theme === 'light';
+  const isMinimalist = state.settings.isMinimalistMode;
   const [selectedRoadmapId, setSelectedRoadmapId] = useState<string | null>(null);
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
   const [newTaskValues, setNewTaskValues] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const primaryColor = state.settings.primaryColor || 'indigo';
+  const primaryColor = isMinimalist ? 'zinc' : (state.settings.primaryColor || 'indigo');
+  const accentClass = isMinimalist 
+    ? (isLight ? 'bg-black text-white' : 'bg-white text-black') 
+    : `bg-${primaryColor}-600 text-white`;
 
   const toggleModule = (id: string) => setExpandedModules(prev => ({ ...prev, [id]: !prev[id] }));
 
@@ -281,7 +285,7 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
         <div className="flex justify-between items-end">
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-3">
-              <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
+              <div className={`p-3 rounded-2xl shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
                 <Route size={24} />
               </div>
               <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Roadmaps de Elite</h1>
@@ -322,7 +326,7 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                 <div className="mb-8">
                   <div className="flex justify-between items-start mb-4">
                      <div className={`p-3 rounded-2xl ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
-                        <Trophy size={24} className={isComplete ? 'text-amber-500' : (isLight ? 'text-zinc-400' : 'text-zinc-600')} />
+                        <Trophy size={24} className={isComplete ? (isMinimalist ? (isLight ? 'text-black' : 'text-white') : 'text-amber-500') : (isLight ? 'text-zinc-400' : 'text-zinc-600')} />
                      </div>
                      <div className="flex items-center gap-2">
                         <div className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
@@ -346,13 +350,13 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                 <div className="space-y-3">
                   <div className="flex justify-between items-end">
                     <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Progresso</span>
-                    <span className={`text-xl font-black ${isComplete ? 'text-emerald-500' : `text-${primaryColor}-500`}`}>
+                    <span className={`text-xl font-black ${isComplete ? (isMinimalist ? (isLight ? 'text-black' : 'text-white') : 'text-emerald-500') : `text-${primaryColor}-500`}`}>
                       {progress.toFixed(0)}%
                     </span>
                   </div>
                   <div className={`w-full h-2 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
                     <div 
-                      className={`h-full transition-all duration-1000 ${isComplete ? 'bg-emerald-500' : `bg-${primaryColor}-500`}`} 
+                      className={`h-full transition-all duration-1000 ${isComplete ? (isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : 'bg-emerald-500') : `bg-${primaryColor}-500`}`} 
                       style={{ width: `${progress}%` }} 
                     />
                   </div>
@@ -429,13 +433,21 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                 <span className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
                   Progresso Geral
                 </span>
-                <span className={`text-2xl font-black font-mono ${progress === 100 ? 'text-emerald-500' : `text-${primaryColor}-500`}`}>
+                <span className={`text-2xl font-black font-mono ${
+                  isMinimalist 
+                    ? (isLight ? 'text-black' : 'text-white')
+                    : (progress === 100 ? 'text-emerald-500' : `text-${primaryColor}-500`)
+                }`}>
                   {progress.toFixed(0)}%
                 </span>
               </div>
               <div className={`w-full h-3 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-950'}`}>
                 <div 
-                  className={`h-full transition-all duration-1000 shadow-[0_0_15px_rgba(99,102,241,0.5)] ${progress === 100 ? 'bg-emerald-500' : `bg-${primaryColor}-600`}`} 
+                  className={`h-full transition-all duration-1000 shadow-[0_0_15px_rgba(99,102,241,0.5)] ${
+                    isMinimalist 
+                      ? (isLight ? 'bg-black' : 'bg-white')
+                      : (progress === 100 ? 'bg-emerald-500' : `bg-${primaryColor}-600`)
+                  }`} 
                   style={{ width: `${progress}%` }} 
                 />
               </div>
@@ -471,20 +483,22 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                 >
                   <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 text-lg font-black transition-colors ${
                     isModDone 
-                      ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20' 
-                      : (isExpanded ? `bg-${primaryColor}-600 text-white shadow-lg shadow-${primaryColor}-600/20` : (isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-900 text-zinc-600'))
+                      ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20')
+                      : (isExpanded 
+                          ? (isMinimalist ? (isLight ? 'bg-zinc-200 text-black' : 'bg-zinc-800 text-white') : `bg-${primaryColor}-600 text-white shadow-lg shadow-${primaryColor}-600/20`) 
+                          : (isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-900 text-zinc-600'))
                   }`}>
                     {idx + 1}
                   </div>
                   <div>
                     <h3 className={`text-lg font-bold mb-1 transition-colors ${
-                      isModDone ? 'text-emerald-600' : (isLight ? 'text-slate-800' : 'text-zinc-200 group-hover:text-white')
+                      isModDone && !isMinimalist ? 'text-emerald-600' : (isLight ? 'text-slate-800' : 'text-zinc-200 group-hover:text-white')
                     }`}>
                       {modulo.titulo}
                     </h3>
                     <div className="flex items-center gap-2">
                       <div className={`h-1 w-16 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
-                        <div className="h-full bg-emerald-500" style={{ width: `${modTotal > 0 ? (modDone/modTotal)*100 : 0}%` }} />
+                        <div className={`h-full ${isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : 'bg-emerald-500'}`} style={{ width: `${modTotal > 0 ? (modDone/modTotal)*100 : 0}%` }} />
                       </div>
                       <span className={`text-[10px] font-bold ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>
                         {modDone}/{modTotal}
@@ -529,7 +543,7 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                         className={`shrink-0 transition-transform duration-300 ${task.concluido ? 'scale-110' : 'group-hover/task:scale-110'}`}
                       >
                         {task.concluido 
-                          ? <CheckCircle2 size={22} className="text-emerald-500" /> 
+                          ? <CheckCircle2 size={22} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-emerald-500"} /> 
                           : <Circle size={22} className={isLight ? 'text-zinc-300' : 'text-zinc-700'} />
                         }
                       </button>
@@ -575,7 +589,7 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                         onClick={() => handleAddTask(modulo.id)}
                         className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
                           (newTaskValues[modulo.id] || '').trim() 
-                            ? `bg-${primaryColor}-600 text-white shadow-lg` 
+                            ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-lg`)
                             : 'bg-zinc-800 text-zinc-600 cursor-not-allowed opacity-50'
                         }`}
                         disabled={!(newTaskValues[modulo.id] || '').trim()}

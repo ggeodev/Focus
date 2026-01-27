@@ -76,6 +76,7 @@ const CustomTooltip = ({ active, payload, label, isLight }: any) => {
 
 const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors, onAddSession, theme = 'dark', t, primaryColor = 'indigo' }) => {
   const isLight = theme === 'light';
+  const isMinimalist = primaryColor === 'zinc'; // Derived check
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualSubject, setManualSubject] = useState('');
   
@@ -116,7 +117,7 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
     const allTopics = Array.from(allTopicsSet);
     const noTopicLabel = t.noTopicLabel;
 
-    const data = subjects.map(subject => {
+    const data = subjects.map((subject, index) => {
       const subjectLogs = logs.filter(l => l.subject === subject);
       const totalSec = subjectLogs.reduce((acc, log) => acc + log.duration, 0);
       
@@ -130,9 +131,17 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
         totalHours += hours;
       });
 
+      // Monochrome color logic for minimalist mode
+      let color = subjectColors[subject] || '#6366f1';
+      if (isMinimalist) {
+          // Use varying shades of gray for differentiation in minimalist mode
+          const shade = isLight ? (index % 2 === 0 ? '#000000' : '#52525b') : (index % 2 === 0 ? '#ffffff' : '#a1a1aa');
+          color = shade;
+      }
+
       return {
         name: subject,
-        color: subjectColors[subject] || '#6366f1',
+        color: color,
         totalHours: parseFloat(totalHours.toFixed(2)),
         totalSeconds: totalSec,
         formattedTotal: formatTimeShort(totalSec),
@@ -141,7 +150,7 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
     }).filter(d => d.totalHours > 0).sort((a, b) => b.totalHours - a.totalHours);
 
     return { data, allTopics: [noTopicLabel, ...allTopics] };
-  }, [subjects, logs, subjectColors, t.noTopicLabel]);
+  }, [subjects, logs, subjectColors, t.noTopicLabel, isMinimalist, isLight]);
 
   const pieData = useMemo(() => {
     return processedData.data.map(d => ({
@@ -232,7 +241,7 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
                       {processedData.data.map((entry, idx) => (
                         <Cell 
                           key={`cell-${idx}`} 
-                          fill={adjustColor(entry.color, index * -8)} 
+                          fill={isMinimalist ? entry.color : adjustColor(entry.color, index * -8)} 
                         />
                       ))}
                     </Bar>

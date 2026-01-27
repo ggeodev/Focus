@@ -20,7 +20,8 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('stories');
   const [showHint, setShowHint] = useState(true);
   const isLight = theme === 'light';
-  const primaryColor = state.settings.primaryColor || 'indigo';
+  const isMinimalist = state.settings.isMinimalistMode;
+  const primaryColor = isMinimalist ? 'zinc' : (state.settings.primaryColor || 'indigo');
 
   const currentStreak = useMemo(() => calculateStreak(state.logs), [state.logs]);
 
@@ -87,9 +88,10 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
   const isEasy = achievement?.difficulty === 'easy';
 
   const getDifficultyStyles = (diff: string) => {
+    // Trophies keep colors even in minimalist mode
     switch (diff) {
       case 'easy': return 'text-emerald-400 bg-emerald-500/5 border-emerald-500/10';
-      case 'medium': return `text-${primaryColor}-400 bg-${primaryColor}-500/5 border-${primaryColor}-500/10`;
+      case 'medium': return `text-indigo-400 bg-indigo-500/5 border-indigo-500/10`;
       case 'hard': return 'text-yellow-400 bg-yellow-500/5 border-yellow-500/10 shadow-[0_0_15px_rgba(250,204,21,0.1)]';
       case 'legendary': return 'text-red-500 bg-red-500/10 border-red-500/30 shadow-[0_0_25px_rgba(239,68,68,0.2)] animate-shine';
       case 'divine': return 'text-amber-300 bg-gradient-to-br from-purple-900/90 via-amber-900/70 to-purple-900/90 border-amber-500/50 shadow-[0_0_50px_rgba(245,158,11,0.4)] animate-shine';
@@ -100,7 +102,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
   const getDifficultyTextColor = (diff: string) => {
     switch (diff) {
       case 'easy': return 'text-emerald-400';
-      case 'medium': return `text-${primaryColor}-400`;
+      case 'medium': return `text-indigo-400`;
       case 'hard': return 'text-yellow-400';
       case 'legendary': return 'text-red-500';
       case 'divine': return 'text-amber-400';
@@ -156,7 +158,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
-            <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
+            <div className={`p-3 rounded-2xl shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
               <Camera size={24} />
             </div>
             <h1 className={`text-4xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.shareTitle}</h1>
@@ -169,7 +171,9 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
             <button
               onClick={() => setLayoutMode('stories')}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-                layoutMode === 'stories' ? `bg-${primaryColor}-600 text-white shadow-lg` : 'text-zinc-500 hover:text-zinc-300'
+                layoutMode === 'stories' 
+                  ? (isMinimalist ? (isLight ? 'bg-white text-black' : 'bg-black text-white') : `bg-${primaryColor}-600 text-white shadow-lg`)
+                  : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
               <Smartphone size={14} /> Stories
@@ -177,7 +181,9 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
             <button
               onClick={() => setLayoutMode('web')}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-                layoutMode === 'web' ? `bg-${primaryColor}-600 text-white shadow-lg` : 'text-zinc-500 hover:text-zinc-300'
+                layoutMode === 'web' 
+                  ? (isMinimalist ? (isLight ? 'bg-white text-black' : 'bg-black text-white') : `bg-${primaryColor}-600 text-white shadow-lg`)
+                  : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
               <Monitor size={14} /> Web
@@ -189,7 +195,9 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                 key={p}
                 onClick={() => setPeriod(p)}
                 className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-                  period === p ? `bg-${primaryColor}-600 text-white shadow-lg` : 'text-zinc-500 hover:text-zinc-300'
+                  period === p 
+                    ? (isMinimalist ? (isLight ? 'bg-white text-black' : 'bg-black text-white') : `bg-${primaryColor}-600 text-white shadow-lg`)
+                    : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
                 {periodLabels[p] || p}
@@ -207,9 +215,13 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
             ${isDivine ? 'ring-2 ring-amber-500/50' : ''}
             ${layoutMode === 'stories' ? 'max-w-sm min-h-[600px] p-8 rounded-[2.5rem]' : 'max-w-5xl min-h-[500px] p-10 rounded-[3rem]'}
           `}>
-            {/* Shapes Background */}
-            <div className={`absolute top-[-15%] right-[-10%] w-[80%] h-[80%] rounded-full blur-[120px] opacity-25 pointer-events-none ${isLight ? `bg-${primaryColor}-200` : `bg-${primaryColor}-600`}`}></div>
-            <div className={`absolute bottom-[-15%] left-[-10%] w-[60%] h-[60%] rounded-full blur-[100px] opacity-15 pointer-events-none ${isLight ? 'bg-blue-100' : 'bg-blue-900'}`}></div>
+            {/* Shapes Background - Disable in Minimalist */}
+            {!isMinimalist && (
+              <>
+                <div className={`absolute top-[-15%] right-[-10%] w-[80%] h-[80%] rounded-full blur-[120px] opacity-25 pointer-events-none ${isLight ? `bg-${primaryColor}-200` : `bg-${primaryColor}-600`}`}></div>
+                <div className={`absolute bottom-[-15%] left-[-10%] w-[60%] h-[60%] rounded-full blur-[100px] opacity-15 pointer-events-none ${isLight ? 'bg-blue-100' : 'bg-blue-900'}`}></div>
+              </>
+            )}
             
             {/* STREAK - Fixed Positioning Z-Index */}
             {layoutMode === 'stories' && (
@@ -237,22 +249,27 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                   <div className={`flex items-center justify-center text-white font-black shadow-lg z-20 transition-all duration-500 ${
                     layoutMode === 'stories' ? 'w-10 h-10 rounded-xl text-xl shrink-0' : 'w-12 h-12 rounded-2xl text-2xl'
                   } ${
-                    isLegendary 
-                      ? 'bg-red-600 shadow-red-600/40' 
-                      : (isHard 
-                        ? 'bg-yellow-500 shadow-yellow-500/30' 
-                        : (isDivine 
-                          ? 'bg-gradient-to-br from-amber-400 to-purple-600 shadow-amber-500/50 scale-110 ring-2 ring-white/20' 
-                          : (isEasy 
-                            ? 'bg-emerald-500 shadow-emerald-500/30' 
-                            : `bg-${primaryColor}-600 shadow-${primaryColor}-600/20`)
+                    isMinimalist 
+                      ? (isLight ? 'bg-black text-white' : 'bg-white text-black')
+                      : (isLegendary 
+                        ? 'bg-red-600 shadow-red-600/40' 
+                        : (isHard 
+                          ? 'bg-yellow-500 shadow-yellow-500/30' 
+                          : (isDivine 
+                            ? 'bg-gradient-to-br from-amber-400 to-purple-600 shadow-amber-500/50 scale-110 ring-2 ring-white/20' 
+                            : (isEasy 
+                              ? 'bg-emerald-500 shadow-emerald-500/30' 
+                              : `bg-${primaryColor}-600 shadow-${primaryColor}-600/20`)
+                          )
                         )
                       )
                   }`}>F</div>
                   <div className="z-20">
                     <div className="flex items-center gap-2">
                       <h4 className={`font-black leading-tight transition-colors duration-500 ${layoutMode === 'stories' ? 'text-base' : 'text-xl'} ${
-                        isLegendary ? 'text-red-500' : (isHard ? 'text-yellow-400' : (isDivine ? 'text-amber-300 drop-shadow-[0_0_8px_rgba(245,158,11,0.6)]' : (isLight ? 'text-slate-900' : 'text-white')))
+                        isMinimalist 
+                          ? (isLight ? 'text-black' : 'text-white')
+                          : (isLegendary ? 'text-red-500' : (isHard ? 'text-yellow-400' : (isDivine ? 'text-amber-300 drop-shadow-[0_0_8px_rgba(245,158,11,0.6)]' : (isLight ? 'text-slate-900' : 'text-white'))))
                       }`}>Focus</h4>
                       {isDivine && <span className={`${layoutMode === 'stories' ? 'text-xs' : 'text-xl'} animate-float-divine`}>🏆</span>}
                     </div>
@@ -277,7 +294,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                   {/* Time Block */}
                   <div className="space-y-1">
                     <div className={`flex items-center gap-2 ${layoutMode === 'stories' ? 'justify-center' : ''}`}>
-                      <Clock size={layoutMode === 'stories' ? 12 : 16} className={`text-${primaryColor}-500`} />
+                      <Clock size={layoutMode === 'stories' ? 12 : 16} className={isMinimalist ? (isLight ? 'text-zinc-800' : 'text-zinc-200') : `text-${primaryColor}-500`} />
                       <span className={`font-black uppercase tracking-[0.25em] ${layoutMode === 'stories' ? 'text-[9px]' : 'text-[11px]'} ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>TEMPO DE ESTUDO</span>
                     </div>
                     <h2 className={`font-black font-mono tracking-tighter transition-all duration-500 ${isLight ? 'text-slate-900' : 'text-white'} ${layoutMode === 'stories' ? 'text-5xl' : 'text-7xl'}`}>
@@ -308,7 +325,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                         <div key={sub} className="flex items-center gap-3 bg-zinc-900/50 px-3 py-1.5 rounded-lg border border-zinc-800/50 backdrop-blur-sm">
                           <div className={`w-1.5 h-1.5 rounded-full ${isLight ? 'bg-zinc-400' : 'bg-zinc-500'}`}></div>
                           <span className={`text-[11px] font-bold ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>{sub}</span>
-                          <span className={`text-[11px] font-mono font-black text-${primaryColor}-500 ml-1 border-l border-white/10 pl-2`}>{formatTimeShort(dur)}</span>
+                          <span className={`text-[11px] font-mono font-black ml-1 border-l border-white/10 pl-2 ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`}`}>{formatTimeShort(dur)}</span>
                         </div>
                       )) : (
                         <span className={`text-[10px] italic ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>Sem dados no período.</span>
@@ -372,7 +389,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                      {new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                    </span>
                 </div>
-                <span className={`font-black text-${primaryColor}-500 uppercase tracking-[0.3em] ${layoutMode === 'stories' ? 'text-[9px]' : 'text-[11px]'}`}>FOCUS.APP</span>
+                <span className={`font-black uppercase tracking-[0.3em] ${layoutMode === 'stories' ? 'text-[9px]' : 'text-[11px]'} ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`}`}>FOCUS.APP</span>
               </div>
             </div>
           </div>
@@ -404,7 +421,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
              
              {showHint && (
                <div className="flex items-center gap-4 pr-3 border-l border-zinc-800 ml-2 pl-4 flex-1 justify-end">
-                 <Camera size={18} className={`text-${primaryColor}-500`} />
+                 <Camera size={18} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`} />
                  <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
                    {layoutMode === 'stories' ? t.storiesFormatHint : t.webFormatHint}
                  </p>

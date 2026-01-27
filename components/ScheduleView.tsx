@@ -22,7 +22,8 @@ const HEADER_HEIGHT_CLASS = "h-12"; // Altura fixa para alinhamento (48px)
 
 const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, t, onSync }) => {
   const isLight = theme === 'light';
-  const primaryColor = state.settings.primaryColor || 'indigo';
+  const isMinimalist = state.settings.isMinimalistMode;
+  const primaryColor = isMinimalist ? 'zinc' : (state.settings.primaryColor || 'indigo');
   
   const [selectedDayMobile, setSelectedDayMobile] = useState(new Date().getDay());
   const [editingEvent, setEditingEvent] = useState<Partial<ScheduleEvent> | null>(null);
@@ -208,13 +209,24 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     const durationMinutes = endMinutes - startMinutes;
     const isDragging = draggingId === event.id;
     
+    let background = "";
+    let borderLeftColor = "";
+
+    if (isMinimalist) {
+        background = isLight ? '#f4f4f5' : '#27272a';
+        borderLeftColor = isLight ? '#000' : '#fff';
+    } else {
+        background = event.type === 'study' 
+            ? `linear-gradient(135deg, ${state.subjectColors[event.subject || ''] || primaryColor}40 0%, ${state.subjectColors[event.subject || ''] || primaryColor}20 100%)`
+            : (isLight ? '#f4f4f5' : '#27272a');
+        borderLeftColor = event.type === 'study' ? (state.subjectColors[event.subject || ''] || primaryColor) : (isLight ? '#d4d4d8' : '#52525b');
+    }
+
     return {
       top: `${startMinutes * PIXELS_PER_MINUTE}px`,
       height: `${Math.max(30, durationMinutes * PIXELS_PER_MINUTE)}px`,
-      background: event.type === 'study' 
-        ? `linear-gradient(135deg, ${state.subjectColors[event.subject || ''] || primaryColor}40 0%, ${state.subjectColors[event.subject || ''] || primaryColor}20 100%)`
-        : (isLight ? '#f4f4f5' : '#27272a'),
-      borderLeft: `4px solid ${event.type === 'study' ? (state.subjectColors[event.subject || ''] || primaryColor) : (isLight ? '#d4d4d8' : '#52525b')}`,
+      background,
+      borderLeft: `4px solid ${borderLeftColor}`,
       color: isLight ? '#18181b' : '#f4f4f5',
       boxShadow: `0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)`,
       opacity: isDragging ? 0.4 : 1,
@@ -244,10 +256,10 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         {/* Current Time Line */}
         {isToday && (
             <div 
-                className="absolute w-full border-t-2 border-red-500 z-10 pointer-events-none flex items-center"
+                className={`absolute w-full border-t-2 z-10 pointer-events-none flex items-center ${isMinimalist ? (isLight ? 'border-black' : 'border-white') : 'border-red-500'}`}
                 style={{ top: `${currentTimeOffset}px` }}
             >
-                <div className="w-2 h-2 rounded-full bg-red-500 -ml-1 shadow-[0_0_8px_red]"></div>
+                <div className={`w-2 h-2 rounded-full -ml-1 ${isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : 'bg-red-500 shadow-[0_0_8px_red]'}`}></div>
             </div>
         )}
 
@@ -284,7 +296,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
       {/* HEADER */}
       <div className="flex justify-between items-center mb-4 px-4 md:px-0 shrink-0">
         <div className="flex items-center gap-3">
-          <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
+          <div className={`p-3 rounded-2xl shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
             <Clock size={24} />
           </div>
           <div>
@@ -296,7 +308,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         </div>
         <button 
           onClick={() => openNewEvent(selectedDayMobile)}
-          className={`px-6 py-3 rounded-xl bg-${primaryColor}-600 text-white font-black text-xs uppercase tracking-widest shadow-lg hover:scale-105 transition-all`}
+          className={`px-6 py-3 rounded-xl font-black text-xs uppercase tracking-widest shadow-lg hover:scale-105 transition-all ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white`}`}
         >
           <Plus size={16} className="inline mr-2" /> Novo Bloco
         </button>
@@ -310,7 +322,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
             onClick={() => setSelectedDayMobile(i)}
             className={`px-4 py-2 rounded-xl text-xs font-black uppercase whitespace-nowrap transition-all ${
               selectedDayMobile === i 
-                ? `bg-${primaryColor}-600 text-white shadow-md` 
+                ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-md`)
                 : (isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-900 text-zinc-500')
             }`}
           >
@@ -336,15 +348,9 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
             {/* Time Slots */}
             {HOURS.map(h => (
               <div key={h} className="relative w-full" style={{ height: `${PIXELS_PER_HOUR}px` }}>
-                {/* 
-                   Fix for 00:00 cutoff:
-                   If h=0 (00:00), push top down slightly (top-1) instead of centering (-translate-y-1/2).
-                   This prevents the sticky header from covering the top of the number 00.
-                */}
                 <div className={`absolute right-2 text-xs font-black font-mono ${isLight ? 'text-zinc-400' : 'text-zinc-500'} ${h === 0 ? 'top-1' : 'top-0 -translate-y-1/2'}`}>
                   {h.toString().padStart(2, '0')}:00
                 </div>
-                {/* Meia hora marker opcional */}
                 <div className={`absolute top-1/2 right-2 text-[8px] font-bold font-mono opacity-30 ${isLight ? 'text-zinc-400' : 'text-zinc-600'} -translate-y-1/2`}>
                   :30
                 </div>
@@ -359,12 +365,12 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                 key={dayName} 
                 className={`flex-1 min-w-[100px] flex flex-col ${selectedDayMobile !== idx ? 'hidden md:flex' : 'flex'}`}
               >
-                {/* Column Header - FIXED HEIGHT & STICKY TOP */}
+                {/* Column Header */}
                 <div className={`${HEADER_HEIGHT_CLASS} flex items-center justify-center font-black uppercase text-[10px] tracking-widest sticky top-0 z-20 border-b backdrop-blur-md ${
                   isLight 
                     ? 'bg-white/90 border-zinc-100 text-zinc-600' 
                     : 'bg-[#0c0c0e]/90 border-zinc-800 text-zinc-400'
-                } ${idx === new Date().getDay() ? (isLight ? 'text-indigo-600 bg-indigo-50/50' : 'text-indigo-400 bg-indigo-900/20') : ''}`}>
+                } ${idx === new Date().getDay() ? (isMinimalist ? (isLight ? 'text-black bg-zinc-200' : 'text-white bg-zinc-800') : (isLight ? 'text-indigo-600 bg-indigo-50/50' : 'text-indigo-400 bg-indigo-900/20')) : ''}`}>
                   {dayName}
                 </div>
                 
@@ -406,7 +412,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
               <div>
                 <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Tipo de Bloco</label>
                 <div className={`flex p-1 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
-                  <button onClick={() => setEditingEvent({...editingEvent, type: 'study'})} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${editingEvent.type === 'study' ? `bg-${primaryColor}-600 text-white shadow-md` : 'text-zinc-500'}`}>Estudo (Foco)</button>
+                  <button onClick={() => setEditingEvent({...editingEvent, type: 'study'})} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${editingEvent.type === 'study' ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-md`) : 'text-zinc-500'}`}>Estudo (Foco)</button>
                   <button onClick={() => setEditingEvent({...editingEvent, type: 'custom'})} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${editingEvent.type === 'custom' ? `bg-zinc-600 text-white shadow-md` : 'text-zinc-500'}`}>Manual</button>
                 </div>
               </div>
@@ -442,7 +448,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                   <Trash2 size={20} />
                 </button>
               )}
-              <button onClick={saveEvent} className={`flex-1 py-4 bg-${primaryColor}-600 text-white rounded-xl font-black uppercase tracking-widest shadow-lg hover:bg-${primaryColor}-500 transition-all flex items-center justify-center gap-2`}>
+              <button onClick={saveEvent} className={`flex-1 py-4 text-white rounded-xl font-black uppercase tracking-widest shadow-lg transition-all flex items-center justify-center gap-2 ${isMinimalist ? (isLight ? 'bg-black hover:bg-zinc-800' : 'bg-white hover:bg-zinc-200 text-black') : `bg-${primaryColor}-600 hover:bg-${primaryColor}-500`}`}>
                 <Save size={18} /> Salvar
               </button>
             </div>

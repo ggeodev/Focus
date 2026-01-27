@@ -14,9 +14,10 @@ interface DashboardProps {
   theme?: 'dark' | 'light';
   t: any;
   primaryColor?: string;
+  isMinimalist?: boolean;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, questionLogs = [], username = 'Usuário', theme = 'dark', t, primaryColor = 'indigo' }) => {
+const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, questionLogs = [], username = 'Usuário', theme = 'dark', t, primaryColor = 'indigo', isMinimalist }) => {
   const isLight = theme === 'light';
   
   const today = getTodayISO();
@@ -46,22 +47,6 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
   const currentStreak = calculateStreak(logs);
   
   const recentLogs = [...logs].reverse().slice(0, 10);
-
-  const questionSummary = React.useMemo(() => {
-    let correct = 0;
-    let incorrect = 0;
-    Object.values(questions).forEach((q: QuestionData) => {
-      correct += q.correct;
-      incorrect += q.incorrect;
-    });
-    const total = correct + incorrect;
-    return { 
-      correct, 
-      incorrect, 
-      total, 
-      rate: total > 0 ? (correct / total) * 100 : 0 
-    };
-  }, [questions]);
 
   // New: Weekly Questions Logic
   const weeklyQuestions = useMemo(() => {
@@ -114,15 +99,31 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
       return days;
   }, [logs]);
 
+  // CSS Classes Helpers
+  const cardClass = isMinimalist
+    ? `p-6 border transition-all ${isLight ? 'bg-white border-zinc-200' : 'bg-black border-zinc-800'}`
+    : `p-6 rounded-[2.5rem] border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl relative overflow-hidden group ${
+        isLight ? 'bg-white border-zinc-100 hover:border-zinc-200' : 'glass-panel hover:bg-white/5'
+      }`;
+
+  const largeCardClass = isMinimalist
+    ? `p-8 border ${isLight ? 'bg-white border-zinc-200' : 'bg-black border-zinc-800'}`
+    : `p-8 rounded-[3rem] shadow-2xl transition-all duration-500 border overflow-hidden relative group ${
+        isLight ? 'bg-white border-zinc-100' : 'glass-panel'
+      }`;
+
   return (
     <div className="space-y-8 animate-fade-in pb-10">
       
-      {/* Welcome Banner - Abstract Art */}
-      <div className={`relative p-8 md:p-12 rounded-[3rem] overflow-hidden shadow-2xl transition-all duration-500 group ${
-        isLight ? 'bg-white' : 'glass-panel'
+      {/* Welcome Banner */}
+      <div className={`relative p-8 md:p-12 overflow-hidden transition-all duration-500 group ${
+        isMinimalist 
+          ? `border-b ${isLight ? 'border-zinc-200' : 'border-zinc-800'}` 
+          : `rounded-[3rem] shadow-2xl ${isLight ? 'bg-white' : 'glass-panel'}`
       }`}>
-        {/* Animated Background Blob */}
-        <div className={`absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-${primaryColor}-500/40 to-purple-500/40 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/4 pointer-events-none animate-pulse`}></div>
+        {!isMinimalist && (
+           <div className={`absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-${primaryColor}-500/40 to-purple-500/40 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/4 pointer-events-none animate-pulse`}></div>
+        )}
         
         <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div className="flex flex-col gap-2">
@@ -131,13 +132,15 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
             </h1>
             <p className={`text-lg font-medium tracking-wide ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>{t.readyToStudy}</p>
           </div>
-          <div className={`px-6 py-3 rounded-2xl border backdrop-blur-md ${isLight ? 'bg-white/50 border-zinc-200' : 'bg-white/5 border-white/10'}`}>
-             <span className={`text-xs font-black uppercase tracking-widest ${isLight ? 'text-zinc-500' : 'text-zinc-300'}`}>{new Date().toLocaleDateString(t.locale, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <div className={`px-6 py-3 border ${
+            isMinimalist ? 'rounded-none uppercase tracking-widest text-xs font-black' : 'rounded-2xl backdrop-blur-md' 
+          } ${isLight ? 'bg-white/50 border-zinc-200 text-zinc-500' : 'bg-white/5 border-white/10 text-zinc-300'}`}>
+             {new Date().toLocaleDateString(t.locale, { weekday: 'long', day: 'numeric', month: 'long' })}
           </div>
         </div>
       </div>
 
-      {/* Stats Grid - Cleaner Look */}
+      {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
         {[
           { label: 'Hoje', value: formatTimeShort(totalSecToday), icon: Clock, color: primaryColor, subtext: 'Foco Total' },
@@ -145,14 +148,14 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
           { label: 'Mês', value: formatTimeShort(stats.month), icon: TrendingUp, color: 'blue', subtext: 'Progresso' },
           { label: 'Sequência', value: `${currentStreak} dias`, icon: Flame, color: 'orange', subtext: 'Consistência' }
         ].map((stat, idx) => (
-          <div key={idx} className={`p-6 rounded-[2.5rem] border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl relative overflow-hidden group ${
-            isLight ? 'bg-white border-zinc-100 hover:border-zinc-200' : 'glass-panel hover:bg-white/5'
-          }`}>
-             <div className={`absolute top-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity text-${stat.color}-500`}>
-                <stat.icon size={48} className="opacity-10 rotate-12" />
-             </div>
+          <div key={idx} className={cardClass}>
+             {!isMinimalist && (
+                <div className={`absolute top-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity text-${stat.color}-500`}>
+                    <stat.icon size={48} className="opacity-10 rotate-12" />
+                </div>
+             )}
              <div className={`flex items-center gap-2 mb-3 text-${stat.color}-500`}>
-               <stat.icon size={18} />
+               <stat.icon size={isMinimalist ? 16 : 18} />
                <span className="text-[10px] font-black uppercase tracking-widest opacity-80">{stat.label}</span>
              </div>
              <div className={`text-3xl lg:text-4xl font-display font-bold tracking-tight ${isLight ? 'text-zinc-900' : 'text-white'}`}>
@@ -164,10 +167,8 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* NEW: Weekly Questions Card */}
-        <div className={`p-8 rounded-[3rem] shadow-2xl transition-all duration-500 border overflow-hidden relative group ${
-          isLight ? 'bg-white border-zinc-100' : 'glass-panel'
-        }`}>
+        {/* Weekly Questions Card */}
+        <div className={largeCardClass}>
            <div className={`flex items-center gap-3 mb-6 ${isLight ? 'text-zinc-800' : 'text-white'}`}>
               <CheckCircle2 size={24} className="text-emerald-500" />
               <h3 className="font-black text-xl uppercase tracking-tighter">Questões na Semana</h3>
@@ -182,7 +183,7 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
 
            <div className="space-y-2 max-h-[150px] overflow-y-auto custom-scrollbar pr-2">
               {weeklyQuestions.breakdown.length > 0 ? weeklyQuestions.breakdown.map((item) => (
-                <div key={item.name} className={`flex items-center justify-between p-3 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-white/5 border-white/5'}`}>
+                <div key={item.name} className={`flex items-center justify-between p-3 border ${isMinimalist ? 'rounded-none' : 'rounded-xl'} ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-white/5 border-white/5'}`}>
                    <span className={`text-xs font-bold truncate max-w-[70%] ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`}>{item.name}</span>
                    <span className={`text-xs font-black font-mono ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`}>{item.count}</span>
                 </div>
@@ -195,28 +196,30 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
         </div>
 
         {/* Recent Subjects & Mini Chart */}
-        <div className={`p-8 rounded-[3rem] shadow-2xl transition-all duration-500 lg:col-span-2 md:col-span-2 border flex flex-col justify-between overflow-hidden relative ${
-          isLight ? 'bg-white border-zinc-100' : 'glass-panel'
-        }`}>
-          {/* Background Chart Effect */}
-          <div className="absolute bottom-0 left-0 right-0 h-32 opacity-10 pointer-events-none">
-             <ResponsiveContainer width="100%" height="100%">
-               <AreaChart data={weeklyTrendData}>
-                 <Area type="monotone" dataKey="value" stroke={`#${isLight ? '000' : 'fff'}`} fill={`#${isLight ? '000' : 'fff'}`} fillOpacity={0.2} />
-               </AreaChart>
-             </ResponsiveContainer>
-          </div>
+        <div className={`${largeCardClass} lg:col-span-2 md:col-span-2 flex flex-col justify-between`}>
+          {/* Background Chart Effect - Hide in Minimalist to keep clean */}
+          {!isMinimalist && (
+            <div className="absolute bottom-0 left-0 right-0 h-32 opacity-10 pointer-events-none">
+                <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={weeklyTrendData}>
+                    <Area type="monotone" dataKey="value" stroke={`#${isLight ? '000' : 'fff'}`} fill={`#${isLight ? '000' : 'fff'}`} fillOpacity={0.2} />
+                </AreaChart>
+                </ResponsiveContainer>
+            </div>
+          )}
 
           <h3 className={`font-black text-xl mb-8 flex items-center gap-3 uppercase tracking-tighter z-10 ${isLight ? 'text-zinc-900' : 'text-white'}`}>
             <Clock className={`text-${primaryColor}-500`} size={22} /> {t.recentSubjects}
           </h3>
           <div className="space-y-3 flex-1 z-10">
             {recentSubjects.length > 0 ? recentSubjects.map(log => (
-              <div key={log.id} className={`flex items-center justify-between p-5 rounded-[2rem] border transition-all hover:scale-[1.01] ${
-                isLight ? `bg-zinc-50/50 border-zinc-100 hover:bg-white hover:shadow-lg` : 'bg-white/5 border-white/5 hover:bg-white/10'
+              <div key={log.id} className={`flex items-center justify-between p-5 border transition-all ${
+                isMinimalist 
+                  ? (isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800') 
+                  : (isLight ? `rounded-[2rem] bg-zinc-50/50 border-zinc-100 hover:bg-white hover:shadow-lg` : 'rounded-[2rem] bg-white/5 border-white/5 hover:bg-white/10')
               }`}>
                 <div className="flex items-center gap-4 min-w-0">
-                   <div className={`w-2 h-2 rounded-full bg-${primaryColor}-500 shadow-[0_0_10px_currentColor]`}></div>
+                   {!isMinimalist && <div className={`w-2 h-2 rounded-full bg-${primaryColor}-500 shadow-[0_0_10px_currentColor]`}></div>}
                    <span className={`font-bold text-sm truncate ${isLight ? 'text-zinc-700' : 'text-zinc-200'}`}>{log.subject}</span>
                 </div>
                 <span className={`text-[10px] font-black font-mono opacity-60 ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
@@ -233,9 +236,7 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
       </div>
 
       {/* Recent Sessions Table */}
-      <div className={`p-8 md:p-10 rounded-[3rem] shadow-2xl transition-all duration-500 border overflow-hidden ${
-        isLight ? 'bg-white border-zinc-100' : 'glass-panel'
-      }`}>
+      <div className={largeCardClass}>
         <h3 className={`font-black text-xl mb-8 flex items-center gap-3 uppercase tracking-tighter ${isLight ? 'text-zinc-900' : 'text-white'}`}>
           <Activity className={`text-${primaryColor}-500`} size={22} /> {t.recentSessions}
         </h3>
@@ -252,10 +253,10 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
             <tbody className="text-sm">
               {recentLogs.slice(0, 5).map(log => (
                 <tr key={log.id} className={`group transition-colors ${isLight ? 'hover:bg-zinc-50' : 'hover:bg-white/5'}`}>
-                  <td className={`py-5 pl-4 font-bold rounded-l-2xl ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`}>{log.subject}</td>
+                  <td className={`py-5 pl-4 font-bold ${isMinimalist ? '' : 'rounded-l-2xl'} ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`}>{log.subject}</td>
                   <td className={`py-5 font-medium ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>{log.type}</td>
                   <td className={`py-5 font-medium ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>{new Date(log.date).toLocaleDateString()}</td>
-                  <td className={`py-5 pr-4 text-right font-black font-mono rounded-r-2xl ${isLight ? `text-${primaryColor}-600` : `text-${primaryColor}-400`}`}>{formatTimeShort(log.duration)}</td>
+                  <td className={`py-5 pr-4 text-right font-black font-mono ${isMinimalist ? '' : 'rounded-r-2xl'} ${isLight ? `text-${primaryColor}-600` : `text-${primaryColor}-400`}`}>{formatTimeShort(log.duration)}</td>
                 </tr>
               ))}
             </tbody>

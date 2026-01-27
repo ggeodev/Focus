@@ -725,15 +725,16 @@ const App: React.FC = () => {
   // Mini Timer Display Logic
   const showMiniTimer = activeTab !== 'focus' && (pomoActive || stopwatchActive || (timerMode === 'pomodoro' && pomoTimeLeft !== pomoPreset * 60 && pomoTimeLeft !== 0));
 
-  const primaryColor = appData.settings.primaryColor || 'indigo';
   const isMinimalist = appData.settings.isMinimalistMode;
+  // FORCE PRIMARY COLOR TO ZINC IN MINIMALIST MODE
+  const primaryColor = isMinimalist ? 'zinc' : (appData.settings.primaryColor || 'indigo');
 
   if (!isDataLoaded) return null;
 
   return (
     <div className={`flex h-screen overflow-hidden ${
       isMinimalist 
-        ? (appData.settings.theme === 'light' ? 'bg-white text-zinc-900 light-theme' : 'bg-black text-white')
+        ? (appData.settings.theme === 'light' ? 'bg-white text-black light-theme' : 'bg-black text-white')
         : (appData.settings.theme === 'light' ? 'bg-[#f8fafc] text-zinc-900 light-theme' : `text-[#f4f4f5]`)
     }`}>
       
@@ -767,10 +768,11 @@ const App: React.FC = () => {
         t={t}
         isOpen={isSidebarOpen}
         onExport={() => {}}
+        isMinimalist={isMinimalist}
       />
       
       <main className="flex-1 overflow-y-auto p-6 md:p-10 max-w-7xl mx-auto w-full relative custom-scrollbar z-10 animate-fade-in">
-        <button onClick={() => setIsSidebarOpen(true)} className="md:hidden mb-6 p-3 bg-white/10 backdrop-blur-md border border-white/5 rounded-xl">
+        <button onClick={() => setIsSidebarOpen(true)} className={`md:hidden mb-6 p-3 rounded-xl ${isMinimalist ? 'border border-white/20' : 'bg-white/10 backdrop-blur-md border border-white/5'}`}>
           <Menu />
         </button>
 
@@ -784,6 +786,7 @@ const App: React.FC = () => {
             t={t} 
             theme={appData.settings.theme} 
             primaryColor={primaryColor}
+            isMinimalist={isMinimalist}
           />
         )}
         
@@ -830,9 +833,11 @@ const App: React.FC = () => {
             youtubeId={youtubeId}
             setYoutubeId={setYoutubeId}
             primaryColor={primaryColor}
+            isMinimalist={isMinimalist}
           />
         )}
 
+        {/* ... (Other views pass props regularly, minimal impact on them for this step) ... */}
         {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} onSync={syncScheduleToFocus} />}
         {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}

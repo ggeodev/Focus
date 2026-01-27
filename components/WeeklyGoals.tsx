@@ -30,6 +30,7 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
   theme = 'dark', t, primaryColor = 'indigo'
 }) => {
   const isLight = theme === 'light';
+  const isMinimalist = primaryColor === 'zinc'; // Check if minimalist mode is active via forced color
   const [newMeta, setNewMeta] = useState('');
   const [newMetaMensal, setNewMetaMensal] = useState('');
 
@@ -69,12 +70,16 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
     const tasksDone = items.filter(m => m.concluido).length;
     const tasksProgress = tasksTotal > 0 ? (tasksDone / tasksTotal) * 100 : 0;
 
+    // Override colors for minimalist mode
+    const finalColorClass = isMinimalist ? 'zinc' : colorClass;
+    const finalProgressBar = isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : progressBarColor;
+
     return (
       <div className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col h-full transition-all duration-500 ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
         <div className="flex flex-col gap-4 mb-6">
           <div className="flex justify-between items-start">
              <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-xl ${isLight ? `bg-${colorClass}-50 text-${colorClass}-600` : `bg-${colorClass}-500/10 text-${colorClass}-400`}`}>
+                <div className={`p-2 rounded-xl ${isLight ? `bg-${finalColorClass}-50 text-${finalColorClass}-600` : `bg-${finalColorClass}-500/10 text-${finalColorClass}-400`}`}>
                   {icon}
                 </div>
                 <div>
@@ -82,12 +87,12 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
                   <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">{tasksDone} de {tasksTotal} concluídos</p>
                 </div>
              </div>
-             <span className={`text-xs font-black ${isLight ? `text-${colorClass}-600` : `text-${colorClass}-400`}`}>{tasksProgress.toFixed(0)}%</span>
+             <span className={`text-xs font-black ${isLight ? `text-${finalColorClass}-600` : `text-${finalColorClass}-400`}`}>{tasksProgress.toFixed(0)}%</span>
           </div>
           
           <div className={`w-full h-1.5 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
              <div 
-               className={`h-full transition-all duration-1000 ease-out ${progressBarColor}`}
+               className={`h-full transition-all duration-1000 ease-out ${finalProgressBar}`}
                style={{ width: `${tasksProgress}%` }}
              />
           </div>
@@ -97,14 +102,14 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
           {items.length > 0 ? items.map(meta => (
             <div key={meta.id} className={`group flex items-center justify-between p-4 rounded-2xl border transition-all ${
               meta.concluido 
-                ? (isLight ? `bg-${colorClass}-50/50 border-${colorClass}-100` : `bg-${colorClass}-500/5 border-${colorClass}-500/10 opacity-60`)
+                ? (isLight ? `bg-${finalColorClass}-50/50 border-${finalColorClass}-100` : `bg-${finalColorClass}-500/5 border-${finalColorClass}-500/10 opacity-60`)
                 : (isLight ? 'bg-white border-zinc-100 hover:border-zinc-300' : 'bg-zinc-900/40 border-zinc-800 hover:border-zinc-700')
             }`}>
               <button 
                 onClick={() => onToggle(meta.id)}
                 className="flex items-center gap-4 flex-1 text-left"
               >
-                <div className={`transition-transform ${meta.concluido ? `scale-110 text-${colorClass}-500` : (isLight ? 'text-zinc-300' : 'text-zinc-600 group-hover:text-zinc-400')}`}>
+                <div className={`transition-transform ${meta.concluido ? `scale-110 text-${finalColorClass}-500` : (isLight ? 'text-zinc-300' : 'text-zinc-600 group-hover:text-zinc-400')}`}>
                   {meta.concluido ? <CheckCircle2 size={20} /> : <Circle size={20} />}
                 </div>
                 <span className={`text-xs md:text-sm font-bold transition-all ${
@@ -146,7 +151,7 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
           <button 
             onClick={onAdd}
             disabled={!inputValue.trim()}
-            className={`px-4 rounded-xl bg-${colorClass}-600 text-white shadow-lg shadow-${colorClass}-600/20 transition-all hover:bg-${colorClass}-500 disabled:opacity-50 disabled:cursor-not-allowed`}
+            className={`px-4 rounded-xl bg-${finalColorClass}-600 text-white shadow-lg shadow-${finalColorClass}-600/20 transition-all hover:bg-${finalColorClass}-500 disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             <Plus size={20} />
           </button>
@@ -172,7 +177,7 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
 
         {/* Total Hours Visor */}
         <div className={`p-4 rounded-2xl border flex items-center gap-4 shadow-lg ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
-           <div className={`p-2 rounded-xl ${isLight ? 'bg-indigo-50 text-indigo-600' : 'bg-indigo-900/30 text-indigo-400'}`}>
+           <div className={`p-2 rounded-xl ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : (isLight ? 'bg-indigo-50 text-indigo-600' : 'bg-indigo-900/30 text-indigo-400')}`}>
               <TrendingUp size={20} />
            </div>
            <div>
@@ -198,8 +203,8 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
             onToggleMeta, 
             onDeleteMeta, 
             <ListTodo size={20} />, 
-            "emerald",
-            "bg-emerald-500"
+            isMinimalist ? 'zinc' : "emerald",
+            isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : "bg-emerald-500"
         )}
         {renderGoalSection(
             "Mensal", 
@@ -210,8 +215,8 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
             onToggleMetaMensal, 
             onDeleteMetaMensal, 
             <CalendarRange size={20} />, 
-            primaryColor === 'indigo' ? 'indigo' : primaryColor, // Use primary color for strategic goals if not default
-            `bg-${primaryColor}-500`
+            primaryColor === 'indigo' ? (isMinimalist ? 'zinc' : 'indigo') : primaryColor, // Use primary color for strategic goals if not default
+            isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : `bg-${primaryColor}-500`
         )}
       </div>
 
@@ -253,7 +258,11 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
                   </div>
                   <div className={`h-3 rounded-full overflow-hidden shadow-inner ${isLight ? 'bg-zinc-100' : 'bg-zinc-900'}`}>
                     <div 
-                      className={`h-full rounded-full transition-all duration-1000 ${pct >= 100 ? 'bg-emerald-500' : `bg-${primaryColor}-600`}`}
+                      className={`h-full rounded-full transition-all duration-1000 ${
+                        isMinimalist 
+                          ? (isLight ? 'bg-black' : 'bg-white')
+                          : (pct >= 100 ? 'bg-emerald-500' : `bg-${primaryColor}-600`)
+                      }`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>

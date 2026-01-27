@@ -12,11 +12,15 @@ interface ProjectsViewProps {
 
 const ProjectsView: React.FC<ProjectsViewProps> = ({ state, updateState, theme, t }) => {
   const isLight = theme === 'light';
+  const isMinimalist = state.settings.isMinimalistMode;
   const [view, setView] = useState<'kanban' | 'portfolio'>('kanban'); // kanban = ideas, portfolio = real projects
   const [editProject, setEditProject] = useState<Projeto | null>(null);
   const [activeModalTab, setActiveModalTab] = useState<'details' | 'notes'>('details');
 
-  const primaryColor = state.settings.primaryColor || 'indigo';
+  const primaryColor = isMinimalist ? 'zinc' : (state.settings.primaryColor || 'indigo');
+  const accentClass = isMinimalist 
+    ? (isLight ? 'bg-black text-white' : 'bg-white text-black') 
+    : `bg-${primaryColor}-600 text-white shadow-lg`;
 
   // --- ACTIONS ---
 
@@ -98,7 +102,7 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ state, updateState, theme, 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
-            <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
+            <div className={`p-3 rounded-2xl shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
               {view === 'kanban' ? <Lightbulb size={24} /> : <Briefcase size={24} />}
             </div>
             <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>
@@ -111,10 +115,10 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ state, updateState, theme, 
         </div>
 
         <div className="flex gap-2 p-1 bg-zinc-900/50 border border-zinc-800 rounded-2xl">
-          <button onClick={() => setView('kanban')} className={`flex items-center gap-2 px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${view === 'kanban' ? `bg-${primaryColor}-600 text-white shadow-lg` : 'text-zinc-500 hover:text-zinc-300'}`}>
+          <button onClick={() => setView('kanban')} className={`flex items-center gap-2 px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${view === 'kanban' ? (isMinimalist ? (isLight ? 'bg-white text-black' : 'bg-black text-white') : `bg-${primaryColor}-600 text-white shadow-lg`) : 'text-zinc-500 hover:text-zinc-300'}`}>
             <KanbanIcon size={14} /> Ideias
           </button>
-          <button onClick={() => setView('portfolio')} className={`flex items-center gap-2 px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${view === 'portfolio' ? `bg-${primaryColor}-600 text-white shadow-lg` : 'text-zinc-500 hover:text-zinc-300'}`}>
+          <button onClick={() => setView('portfolio')} className={`flex items-center gap-2 px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${view === 'portfolio' ? (isMinimalist ? (isLight ? 'bg-white text-black' : 'bg-black text-white') : `bg-${primaryColor}-600 text-white shadow-lg`) : 'text-zinc-500 hover:text-zinc-300'}`}>
             <LayoutGrid size={14} /> Portfólio
           </button>
         </div>
@@ -147,12 +151,12 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ state, updateState, theme, 
                       onClick={() => { setEditProject(idea); setActiveModalTab('details'); }}
                       className={`p-5 rounded-3xl border shadow-sm group relative cursor-pointer hover:scale-[1.02] transition-all ${
                         isLight 
-                          ? 'bg-white border-zinc-200 hover:border-amber-300 hover:shadow-amber-200/50' 
-                          : 'bg-[#18181b] border-zinc-800 hover:border-amber-500/30'
+                          ? `bg-white border-zinc-200 hover:border-${isMinimalist ? 'black' : 'amber-300'} hover:shadow-md` 
+                          : `bg-[#18181b] border-zinc-800 hover:border-${isMinimalist ? 'white' : 'amber-500/30'}`
                       }`}
                     >
                       <div className="mb-3">
-                        <span className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-amber-600' : 'text-amber-500'}`}>
+                        <span className={`text-[10px] font-black uppercase tracking-widest ${isMinimalist ? 'text-zinc-500' : (isLight ? 'text-amber-600' : 'text-amber-500')}`}>
                           {idea.tags.slice(1).join(', ') || 'Sem tags adicionais'}
                         </span>
                       </div>
@@ -177,7 +181,9 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ state, updateState, theme, 
                     <button 
                       onClick={() => addProject('idea')}
                       className={`w-full py-4 rounded-3xl border-2 border-dashed flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest transition-all ${
-                        isLight ? 'border-amber-200 text-amber-400 hover:bg-amber-50' : 'border-zinc-800 text-zinc-600 hover:border-amber-900 hover:text-amber-500'
+                        isLight 
+                          ? `border-zinc-300 text-zinc-400 hover:bg-zinc-50` 
+                          : `border-zinc-800 text-zinc-600 hover:bg-zinc-900/40 hover:text-zinc-400`
                       }`}
                     >
                       <Plus size={14} /> Nova Ideia
@@ -252,10 +258,10 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ state, updateState, theme, 
             <button 
               onClick={() => addProject('portfolio')}
               className={`rounded-[2.5rem] border-2 border-dashed flex flex-col items-center justify-center gap-4 min-h-[350px] group transition-all ${
-                isLight ? `border-zinc-200 hover:border-${primaryColor}-300 hover:bg-${primaryColor}-50/50` : `border-zinc-800 hover:border-${primaryColor}-500/30 hover:bg-zinc-900/30`
+                isLight ? `border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50` : `border-zinc-800 hover:border-zinc-700 hover:bg-zinc-900/30`
               }`}
             >
-              <div className={`p-5 rounded-full ${isLight ? `bg-${primaryColor}-50 text-${primaryColor}-400` : `bg-zinc-800 text-zinc-500 group-hover:text-${primaryColor}-400`}`}>
+              <div className={`p-5 rounded-full ${isLight ? `bg-zinc-100 text-zinc-400` : `bg-zinc-800 text-zinc-500`}`}>
                 <Plus size={32} />
               </div>
               <span className={`font-black uppercase tracking-widest text-xs ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>Novo Projeto</span>
@@ -272,7 +278,7 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ state, updateState, theme, 
             {/* Modal Header */}
             <div className={`p-6 border-b flex justify-between items-center ${isLight ? 'border-zinc-100' : 'border-zinc-800'}`}>
               <div className="flex items-center gap-4">
-                <div className={`p-3 rounded-2xl ${editProject.category === 'idea' ? 'bg-amber-500/10 text-amber-500' : 'bg-indigo-600/10 text-indigo-500'}`}>
+                <div className={`p-3 rounded-2xl ${isMinimalist ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500' : (editProject.category === 'idea' ? 'bg-amber-500/10 text-amber-500' : 'bg-indigo-600/10 text-indigo-500')}`}>
                   {editProject.category === 'idea' ? <Lightbulb size={24} /> : <Briefcase size={24} />}
                 </div>
                 <div>
@@ -365,7 +371,7 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ state, updateState, theme, 
                 </div>
               ) : (
                 <div className="h-full flex flex-col">
-                  <div className={`flex items-center gap-2 mb-4 p-3 rounded-xl ${isLight ? 'bg-indigo-50 text-indigo-700' : 'bg-indigo-500/10 text-indigo-400'}`}>
+                  <div className={`flex items-center gap-2 mb-4 p-3 rounded-xl ${isMinimalist ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500' : (isLight ? 'bg-indigo-50 text-indigo-700' : 'bg-indigo-500/10 text-indigo-400')}`}>
                     <StickyNote size={18} />
                     <p className="text-xs font-bold">Use este espaço para Changelogs, ideias de features futuras e bugs conhecidos.</p>
                   </div>
@@ -384,7 +390,7 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ state, updateState, theme, 
               <button onClick={() => setEditProject(null)} className={`px-8 py-4 rounded-xl font-bold border transition-all ${isLight ? 'border-zinc-300 text-zinc-500 hover:bg-zinc-200' : 'border-zinc-700 text-zinc-400 hover:bg-zinc-800'}`}>
                 Cancelar
               </button>
-              <button onClick={updateProjectDetails} className="flex-1 py-4 bg-indigo-600 text-white rounded-xl font-bold shadow-lg hover:bg-indigo-500 transition-all flex items-center justify-center gap-2">
+              <button onClick={updateProjectDetails} className={`flex-1 py-4 text-white rounded-xl font-bold shadow-lg transition-all flex items-center justify-center gap-2 ${accentClass} hover:opacity-90`}>
                 <Save size={18} /> Salvar Alterações
               </button>
             </div>

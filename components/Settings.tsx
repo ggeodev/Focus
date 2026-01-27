@@ -28,6 +28,7 @@ const COLOR_PALETTE = [
 
 const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState, onExport, onImport, onReset, onUnlockAll, onGenerateTestData, onAddSuggestion, onDeleteSuggestion, t }) => {
   const isLight = theme === 'light';
+  const isMinimalist = settings.isMinimalistMode;
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [passwordError, setPasswordError] = useState(false);
@@ -37,7 +38,10 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
   const [newSuggestion, setNewSuggestion] = useState('');
 
   const isDivineUnlocked = appState.unlockedAchievements?.includes('div-101');
-  const primaryColor = settings.primaryColor || 'indigo';
+  const primaryColor = isMinimalist ? 'zinc' : (settings.primaryColor || 'indigo');
+  const accentClass = isMinimalist 
+    ? (isLight ? 'bg-black text-white' : 'bg-white text-black') 
+    : `bg-${primaryColor}-600 text-white`;
 
   const statsSummary = React.useMemo(() => {
     const totalSec = appState.logs.reduce((acc, log) => acc + log.duration, 0);
@@ -113,7 +117,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
     <div className="max-w-4xl mx-auto space-y-8 animate-fade-in pb-20">
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-3">
-          <div className={`p-3 rounded-2xl text-white shadow-lg bg-${primaryColor}-600 shadow-${primaryColor}-600/20`}>
+          <div className={`p-3 rounded-2xl shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
             <SettingsIcon size={24} />
           </div>
           <h1 className={`text-3xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>{t.settings}</h1>
@@ -124,7 +128,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className={`p-6 rounded-[2rem] shadow-lg transition-all duration-500 ${isLight ? 'bg-white border border-zinc-100 shadow-zinc-200/40' : 'glass-panel'}`}>
           <div className="flex items-center gap-3 mb-6">
-            <div className={`p-2.5 rounded-xl ${isLight ? `bg-${primaryColor}-50 text-${primaryColor}-600` : `bg-${primaryColor}-500/10 text-${primaryColor}-400`}`}>
+            <div className={`p-2.5 rounded-xl ${isMinimalist ? (isLight ? 'bg-zinc-100 text-black' : 'bg-zinc-800 text-white') : (isLight ? `bg-${primaryColor}-50 text-${primaryColor}-600` : `bg-${primaryColor}-500/10 text-${primaryColor}-400`)}`}>
               <User size={18} />
             </div>
             <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>{t.profile}</h2>
@@ -149,7 +153,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
 
         <div className={`p-6 rounded-[2rem] shadow-lg transition-all duration-500 ${isLight ? 'bg-white border border-zinc-100 shadow-zinc-200/40' : 'glass-panel'}`}>
           <div className="flex items-center gap-3 mb-6">
-            <div className={`p-2.5 rounded-xl ${isLight ? 'bg-amber-50 text-amber-600' : 'bg-amber-500/10 text-amber-400'}`}>
+            <div className={`p-2.5 rounded-xl ${isMinimalist ? (isLight ? 'bg-zinc-100 text-black' : 'bg-zinc-800 text-white') : (isLight ? 'bg-amber-50 text-amber-600' : 'bg-amber-500/10 text-amber-400')}`}>
               <Monitor size={18} />
             </div>
             <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>{t.appearance}</h2>
@@ -161,7 +165,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
                 onClick={() => onUpdate({ theme: 'light' })}
                 className={`flex-1 flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all group ${
                   settings.theme === 'light' 
-                    ? `border-${primaryColor}-600 bg-${primaryColor}-50 text-${primaryColor}-600` 
+                    ? (isMinimalist ? 'border-black bg-black text-white' : `border-${primaryColor}-600 bg-${primaryColor}-50 text-${primaryColor}-600`)
                     : isLight 
                       ? 'border-zinc-100 hover:border-zinc-200 text-zinc-500' 
                       : 'border-zinc-800 hover:border-zinc-700 text-zinc-500'
@@ -174,7 +178,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
                 onClick={() => onUpdate({ theme: 'dark' })}
                 className={`flex-1 flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all group ${
                   settings.theme === 'dark' 
-                    ? `border-${primaryColor}-600 bg-${primaryColor}-500/10 text-${primaryColor}-400` 
+                    ? (isMinimalist ? 'border-white bg-white text-black' : `border-${primaryColor}-600 bg-${primaryColor}-500/10 text-${primaryColor}-400`)
                     : isLight 
                       ? 'border-zinc-100 hover:border-zinc-200 text-zinc-500' 
                       : 'border-zinc-800 hover:border-zinc-700 text-zinc-500'
@@ -187,38 +191,40 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
           </div>
         </div>
 
-        {/* --- THEME COLOR PICKER --- */}
-        <div className={`p-6 rounded-[2rem] shadow-lg md:col-span-2 transition-all duration-500 ${
-          isLight ? 'bg-white border border-zinc-100 shadow-zinc-200/40' : 'glass-panel'
-        }`}>
-          <div className="flex items-center gap-3 mb-6">
-            <div className={`p-2.5 rounded-xl ${isLight ? `bg-${primaryColor}-50 text-${primaryColor}-600` : `bg-${primaryColor}-500/10 text-${primaryColor}-400`}`}>
-              <Palette size={18} />
+        {/* --- THEME COLOR PICKER (Hidden in Minimalist) --- */}
+        {!settings.isMinimalistMode && (
+          <div className={`p-6 rounded-[2rem] shadow-lg md:col-span-2 transition-all duration-500 ${
+            isLight ? 'bg-white border border-zinc-100 shadow-zinc-200/40' : 'glass-panel'
+          }`}>
+            <div className="flex items-center gap-3 mb-6">
+              <div className={`p-2.5 rounded-xl ${isLight ? `bg-${primaryColor}-50 text-${primaryColor}-600` : `bg-${primaryColor}-500/10 text-${primaryColor}-400`}`}>
+                <Palette size={18} />
+              </div>
+              <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Cor do Tema</h2>
             </div>
-            <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Cor do Tema</h2>
+            <div className="flex flex-wrap gap-4 justify-center">
+               {COLOR_PALETTE.map(color => (
+                 <button
+                   key={color}
+                   onClick={() => onUpdate({ primaryColor: color })}
+                   className={`w-10 h-10 rounded-full border-4 transition-all duration-300 hover:scale-110 ${
+                     settings.primaryColor === color 
+                       ? (isLight ? 'border-zinc-300 scale-110 shadow-lg' : 'border-zinc-600 scale-110 shadow-lg') 
+                       : 'border-transparent'
+                   } bg-${color}-500`}
+                   aria-label={`Selecionar cor ${color}`}
+                 />
+               ))}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-4 justify-center">
-             {COLOR_PALETTE.map(color => (
-               <button
-                 key={color}
-                 onClick={() => onUpdate({ primaryColor: color })}
-                 className={`w-10 h-10 rounded-full border-4 transition-all duration-300 hover:scale-110 ${
-                   settings.primaryColor === color 
-                     ? (isLight ? 'border-zinc-300 scale-110 shadow-lg' : 'border-zinc-600 scale-110 shadow-lg') 
-                     : 'border-transparent'
-                 } bg-${color}-500`}
-                 aria-label={`Selecionar cor ${color}`}
-               />
-             ))}
-          </div>
-        </div>
+        )}
 
         {/* --- TIMER DEFAULTS SETTING --- */}
         <div className={`p-6 rounded-[2rem] shadow-lg md:col-span-2 transition-all duration-500 ${
           isLight ? 'bg-white border border-zinc-100 shadow-zinc-200/40' : 'glass-panel'
         }`}>
           <div className="flex items-center gap-3 mb-6">
-            <div className={`p-2.5 rounded-xl ${isLight ? 'bg-emerald-50 text-emerald-600' : 'bg-emerald-500/10 text-emerald-400'}`}>
+            <div className={`p-2.5 rounded-xl ${isMinimalist ? (isLight ? 'bg-zinc-100 text-black' : 'bg-zinc-800 text-white') : (isLight ? 'bg-emerald-50 text-emerald-600' : 'bg-emerald-500/10 text-emerald-400')}`}>
               <Timer size={18} />
             </div>
             <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>Padrão do Pomodoro</h2>
@@ -273,7 +279,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
                 onClick={() => onUpdate({ isMinimalistMode: !settings.isMinimalistMode })}
                 className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
                   settings.isMinimalistMode 
-                    ? `bg-${primaryColor}-600 text-white shadow-lg` 
+                    ? (isLight ? 'bg-black text-white' : 'bg-white text-black')
                     : 'bg-zinc-800 text-zinc-400 hover:text-white'
                 }`}
               >
@@ -314,7 +320,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
 
         <div className={`p-6 rounded-[2rem] shadow-lg md:col-span-2 transition-all duration-500 ${isLight ? 'bg-white border border-zinc-100 shadow-zinc-200/40' : 'glass-panel'}`}>
           <div className="flex items-center gap-3 mb-6">
-            <div className={`p-2.5 rounded-xl ${isLight ? 'bg-blue-50 text-blue-600' : 'bg-blue-500/10 text-blue-400'}`}>
+            <div className={`p-2.5 rounded-xl ${isMinimalist ? (isLight ? 'bg-zinc-100 text-black' : 'bg-zinc-800 text-white') : (isLight ? 'bg-blue-50 text-blue-600' : 'bg-blue-500/10 text-blue-400')}`}>
               <Languages size={18} />
             </div>
             <h2 className={`text-lg font-bold ${isLight ? 'text-zinc-800' : 'text-white'}`}>{t.languageLabel}</h2>
@@ -326,7 +332,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
                 onClick={() => onUpdate({ language: lang.code })}
                 className={`flex flex-col items-center gap-2 p-4 rounded-[1.5rem] border-2 transition-all ${
                   settings.language === lang.code
-                    ? `border-${primaryColor}-600 bg-${primaryColor}-500/10 text-${primaryColor}-400 shadow-md`
+                    ? (isMinimalist ? (isLight ? 'bg-black text-white border-black' : 'bg-white text-black border-white') : `border-${primaryColor}-600 bg-${primaryColor}-500/10 text-${primaryColor}-400 shadow-md`)
                     : isLight
                       ? 'border-zinc-100 bg-zinc-50 text-zinc-500 hover:border-zinc-200'
                       : 'border-zinc-800 bg-zinc-900/30 text-zinc-500 hover:border-zinc-700'
@@ -345,7 +351,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
         }`}>
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
-              <div className={`p-3 rounded-xl ${isLight ? `bg-${primaryColor}-100 text-${primaryColor}-600` : `bg-${primaryColor}-600 text-white`}`}>
+              <div className={`p-3 rounded-xl ${isMinimalist ? (isLight ? 'bg-zinc-200 text-black' : 'bg-zinc-800 text-white') : (isLight ? `bg-${primaryColor}-100 text-${primaryColor}-600` : `bg-${primaryColor}-600 text-white`)}`}>
                 <Terminal size={24} />
               </div>
               <div>
@@ -357,7 +363,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
               onClick={handleToggleTestMode}
               className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
                 settings.isTestMode 
-                  ? `bg-${primaryColor}-600 text-white shadow-lg` 
+                  ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-lg`)
                   : isLight ? 'bg-white border-zinc-200 text-zinc-400' : 'bg-zinc-800 text-zinc-500'
               }`}
             >
@@ -426,7 +432,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
         <div className={`p-6 rounded-[2.5rem] shadow-lg md:col-span-2 transition-all duration-500 ${isLight ? 'bg-white border border-zinc-100 shadow-zinc-200/40' : 'glass-panel'}`}>
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
             <div className="flex items-center gap-3">
-              <div className={`p-3 rounded-xl ${isLight ? `bg-${primaryColor}-50 text-${primaryColor}-600` : `bg-${primaryColor}-500/10 text-${primaryColor}-400`}`}>
+              <div className={`p-3 rounded-xl ${isMinimalist ? (isLight ? 'bg-zinc-100 text-black' : 'bg-zinc-800 text-white') : (isLight ? `bg-${primaryColor}-50 text-${primaryColor}-600` : `bg-${primaryColor}-500/10 text-${primaryColor}-400`)}`}>
                 <Database size={24} />
               </div>
               <div>
@@ -437,7 +443,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
             <div className="flex gap-2 flex-wrap">
               <button 
                 onClick={onExport}
-                className={`flex items-center gap-2 px-4 py-2 bg-${primaryColor}-600 hover:bg-${primaryColor}-500 text-white font-bold rounded-xl text-sm transition-all shadow-md active:scale-95`}
+                className={`flex items-center gap-2 px-4 py-2 text-white font-bold rounded-xl text-sm transition-all shadow-md active:scale-95 ${accentClass}`}
               >
                 <Download size={16} /> {t.export}
               </button>
@@ -457,27 +463,27 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             <div className={`p-4 rounded-2xl border transition-all ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/40 border-zinc-800'}`}>
-              <Clock className={`text-${primaryColor}-500 mb-2`} size={20} />
+              <Clock className={`${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`} mb-2`} size={20} />
               <div className={`text-xl font-black font-mono ${isLight ? 'text-zinc-900' : 'text-white'}`}>{statsSummary.totalHours}</div>
               <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">{t.studyTime}</div>
             </div>
             <div className={`p-4 rounded-2xl border transition-all ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/40 border-zinc-800'}`}>
-              <CheckSquare className="text-emerald-500 mb-2" size={20} />
+              <CheckSquare className={`${isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-emerald-500"} mb-2`} size={20} />
               <div className={`text-xl font-black font-mono ${isLight ? 'text-zinc-900' : 'text-white'}`}>{statsSummary.totalQuestions}</div>
               <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">{t.totalQuestions}</div>
             </div>
             <div className={`p-4 rounded-2xl border transition-all ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/40 border-zinc-800'}`}>
-              <Trophy className="text-amber-500 mb-2" size={20} />
+              <Trophy className={`${isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-amber-500"} mb-2`} size={20} />
               <div className={`text-xl font-black font-mono ${isLight ? 'text-zinc-900' : 'text-white'}`}>{statsSummary.totalAchievements}</div>
               <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">{t.achievements}</div>
             </div>
             <div className={`p-4 rounded-2xl border transition-all ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/40 border-zinc-800'}`}>
-              <Zap className="text-purple-500 mb-2" size={20} />
+              <Zap className={`${isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-purple-500"} mb-2`} size={20} />
               <div className={`text-xl font-black font-mono ${isLight ? 'text-zinc-900' : 'text-white'}`}>{statsSummary.sessionsCount}</div>
               <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">{t.totalSessions}</div>
             </div>
             <div className={`p-4 rounded-2xl border transition-all ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/40 border-zinc-800'}`}>
-              <Flame className="text-orange-500 mb-2" size={20} />
+              <Flame className={`${isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-orange-500"} mb-2`} size={20} />
               <div className={`text-xl font-black font-mono ${isLight ? 'text-zinc-900' : 'text-white'}`}>{statsSummary.currentStreak}</div>
               <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">{t.streakLabel}</div>
             </div>
@@ -506,7 +512,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
 
             <div className="text-center mb-2">
               <div className="flex items-center justify-center gap-3 mb-2">
-                <Lightbulb size={24} className="text-amber-500" />
+                <Lightbulb size={24} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-amber-500"} />
                 <h3 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Laboratório</h3>
               </div>
               <p className="text-xs font-bold uppercase tracking-widest text-zinc-500">Suas ideias para o futuro do Focus</p>
@@ -550,7 +556,7 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
               <button 
                 onClick={handleSaveSuggestion}
                 disabled={!newSuggestion.trim()}
-                className={`px-6 rounded-2xl bg-${primaryColor}-600 text-white shadow-lg shadow-${primaryColor}-600/20 transition-all hover:bg-${primaryColor}-500 disabled:opacity-50 disabled:cursor-not-allowed`}
+                className={`px-6 rounded-2xl shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed ${accentClass} hover:opacity-90`}
               >
                 <Plus size={24} />
               </button>
