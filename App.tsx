@@ -282,8 +282,6 @@ const App: React.FC = () => {
       const validScheduleIds = new Set(todayEvents.map(e => e.id));
       const filteredBlocks = currentBlocks.filter(b => {
         if (b.scheduleId) {
-          // If it has a schedule ID, it must exist in today's events OR be completed/started? 
-          // For now, let's sync strictly: if removed from schedule, remove from focus (unless active).
           if (!validScheduleIds.has(b.scheduleId) && b.status === 'open' && b.id !== activeBlockId) {
             hasChanges = true;
             return false; 
@@ -295,7 +293,7 @@ const App: React.FC = () => {
       // Sort by time
       filteredBlocks.sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
 
-      if (!hasChanges) return prev; // No unnecessary updates
+      if (!hasChanges) return prev; 
 
       const nextState = { ...prev, studyBlocks: filteredBlocks };
       saveData('focus-app-data', nextState);
@@ -346,7 +344,6 @@ const App: React.FC = () => {
     if (appData.lastLoginDate !== today) {
       // New Day: Force full sync/reset
       updateState(prev => {
-         // Clear old blocks
          return {
            ...prev,
            lastLoginDate: today,
@@ -355,10 +352,8 @@ const App: React.FC = () => {
            studyBlocks: [] // Clear first, then sync will populate
          };
       });
-      // Trigger sync in next tick
       setTimeout(syncScheduleToFocus, 100);
     } else {
-      // Same day, check if sync needed (e.g. first load of the day)
       if (shouldUpdate) {
         updateState(prev => ({
           ...prev,
@@ -366,7 +361,6 @@ const App: React.FC = () => {
           metasSemanais: newMetas
         }));
       }
-      // Always try to sync on load to catch up
       syncScheduleToFocus();
     }
   }, [isDataLoaded, appData.lastLoginDate, appData.lastWeeklyReset]);
@@ -658,9 +652,46 @@ const App: React.FC = () => {
 
   const t = useMemo(() => TRANSLATIONS[appData.settings.language || 'pt-BR'], [appData.settings.language]);
 
+  // --- SYNC FOCUS BLOCKS WITH SCHEDULE ---
   const handleUpdateBlocks = useCallback((newBlocks: StudyBlock[]) => {
     updateState(prev => {
-      return { ...prev, studyBlocks: newBlocks };
+        let newSchedule = prev.detailedSchedule || [];
+        // Sync time changes from Focus back to Schedule
+        newBlocks.forEach(block => {
+            if (block.scheduleId) {
+                const evtIndex = newSchedule.findIndex(e => e.id === block.scheduleId);
+                if (evtIndex >= 0) {
+                    const evt = newSchedule[evtIndex];
+                    // If block start time changed
+                    if (evt.startTime !== block.startTime && block.startTime) {
+                        // Calculate old duration to preserve it
+                        const oldStartH = parseInt(evt.startTime.split(':')[0]);
+                        const oldStartM = parseInt(evt.startTime.split(':')[1]);
+                        const oldEndH = parseInt(evt.endTime.split(':')[0]);
+                        const oldEndM = parseInt(evt.endTime.split(':')[1]);
+                        
+                        let durationM = (oldEndH * 60 + oldEndM) - (oldStartH * 60 + oldStartM);
+                        if (durationM < 0) durationM += 24 * 60; // Handle overnight
+
+                        // New End Time based on new Start Time + Duration
+                        const newStartH = parseInt(block.startTime.split(':')[0]);
+                        const newStartM = parseInt(block.startTime.split(':')[1]);
+                        
+                        const newEndTotal = (newStartH * 60 + newStartM) + durationM;
+                        const newEndH = Math.floor(newEndTotal / 60) % 24;
+                        const newEndM = newEndTotal % 60;
+
+                        newSchedule = newSchedule.map((e, idx) => idx === evtIndex ? {
+                            ...e,
+                            startTime: block.startTime!,
+                            endTime: `${newEndH.toString().padStart(2, '0')}:${newEndM.toString().padStart(2, '0')}`
+                        } : e);
+                    }
+                }
+            }
+        });
+        
+        return { ...prev, studyBlocks: newBlocks, detailedSchedule: newSchedule };
     });
   }, [updateState]);
 

@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Target, ListTodo, Plus, CheckCircle2, Circle, Trash2, CalendarRange } from 'lucide-react';
+import { Target, ListTodo, Plus, CheckCircle2, Circle, Trash2, CalendarRange, TrendingUp } from 'lucide-react';
 import { StudyLog, MetaTarefa } from '../types';
 import { formatTimeShort, toLocalISO, getStartOfWeekISO } from '../utils';
 
@@ -36,6 +36,10 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
   // Use centralized Sunday-start logic
   const startOfWeek = getStartOfWeekISO();
   const logsThisWeek = logs.filter(l => toLocalISO(new Date(l.date)) >= startOfWeek);
+
+  const totalGoalHours = Object.values(goals).reduce((a: number, b: number) => a + b, 0);
+  const totalStudiedHours = logsThisWeek.reduce((a, b) => a + b.duration, 0) / 3600;
+  const totalPercent = totalGoalHours > 0 ? (totalStudiedHours / totalGoalHours) * 100 : 0;
 
   const handleAdd = (type: 'weekly' | 'monthly') => {
     if (type === 'weekly') {
@@ -153,20 +157,40 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
 
   return (
     <div className="space-y-12 animate-fade-in pb-20">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
-            <Target size={24} />
+      
+      {/* HEADER WITH TOTAL VISOR */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-3">
+            <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
+              <Target size={24} />
+            </div>
+            <h1 className={`text-3xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>Metas</h1>
           </div>
-          <h1 className={`text-3xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>{t.weeklyGoalsTitle || 'Metas e Objetivos'}</h1>
+          <p className={isLight ? 'text-zinc-500 font-bold' : 'text-zinc-500 font-medium'}>Defina seus objetivos táticos e estratégicos.</p>
         </div>
-        <p className={isLight ? 'text-zinc-500 font-bold' : 'text-zinc-500 font-medium'}>{t.weeklyGoalsSubtitle || 'Defina seus objetivos táticos e estratégicos.'}</p>
+
+        {/* Total Hours Visor */}
+        <div className={`p-4 rounded-2xl border flex items-center gap-4 shadow-lg ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
+           <div className={`p-2 rounded-xl ${isLight ? 'bg-indigo-50 text-indigo-600' : 'bg-indigo-900/30 text-indigo-400'}`}>
+              <TrendingUp size={20} />
+           </div>
+           <div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500 mb-0.5">Meta Total Semanal</p>
+              <div className="flex items-end gap-2">
+                 <span className={`text-2xl font-black font-mono ${isLight ? 'text-zinc-800' : 'text-white'}`}>{totalGoalHours}h</span>
+                 <span className={`text-xs font-bold mb-1 ${totalPercent >= 100 ? 'text-emerald-500' : 'text-zinc-400'}`}>
+                   ({totalStudiedHours.toFixed(1)}h feitos)
+                 </span>
+              </div>
+           </div>
+        </div>
       </div>
 
       {/* SECTION 1: CHECKLISTS SIDE-BY-SIDE */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {renderGoalSection(
-            "Tático (Semanal)", 
+            "Semanal", 
             metas, 
             newMeta, 
             setNewMeta, 
@@ -178,7 +202,7 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
             "bg-emerald-500"
         )}
         {renderGoalSection(
-            "Estratégico (Mensal)", 
+            "Mensal", 
             metasMensais, 
             newMetaMensal, 
             setNewMetaMensal, 

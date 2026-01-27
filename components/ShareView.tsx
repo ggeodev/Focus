@@ -22,28 +22,25 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
   const isLight = theme === 'light';
   const primaryColor = state.settings.primaryColor || 'indigo';
 
-  // Streak centralizado e resiliente
   const currentStreak = useMemo(() => calculateStreak(state.logs), [state.logs]);
 
   const periodData = useMemo(() => {
     const now = new Date();
-    // Normalizar "Agora" para o início do dia para comparações justas de datas
     const startOfPeriod = new Date(now);
     startOfPeriod.setHours(0, 0, 0, 0);
 
     let filterActive = true;
 
     if (period === 'week') {
-      const day = startOfPeriod.getDay(); // 0 (Sun) to 6 (Sat)
-      // Ajuste para Domingo como início (0)
+      const day = startOfPeriod.getDay(); 
       const diff = startOfPeriod.getDate() - day; 
       startOfPeriod.setDate(diff);
     } else if (period === 'month') {
-      startOfPeriod.setDate(1); // Dia 1 do mês atual
+      startOfPeriod.setDate(1); 
     } else if (period === 'year') {
-      startOfPeriod.setMonth(0, 1); // 1 de Janeiro do ano atual
+      startOfPeriod.setMonth(0, 1);
     } else if (period === 'all') {
-      filterActive = false; // Desativa filtro de tempo
+      filterActive = false;
     }
 
     const startTime = startOfPeriod.getTime();
@@ -56,7 +53,6 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
 
     const totalSec = periodLogs.reduce((acc, log) => acc + log.duration, 0);
     
-    // Group by subject for the replacement list
     const subjectTimes: Record<string, number> = {};
     periodLogs.forEach(l => {
       subjectTimes[l.subject] = (subjectTimes[l.subject] || 0) + l.duration;
@@ -64,7 +60,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
     
     const topSubjects = Object.entries(subjectTimes)
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 8); // Show top 8
+      .slice(0, 8); 
 
     return {
       time: formatTimeShort(totalSec),
@@ -112,7 +108,6 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
     }
   };
 
-  // Determine the color for the Streak based on achievement difficulty
   const streakColorClass = achievement ? getDifficultyTextColor(achievement.difficulty) : 'text-orange-500';
 
   const getTitleColor = () => {
@@ -129,9 +124,9 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
       try {
         const dataUrl = await toPng(element, {
           cacheBust: true,
-          pixelRatio: 3, // High quality 3x
-          backgroundColor: '#00000000', // Transparent bg for the container
-          skipAutoScale: true, // Helps with rendering consistency
+          pixelRatio: 3, 
+          backgroundColor: '#00000000', 
+          skipAutoScale: true, 
         });
         const link = document.createElement('a');
         const date = new Date();
@@ -205,7 +200,6 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
       </div>
 
       <div className="flex flex-col gap-10 items-center justify-center">
-        {/* Container with padding for screenshot capture to include shadows */}
         <div id="share-capture-container" className="p-10 rounded-[3rem] bg-transparent">
           <div id="share-card" className={`
             w-full flex flex-col relative shadow-2xl transition-all duration-700
@@ -217,9 +211,9 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
             <div className={`absolute top-[-15%] right-[-10%] w-[80%] h-[80%] rounded-full blur-[120px] opacity-25 pointer-events-none ${isLight ? `bg-${primaryColor}-200` : `bg-${primaryColor}-600`}`}></div>
             <div className={`absolute bottom-[-15%] left-[-10%] w-[60%] h-[60%] rounded-full blur-[100px] opacity-15 pointer-events-none ${isLight ? 'bg-blue-100' : 'bg-blue-900'}`}></div>
             
-            {/* STREAK ALWAYS VISIBLE - Updated to handle 0 */}
+            {/* STREAK - Fixed Positioning Z-Index */}
             {layoutMode === 'stories' && (
-              <div className="absolute top-8 right-8 flex flex-col items-center animate-bounce-subtle z-30">
+              <div className="absolute top-8 right-8 flex flex-col items-center animate-bounce-subtle z-50">
                 <div className={`p-3 rounded-2xl shadow-lg relative animate-shine bg-white/10 backdrop-blur-sm border border-white/10`}>
                   <Flame size={24} className={currentStreak > 0 ? streakColorClass : (isLight ? 'text-zinc-300' : 'text-zinc-700')} fill="currentColor" />
                 </div>
@@ -238,10 +232,10 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
 
             <div className="relative z-10 flex flex-col h-full justify-between">
               {/* Header Card */}
-              <div className={`flex items-center gap-4 relative ${layoutMode === 'stories' ? 'justify-center mb-6' : 'justify-between mb-10'}`}>
+              <div className={`flex items-center gap-4 relative ${layoutMode === 'stories' ? 'justify-start mb-6 pr-20' : 'justify-between mb-10'}`}>
                 <div className="flex items-center gap-4">
                   <div className={`flex items-center justify-center text-white font-black shadow-lg z-20 transition-all duration-500 ${
-                    layoutMode === 'stories' ? 'w-10 h-10 rounded-xl text-xl' : 'w-12 h-12 rounded-2xl text-2xl'
+                    layoutMode === 'stories' ? 'w-10 h-10 rounded-xl text-xl shrink-0' : 'w-12 h-12 rounded-2xl text-2xl'
                   } ${
                     isLegendary 
                       ? 'bg-red-600 shadow-red-600/40' 
@@ -291,7 +285,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                     </h2>
                   </div>
 
-                  {/* Streak Block Web - Updated to handle 0 */}
+                  {/* Streak Block Web */}
                   {layoutMode === 'web' && (
                     <div className="space-y-1 animate-fade-in">
                       <div className="flex items-center gap-2">
