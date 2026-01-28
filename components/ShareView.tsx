@@ -246,12 +246,13 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
               {/* Header Card */}
               <div className={`flex items-center gap-4 relative ${layoutMode === 'stories' ? 'justify-start mb-6 pr-20' : 'justify-between mb-10'}`}>
                 <div className="flex items-center gap-4">
-                  <div className={`flex items-center justify-center text-white font-black shadow-lg z-20 transition-all duration-500 ${
+                  <div className={`flex items-center justify-center font-black shadow-lg z-20 transition-all duration-500 ${
                     layoutMode === 'stories' ? 'w-10 h-10 rounded-xl text-xl shrink-0' : 'w-12 h-12 rounded-2xl text-2xl'
                   } ${
                     isMinimalist 
                       ? (isLight ? 'bg-black text-white' : 'bg-white text-black')
-                      : (isLegendary 
+                      : `text-white ${
+                        isLegendary 
                         ? 'bg-red-600 shadow-red-600/40' 
                         : (isHard 
                           ? 'bg-yellow-500 shadow-yellow-500/30' 
@@ -262,7 +263,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                               : `bg-${primaryColor}-600 shadow-${primaryColor}-600/20`)
                           )
                         )
-                      )
+                      }`
                   }`}>F</div>
                   <div className="z-20">
                     <div className="flex items-center gap-2">
