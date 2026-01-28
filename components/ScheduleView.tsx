@@ -9,6 +9,7 @@ interface ScheduleViewProps {
   theme: 'dark' | 'light';
   t: any;
   onSync: () => void;
+  isMinimalist?: boolean;
 }
 
 const DAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -20,9 +21,9 @@ const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60;
 const TOTAL_HEIGHT = HOURS.length * PIXELS_PER_HOUR;
 const HEADER_HEIGHT_CLASS = "h-12"; // Altura fixa para alinhamento (48px)
 
-const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, t, onSync }) => {
+const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, t, onSync, isMinimalist: propIsMinimalist }) => {
   const isLight = theme === 'light';
-  const isMinimalist = state.settings.isMinimalistMode;
+  const isMinimalist = propIsMinimalist ?? state.settings.isMinimalistMode;
   const primaryColor = isMinimalist ? 'zinc' : (state.settings.primaryColor || 'indigo');
   
   const [selectedDayMobile, setSelectedDayMobile] = useState(new Date().getDay());
