@@ -559,7 +559,9 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                         onClick={() => selectSubjectAndClose(s)}
                         className={`p-4 rounded-2xl border text-left transition-all hover:scale-[1.02] ${
                           selectedSubject === s 
-                            ? `border-${primaryColor}-500 bg-${primaryColor}-600 text-white shadow-lg` 
+                            ? (isMinimalist
+                                ? (isLight ? 'bg-black text-white border-black shadow-lg' : 'bg-white text-black border-white shadow-lg')
+                                : `border-${primaryColor}-500 bg-${primaryColor}-600 text-white shadow-lg`)
                             : (isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-700 hover:border-zinc-300' : 'bg-zinc-900/50 border-zinc-800 text-zinc-300 hover:border-zinc-700')
                         }`}
                       >
