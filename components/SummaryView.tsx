@@ -184,7 +184,9 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
         
         {/* CARD 1: HERO TOTAL (2x2 on Desktop) */}
         <div className={`col-span-1 md:col-span-2 row-span-1 p-8 rounded-[2.5rem] relative overflow-hidden flex flex-col justify-between shadow-2xl transition-all duration-500 group ${
-          isLight ? 'bg-white border-zinc-100' : 'bg-gradient-to-br from-zinc-900/40 to-black border-zinc-800'
+          isMinimalist 
+            ? (isLight ? 'bg-zinc-100 border-zinc-200' : 'bg-zinc-900 border-zinc-800')
+            : (isLight ? 'bg-white border-zinc-100' : 'bg-gradient-to-br from-zinc-900/40 to-black border-zinc-800')
         } border`}>
            <div className={`absolute top-0 right-0 p-10 opacity-10 transition-transform duration-700 group-hover:scale-110 ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : (isLight ? 'text-indigo-600' : 'text-white')}`}>
              <Award size={140} />
@@ -196,13 +198,13 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
              </div>
            </div>
            <div className="mt-8 flex gap-4">
-             <div className={`px-4 py-2 rounded-xl flex items-center gap-2 ${isLight ? 'bg-zinc-100' : 'bg-zinc-900/50'}`}>
+             <div className={`px-4 py-2 rounded-xl flex items-center gap-2 ${isLight ? 'bg-white border border-zinc-200' : 'bg-black border border-zinc-800'}`}>
                <TrendingUp size={16} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-emerald-500"} />
                <span className={`text-xs font-bold ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
                  Recorde: <span className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-emerald-500"}>{formatTimeShort(insights.bestDay.time)}</span>/dia
                </span>
              </div>
-             <div className={`px-4 py-2 rounded-xl flex items-center gap-2 ${isLight ? 'bg-zinc-100' : 'bg-zinc-900/50'}`}>
+             <div className={`px-4 py-2 rounded-xl flex items-center gap-2 ${isLight ? 'bg-white border border-zinc-200' : 'bg-black border border-zinc-800'}`}>
                <Activity size={16} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-indigo-500"} />
                <span className={`text-xs font-bold ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
                  Média: <span className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-indigo-500"}>{formatTimeShort(insights.averageSecondsPerDay)}</span>/dia

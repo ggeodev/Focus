@@ -979,6 +979,7 @@ const App: React.FC = () => {
             }}
             theme={appData.settings.theme}
             primaryColor={primaryColor}
+            isMinimalist={isMinimalist}
           />
         )}
 

@@ -684,7 +684,15 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                                type="time" 
                                value={block.startTime || ''} 
                                onChange={(e) => handleBlockTimeChange(block.id, e.target.value)}
-                               className={`bg-transparent text-xs font-bold outline-none w-auto min-w-[5rem] p-1 rounded hover:bg-zinc-100/10 cursor-pointer ${isCompleted ? (isLight ? 'text-emerald-600' : 'text-emerald-400') : (isLight ? 'text-zinc-500' : 'text-zinc-500')} hover:text-indigo-500 focus:text-indigo-500 transition-colors`}
+                               className={`bg-transparent text-xs font-bold outline-none w-auto min-w-[5rem] p-1 rounded hover:bg-zinc-100/10 cursor-pointer 
+                                 ${isMinimalist 
+                                    ? (isLight ? 'text-zinc-800 hover:text-zinc-900' : 'text-zinc-200 hover:text-white') 
+                                    : (isCompleted 
+                                        ? (isLight ? 'text-emerald-600' : 'text-emerald-400') 
+                                        : (isLight ? 'text-zinc-500 hover:text-indigo-500 focus:text-indigo-500' : 'text-zinc-500 hover:text-indigo-500 focus:text-indigo-500')
+                                      )
+                                 } 
+                                 transition-colors`}
                              />
                           </div>
                         </div>
@@ -728,7 +736,10 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                                     ? (isMinimalist 
                                         ? (isLight ? 'bg-black border-black text-white' : 'bg-white border-white text-black')
                                         : 'bg-emerald-500 border-emerald-500 text-white')
-                                    : (isLight ? 'border-zinc-300 text-transparent hover:border-emerald-400' : 'border-zinc-700 text-transparent hover:border-emerald-500')
+                                    : (isMinimalist
+                                        ? (isLight ? 'border-zinc-300 hover:border-zinc-500' : 'border-zinc-700 hover:border-zinc-500')
+                                        : (isLight ? 'border-zinc-300 text-transparent hover:border-emerald-400' : 'border-zinc-700 text-transparent hover:border-emerald-500')
+                                      )
                                 }`}>
                                   <Check size={10} strokeWidth={4} />
                                 </div>
@@ -792,7 +803,9 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                         ? (isMinimalist 
                             ? (isLight ? 'bg-black border-black text-white' : 'bg-white border-white text-black')
                             : 'bg-emerald-500 border-emerald-500 text-white')
-                        : 'border-zinc-500'
+                        : (isMinimalist 
+                            ? 'border-zinc-400' 
+                            : 'border-zinc-500')
                     }`}>
                       {task.done && <Check size={12} strokeWidth={3} />}
                     </div>

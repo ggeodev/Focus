@@ -14,16 +14,23 @@ interface MiniTimerProps {
   onClose: () => void; // Para parar o timer se quiser
   theme: 'dark' | 'light';
   primaryColor: string;
+  isMinimalist?: boolean;
 }
 
 const MiniTimer: React.FC<MiniTimerProps> = ({ 
-  time, mode, pomoState, isActive, onToggle, onMaximize, onClose, theme, primaryColor 
+  time, mode, pomoState, isActive, onToggle, onMaximize, onClose, theme, primaryColor, isMinimalist
 }) => {
   const isLight = theme === 'light';
   const isBreak = mode === 'pomodoro' && pomoState === 'break';
 
   // Cores dinâmicas baseadas no estado
   const getColors = () => {
+    if (isMinimalist) {
+        return isLight 
+            ? { bg: 'bg-black', text: 'text-white', glow: '' }
+            : { bg: 'bg-white', text: 'text-black', glow: '' };
+    }
+
     if (isBreak) return { bg: 'bg-emerald-600', text: 'text-white', glow: 'shadow-emerald-500/30' };
     if (mode === 'stopwatch') return { bg: `bg-${primaryColor}-600`, text: 'text-white', glow: `shadow-${primaryColor}-600/30` };
     return { bg: `bg-${primaryColor}-600`, text: 'text-white', glow: `shadow-${primaryColor}-600/30` };
@@ -39,7 +46,7 @@ const MiniTimer: React.FC<MiniTimerProps> = ({
     }`}>
       
       {/* Ícone de Estado */}
-      <div className={`shrink-0 ${isBreak ? 'text-emerald-500' : (mode === 'stopwatch' ? `text-${primaryColor}-500` : `text-${primaryColor}-500`)}`}>
+      <div className={`shrink-0 ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : (isBreak ? 'text-emerald-500' : (mode === 'stopwatch' ? `text-${primaryColor}-500` : `text-${primaryColor}-500`))}`}>
         {isBreak ? <Coffee size={18} /> : (mode === 'stopwatch' ? <Clock size={18} /> : <Zap size={18} />)}
       </div>
 
