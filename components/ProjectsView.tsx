@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Briefcase, Plus, Github, Link as LinkIcon, Trash2, LayoutGrid, Kanban as KanbanIcon, Edit, X, Save, ArrowRight, ArrowLeft, Lightbulb, StickyNote, Image as ImageIcon, FileText, Code2 } from 'lucide-react';
+import { Briefcase, Plus, Github, Link as LinkIcon, Trash2, LayoutGrid, Kanban as KanbanIcon, Edit, X, Save, ArrowRight, ArrowLeft, Lightbulb, StickyNote, Image as ImageIcon, FileText, Code2, Brain, Rocket, Search } from 'lucide-react';
 import { AppState, Projeto, ProjetoTarefa } from '../types';
 
 interface ProjectsViewProps {
@@ -131,13 +131,18 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ state, updateState, theme, 
             // Filtra pela primeira tag. Se não tiver tag, assume 'Inbox'
             const colIdeas = ideas.filter(p => (p.tags[0] || 'Inbox') === col);
             
+            let HeaderIcon = Brain;
+            let headerText = 'Inbox';
+            if (col === 'Pesquisa') { HeaderIcon = Search; headerText = 'Em Pesquisa'; }
+            if (col === 'Pronto') { HeaderIcon = Rocket; headerText = 'Pronto p/ Dev'; }
+
             return (
               <div key={col} className={`p-6 rounded-[2.5rem] border flex flex-col h-full min-h-[500px] transition-colors ${
                 isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900/20 border-zinc-800'
               }`}>
                 <div className="flex justify-between items-center mb-6 px-2">
-                  <h3 className={`font-black uppercase tracking-widest text-xs ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
-                    {col === 'Inbox' ? '🧠 Inbox' : col === 'Pesquisa' ? '🔎 Em Pesquisa' : '🚀 Pronto p/ Dev'}
+                  <h3 className={`font-black uppercase tracking-widest text-xs flex items-center gap-2 ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+                    <HeaderIcon size={14} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : (isLight ? 'text-zinc-600' : 'text-zinc-400')} /> {headerText}
                   </h3>
                   <div className={`px-2 py-1 rounded-md text-[10px] font-black ${isLight ? 'bg-white text-zinc-400' : 'bg-zinc-800 text-zinc-500'}`}>
                     {colIdeas.length}

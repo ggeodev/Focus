@@ -24,6 +24,7 @@ interface StatsProps {
   theme?: 'dark' | 'light';
   t: any;
   primaryColor?: string;
+  isMinimalist?: boolean;
 }
 
 const adjustColor = (hex: string, percent: number) => {
@@ -35,7 +36,7 @@ const adjustColor = (hex: string, percent: number) => {
   return '#' + (0x1000000 + (R < 255 ? R < 0 ? 0 : R : 255) * 0x10000 + (G < 255 ? G < 0 ? 0 : G : 255) * 0x100 + (B < 255 ? B < 0 ? 0 : B : 255)).toString(16).slice(1);
 };
 
-const CustomTooltip = ({ active, payload, label, isLight }: any) => {
+const CustomTooltip = ({ active, payload, label, isLight, isMinimalist }: any) => {
   if (active && payload && payload.length) {
     const activeTopics = payload
       .filter((p: any) => p.value > 0)
@@ -62,7 +63,7 @@ const CustomTooltip = ({ active, payload, label, isLight }: any) => {
                   {entry.name}
                 </span>
               </div>
-              <span className={`text-[11px] font-mono font-black ${isLight ? 'text-indigo-600' : 'text-indigo-400'}`}>
+              <span className={`text-[11px] font-mono font-black ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : (isLight ? 'text-indigo-600' : 'text-indigo-400')}`}>
                 {formatTimeShort(Math.round(entry.value * 3600))}
               </span>
             </div>
@@ -74,9 +75,9 @@ const CustomTooltip = ({ active, payload, label, isLight }: any) => {
   return null;
 };
 
-const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors, onAddSession, theme = 'dark', t, primaryColor = 'indigo' }) => {
+const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors, onAddSession, theme = 'dark', t, primaryColor = 'indigo', isMinimalist }) => {
   const isLight = theme === 'light';
-  const isMinimalist = primaryColor === 'zinc'; // Derived check
+  const isMin = isMinimalist; // Use passed prop
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualSubject, setManualSubject] = useState('');
   
@@ -131,13 +132,8 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
         totalHours += hours;
       });
 
-      // Monochrome color logic for minimalist mode
+      // Maintain colors even in minimalist mode as requested
       let color = subjectColors[subject] || '#6366f1';
-      if (isMinimalist) {
-          // Use varying shades of gray for differentiation in minimalist mode
-          const shade = isLight ? (index % 2 === 0 ? '#000000' : '#52525b') : (index % 2 === 0 ? '#ffffff' : '#a1a1aa');
-          color = shade;
-      }
 
       return {
         name: subject,
@@ -150,7 +146,7 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
     }).filter(d => d.totalHours > 0).sort((a, b) => b.totalHours - a.totalHours);
 
     return { data, allTopics: [noTopicLabel, ...allTopics] };
-  }, [subjects, logs, subjectColors, t.noTopicLabel, isMinimalist, isLight]);
+  }, [subjects, logs, subjectColors, t.noTopicLabel]);
 
   const pieData = useMemo(() => {
     return processedData.data.map(d => ({
@@ -168,7 +164,7 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
-            <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
+            <div className={`p-3 rounded-2xl shadow-lg ${isMin ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
               <BarChart2 size={24} />
             </div>
             <h1 className={`text-3xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>Estatísticas</h1>
@@ -180,7 +176,9 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
           <button 
             onClick={() => setShowManualModal(true)}
             className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-lg active:scale-95 ${
-              isLight ? `bg-white border border-zinc-200 text-${primaryColor}-600 hover:bg-zinc-50` : `bg-zinc-900 border border-zinc-800 text-${primaryColor}-400 hover:bg-zinc-800`
+              isLight 
+                ? (isMin ? 'bg-black text-white hover:bg-zinc-800' : `bg-white border border-zinc-200 text-${primaryColor}-600 hover:bg-zinc-50`)
+                : (isMin ? 'bg-white text-black hover:bg-zinc-200' : `bg-zinc-900 border border-zinc-800 text-${primaryColor}-400 hover:bg-zinc-800`)
             }`}
           >
             <Plus size={16} /> Add Sessão
@@ -202,7 +200,7 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
           }`}>
             <div className="flex items-center justify-between mb-12">
               <h3 className={`font-black text-xl flex items-center gap-4 uppercase tracking-tighter ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}>
-                <Layers size={24} className={`text-${primaryColor}-500`} /> {t.timeDistribution}
+                <Layers size={24} className={isMin ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`} /> {t.timeDistribution}
               </h3>
               <div className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest ${isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-900 text-zinc-500'}`}>
                 <Clock size={12} /> {t.totalHours}
@@ -229,7 +227,7 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
                   />
                   <Tooltip 
                     cursor={{ fill: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)' }}
-                    content={<CustomTooltip isLight={isLight} t={t} />}
+                    content={<CustomTooltip isLight={isLight} t={t} isMinimalist={isMinimalist} />}
                   />
                   {processedData.allTopics.map((topic, index) => (
                     <Bar 
@@ -241,7 +239,7 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
                       {processedData.data.map((entry, idx) => (
                         <Cell 
                           key={`cell-${idx}`} 
-                          fill={isMinimalist ? entry.color : adjustColor(entry.color, index * -8)} 
+                          fill={adjustColor(entry.color, index * -8)} 
                         />
                       ))}
                     </Bar>
@@ -253,9 +251,17 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
           <div className={`p-8 md:p-10 rounded-[2.5rem] border shadow-2xl transition-all duration-500 flex flex-col items-center justify-between ${
             isLight ? 'bg-white border-zinc-200 shadow-zinc-300/20' : 'bg-[#0c0c0e]/80 border-zinc-800 shadow-black/40'
           }`}>
-            <h3 className={`font-black text-xl mb-10 w-full flex items-center gap-4 uppercase tracking-tighter ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}>
-              <PieChartIcon size={24} className="text-emerald-500" /> Visão Geral
-            </h3>
+            <div className="flex flex-col md:flex-row justify-between items-start mb-8 relative z-10 gap-4 w-full">
+              <h3 className={`font-black text-xl flex items-center gap-2 ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}>
+                <PieChartIcon size={24} className={isMin ? (isLight ? 'text-black' : 'text-white') : "text-emerald-500"} /> Visão Geral
+              </h3>
+              <div className="text-right">
+                <span className={`text-[10px] font-black uppercase tracking-widest block ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>Total Geral no Período</span>
+                <span className={`text-2xl font-black font-mono ${isMin ? (isLight ? 'text-black' : 'text-white') : (isLight ? 'text-indigo-600' : 'text-white')}`}>
+                  {formatTimeShort(processedData.data.reduce((acc, curr) => acc + curr.totalSeconds, 0))}
+                </span>
+              </div>
+            </div>
             <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -295,7 +301,7 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
                       <div className="w-1.5 h-6 rounded-full" style={{ backgroundColor: item.color }} />
                       <span className={`text-sm font-bold truncate max-w-[120px] ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`}>{item.name}</span>
                     </div>
-                    <span className={`text-sm font-black text-${primaryColor}-500`}>{percentage}%</span>
+                    <span className={`text-sm font-black ${isMin ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`}`}>{percentage}%</span>
                   </div>
                 );
               })}

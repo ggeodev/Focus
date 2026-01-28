@@ -154,6 +154,7 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
                     <stat.icon size={48} className="opacity-10 rotate-12" />
                 </div>
              )}
+             {/* Always use colors for icons as requested */}
              <div className={`flex items-center gap-2 mb-3 text-${stat.color}-500`}>
                <stat.icon size={isMinimalist ? 16 : 18} />
                <span className="text-[10px] font-black uppercase tracking-widest opacity-80">{stat.label}</span>
@@ -197,16 +198,14 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
 
         {/* Recent Subjects & Mini Chart */}
         <div className={`${largeCardClass} lg:col-span-2 md:col-span-2 flex flex-col justify-between`}>
-          {/* Background Chart Effect - Hide in Minimalist to keep clean */}
-          {!isMinimalist && (
-            <div className="absolute bottom-0 left-0 right-0 h-32 opacity-10 pointer-events-none">
-                <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={weeklyTrendData}>
-                    <Area type="monotone" dataKey="value" stroke={`#${isLight ? '000' : 'fff'}`} fill={`#${isLight ? '000' : 'fff'}`} fillOpacity={0.2} />
-                </AreaChart>
-                </ResponsiveContainer>
-            </div>
-          )}
+          {/* Background Chart Effect - Keep in Minimalist but styled properly */}
+          <div className="absolute bottom-0 left-0 right-0 h-32 opacity-10 pointer-events-none">
+              <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={weeklyTrendData}>
+                  <Area type="monotone" dataKey="value" stroke={`#${isLight ? '000' : 'fff'}`} fill={`#${isLight ? '000' : 'fff'}`} fillOpacity={0.2} />
+              </AreaChart>
+              </ResponsiveContainer>
+          </div>
 
           <h3 className={`font-black text-xl mb-8 flex items-center gap-3 uppercase tracking-tighter z-10 ${isLight ? 'text-zinc-900' : 'text-white'}`}>
             <Clock className={`text-${primaryColor}-500`} size={22} /> {t.recentSubjects}
@@ -219,7 +218,7 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
                   : (isLight ? `rounded-[2rem] bg-zinc-50/50 border-zinc-100 hover:bg-white hover:shadow-lg` : 'rounded-[2rem] bg-white/5 border-white/5 hover:bg-white/10')
               }`}>
                 <div className="flex items-center gap-4 min-w-0">
-                   {!isMinimalist && <div className={`w-2 h-2 rounded-full bg-${primaryColor}-500 shadow-[0_0_10px_currentColor]`}></div>}
+                   <div className={`w-2 h-2 rounded-full bg-${primaryColor}-500 shadow-[0_0_10px_currentColor]`}></div>
                    <span className={`font-bold text-sm truncate ${isLight ? 'text-zinc-700' : 'text-zinc-200'}`}>{log.subject}</span>
                 </div>
                 <span className={`text-[10px] font-black font-mono opacity-60 ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>

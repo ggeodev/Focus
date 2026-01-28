@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { BookCheck, Calendar, AlertCircle, CheckCircle2, History, TrendingUp, Info, Calculator, Layers, X, Save, Edit, Clock, EyeOff, Trash2 } from 'lucide-react';
-import { AppState, RevisaoItem } from '../types';
+import { AppState, RevisaoItem, QuestionData, QuestionLog } from '../types';
 
 interface RevisionViewProps {
   state: AppState;
@@ -45,28 +45,100 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     return list.sort((a, b) => a.dataProxima.localeCompare(b.dataProxima));
   }, [state.revisoes, activeTab, todayStr, tomorrowStr]);
 
-  const calculateNextDate = (currentInterval: number, multiplier: number) => {
-    const nextInterval = multiplier === 0 ? 1 : Math.min(120, Math.round(currentInterval * multiplier));
-    const nextDate = new Date();
-    nextDate.setDate(nextDate.getDate() + nextInterval);
-    return { nextInterval, nextDateStr: nextDate.toISOString().split('T')[0] };
-  };
-
-  const applyRevision = (accuracy: number, multiplier: number) => {
+  /**
+   * Refactored SRS Logic (SM-2 Adapted) & Global Stats Update
+   * @param accuracy Percentual de acerto (0 a 100)
+   * @param correctDelta Qtd de acertos para somar no global
+   * @param incorrectDelta Qtd de erros para somar no global
+   */
+  const applyRevision = (accuracy: number, correctDelta: number = 0, incorrectDelta: number = 0) => {
     if (!reviewingItem) return;
 
-    const { nextInterval, nextDateStr } = calculateNextDate(reviewingItem.intervaloDias || 1, multiplier);
+    // Converte 0-100 para 0.0-1.0
+    const performance = accuracy / 100;
+    
+    // Recupera estado atual ou valores padrão
+    const currentInterval = reviewingItem.intervaloDias || 1;
+    const currentEase = reviewingItem.easeFactor || 2.5;
 
-    updateState(prev => ({
-      ...prev,
-      revisoes: prev.revisoes.map(r => r.id === reviewingItem.id ? {
-        ...r,
-        dataUltima: todayStr,
-        dataProxima: nextDateStr,
-        intervaloDias: nextInterval,
-        historicoAcertos: [...(r.historicoAcertos || []), accuracy]
-      } : r)
-    }));
+    let newInterval: number;
+    let newEase: number;
+
+    // Lógica SRS Adaptada
+    if (performance < 0.60) {
+        // Cenário de Falha
+        newInterval = 1; // Reset forçado
+        newEase = Math.max(1.3, currentEase - 0.2); // Penaliza fator
+    } else {
+        // Cenário de Sucesso
+        const easeDelta = 0.1 - (1.0 - performance) * 2.0;
+        newEase = Math.max(1.3, currentEase + easeDelta);
+
+        // Cálculo do novo intervalo
+        newInterval = currentInterval * newEase;
+
+        // Bônus para 100% de acerto
+        if (performance === 1.0) {
+            newInterval = newInterval * 1.1;
+        }
+    }
+
+    // Arredonda intervalo para inteiro
+    const finalInterval = Math.max(1, Math.round(newInterval));
+
+    // Calcula próxima data
+    const nextDate = new Date();
+    nextDate.setDate(nextDate.getDate() + finalInterval);
+    const nextDateStr = nextDate.toISOString().split('T')[0];
+
+    // Atualiza estado (Revisões + Estatísticas Globais + Log Detalhado)
+    updateState(prev => {
+        // 1. Atualizar item de revisão
+        const newRevisoes = prev.revisoes.map(r => r.id === reviewingItem.id ? {
+            ...r,
+            dataUltima: todayStr,
+            dataProxima: nextDateStr,
+            intervaloDias: finalInterval,
+            easeFactor: newEase,
+            historicoAcertos: [...(r.historicoAcertos || []), accuracy]
+        } : r);
+
+        let newQuestions = prev.questions;
+        let newLogs = prev.questionLogs;
+
+        // 2. Atualizar Estatísticas Globais e Logs se houver delta
+        if (correctDelta > 0 || incorrectDelta > 0) {
+            const subject = reviewingItem.materia;
+            
+            // Agregado
+            const currentData = prev.questions[subject] || { correct: 0, incorrect: 0 };
+            newQuestions = {
+                ...prev.questions,
+                [subject]: {
+                    correct: currentData.correct + correctDelta,
+                    incorrect: currentData.incorrect + incorrectDelta
+                }
+            };
+
+            // Log Histórico (Crucial para visualização por tópicos)
+            const newLogEntry: QuestionLog = {
+                id: Date.now(),
+                date: new Date().toISOString(),
+                subject: subject,
+                topic: reviewingItem.assunto,
+                correct: correctDelta,
+                incorrect: incorrectDelta
+            };
+            newLogs = [...prev.questionLogs, newLogEntry];
+        }
+
+        return {
+            ...prev,
+            revisoes: newRevisoes,
+            questions: newQuestions,
+            questionLogs: newLogs
+        };
+    });
 
     closeModal();
   };
@@ -82,14 +154,23 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
   };
 
   const handleFlashcardReview = (quality: 'hard' | 'good' | 'easy') => {
-    let multiplier = 1;
     let accuracy = 0;
+    let c = 0;
+    let i = 0;
 
-    if (quality === 'easy') { multiplier = 2; accuracy = 100; }
-    else if (quality === 'good') { multiplier = 1.5; accuracy = 75; }
-    else { multiplier = 0; accuracy = 30; }
+    // Mapeia qualidade para porcentagem e contagem de questões
+    if (quality === 'easy') { 
+        accuracy = 100; 
+        c = 1; 
+    } else if (quality === 'good') { 
+        accuracy = 75; // Acima de 60% (Sucesso)
+        c = 1; 
+    } else { 
+        accuracy = 40; // Abaixo de 60% (Falha)
+        i = 1; 
+    }
 
-    applyRevision(accuracy, multiplier);
+    applyRevision(accuracy, c, i);
   };
 
   const handleQuestionReview = () => {
@@ -100,14 +181,8 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     if (total === 0) return;
 
     const percentage = (c / total) * 100;
-    let multiplier = 1;
-
-    if (percentage >= 80) multiplier = 2;
-    else if (percentage >= 70) multiplier = 1.5;
-    else if (percentage >= 50) multiplier = 1;
-    else multiplier = 0;
-
-    applyRevision(percentage, multiplier);
+    
+    applyRevision(percentage, c, i);
   };
 
   const updateDate = (id: string, newDate: string) => {
@@ -135,12 +210,19 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     let action = "";
     let color = "";
 
-    if (pct >= 80) { action = "Dobrar Intervalo (2x)"; color = "text-emerald-500"; }
-    else if (pct >= 70) { action = "Aumentar Intervalo (1.5x)"; color = "text-blue-500"; }
-    else if (pct >= 50) { action = "Manter Intervalo (1x)"; color = "text-yellow-500"; }
-    else { action = "Resetar Intervalo"; color = "text-rose-500"; }
-
-    if (isMinimalist) color = isLight ? "text-zinc-900" : "text-zinc-100";
+    // Visual feedback based on new SRS rules
+    if (pct < 60) {
+        action = "Resetar (1 dia)";
+        color = isMinimalist ? (isLight ? "text-zinc-400" : "text-zinc-500") : "text-rose-500";
+    } else {
+        action = "Aumentar Intervalo";
+        if (pct === 100) {
+            action += " (+ Bônus)";
+            color = isMinimalist ? (isLight ? "text-black" : "text-white") : "text-emerald-500";
+        } else {
+            color = isMinimalist ? (isLight ? "text-zinc-600" : "text-zinc-300") : "text-blue-500";
+        }
+    }
 
     return { pct, action, color };
   }, [qCorrect, qIncorrect, isMinimalist, isLight]);
@@ -185,6 +267,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
           const history = rev.historicoAcertos || [];
           const lastAcc = history.length > 0 ? history[history.length - 1] : null;
           const isPassive = state.hiddenSubjects?.includes(rev.materia);
+          const easeDisplay = rev.easeFactor ? rev.easeFactor.toFixed(2) : '2.50';
           
           return (
             <div key={rev.id} className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col justify-between group transition-all hover:scale-[1.02] ${
@@ -227,8 +310,8 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
               {/* Retention Health Bar */}
               <div className="mb-6">
                  <div className="flex justify-between text-[9px] font-bold uppercase tracking-widest mb-1 opacity-60">
-                    <span>Saúde da Memória</span>
-                    <span>{lastAcc !== null ? `${lastAcc.toFixed(0)}%` : 'N/A'}</span>
+                    <span>Saúde {lastAcc !== null ? `(${lastAcc.toFixed(0)}%)` : ''}</span>
+                    <span title="Fator de Facilidade">EF: {easeDisplay}</span>
                  </div>
                  <div className="flex gap-0.5 h-1.5 w-full rounded-full overflow-hidden bg-zinc-500/10">
                     {history.slice(-10).map((val, idx) => (
@@ -236,8 +319,8 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
                          key={idx} 
                          className={`flex-1 ${
                            isMinimalist 
-                             ? (val >= 50 ? (isLight ? 'bg-black' : 'bg-white') : 'bg-zinc-500') 
-                             : (val >= 80 ? 'bg-emerald-500' : (val >= 50 ? 'bg-amber-500' : 'bg-rose-500'))
+                             ? (val >= 80 ? (isLight ? 'bg-black' : 'bg-white') : (val >= 60 ? 'bg-zinc-400' : 'bg-zinc-700'))
+                             : (val >= 80 ? 'bg-emerald-500' : (val >= 60 ? 'bg-amber-500' : 'bg-rose-500'))
                          }`}
                        />
                     ))}
@@ -270,7 +353,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
                   </div>
                   <div className="text-right">
                     <span className="text-[9px] font-black text-zinc-500 uppercase">Intervalo</span>
-                    <span className={`block text-sm font-black text-${primaryColor}-500`}>{rev.intervaloDias} dias</span>
+                    <span className={`block text-sm font-black ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`}`}>{rev.intervaloDias} dias</span>
                   </div>
                 </div>
 
@@ -286,7 +369,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
         }) : (
           <div className={`col-span-full py-24 flex flex-col items-center justify-center gap-6 rounded-[3rem] border border-dashed ${isLight ? 'border-zinc-200 bg-zinc-50/50' : 'border-zinc-800 bg-zinc-900/20'}`}>
             <div className={`p-6 rounded-full ${isLight ? 'bg-white shadow-sm' : 'bg-zinc-800'}`}>
-               <CheckCircle2 size={48} className={`text-${primaryColor}-500`} />
+               <CheckCircle2 size={48} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`} />
             </div>
             <p className="font-black uppercase tracking-widest text-xs opacity-50">Nenhuma revisão pendente para este filtro.</p>
           </div>
@@ -323,7 +406,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
                   }`}
                 >
                   <div className={`p-4 rounded-full ${isLight ? 'bg-white shadow-sm' : 'bg-zinc-800 group-hover:bg-zinc-700'} transition-colors`}>
-                     <Layers size={32} className={`text-${primaryColor}-500`} />
+                     <Layers size={32} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`} />
                   </div>
                   <span className={`font-black text-xs uppercase tracking-widest ${isLight ? 'text-zinc-600' : 'text-zinc-300'}`}>Flashcards</span>
                 </button>
@@ -344,21 +427,9 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
             ) : reviewMode === 'flashcard' ? (
               <div className="space-y-4 animate-slide-in">
                 <div className="grid grid-cols-3 gap-3">
-                  <button onClick={() => handleFlashcardReview('easy')} className={`p-4 rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform shadow-lg ${
-                    isMinimalist 
-                      ? (isLight ? 'bg-black text-white' : 'bg-white text-black')
-                      : 'bg-emerald-500 text-white shadow-emerald-500/30'
-                  }`}>Fácil (2x)</button>
-                  <button onClick={() => handleFlashcardReview('good')} className={`p-4 rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform shadow-lg ${
-                    isMinimalist 
-                      ? (isLight ? 'bg-zinc-600 text-white' : 'bg-zinc-400 text-black')
-                      : 'bg-blue-500 text-white shadow-blue-500/30'
-                  }`}>Bom (1.5x)</button>
-                  <button onClick={() => handleFlashcardReview('hard')} className={`p-4 rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform shadow-lg ${
-                    isMinimalist 
-                      ? (isLight ? 'bg-zinc-200 text-black' : 'bg-zinc-800 text-white')
-                      : 'bg-rose-500 text-white shadow-rose-500/30'
-                  }`}>Difícil (Reset)</button>
+                  <button onClick={() => handleFlashcardReview('easy')} className={`p-4 rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : 'bg-emerald-500 text-white shadow-emerald-500/30'}`}>Fácil (100%)</button>
+                  <button onClick={() => handleFlashcardReview('good')} className={`p-4 rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform shadow-lg ${isMinimalist ? (isLight ? 'bg-zinc-200 text-black' : 'bg-zinc-800 text-white') : 'bg-blue-500 text-white shadow-blue-500/30'}`}>Bom (75%)</button>
+                  <button onClick={() => handleFlashcardReview('hard')} className={`p-4 rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 transition-transform shadow-lg ${isMinimalist ? (isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-900 text-zinc-500') : 'bg-rose-500 text-white shadow-rose-500/30'}`}>Difícil (Falha)</button>
                 </div>
                 <button onClick={() => setReviewMode(null)} className="w-full py-3 text-xs font-bold text-zinc-500 hover:text-zinc-300">Voltar</button>
               </div>
@@ -411,12 +482,11 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
         <div className={`p-8 rounded-[2.5rem] bg-${primaryColor}-600/10 border border-${primaryColor}-500/20 flex gap-6 items-center`}>
           <Info className={`text-${primaryColor}-500 shrink-0`} size={32} />
           <div className="text-sm">
-            <p className={`font-bold text-${primaryColor}-100 mb-1`}>Algoritmo de Questões</p>
+            <p className={`font-bold text-${primaryColor}-100 mb-1`}>Algoritmo SRS (SM-2)</p>
             <ul className={`text-${primaryColor}-400 space-y-1 text-xs leading-relaxed list-disc pl-4`}>
-              <li><span className="font-black text-emerald-500">80% - 100%</span>: Dobra o intervalo (2x)</li>
-              <li><span className="font-black text-blue-500">70% - 79%</span>: Aumenta em 50% (1.5x)</li>
-              <li><span className="font-black text-yellow-500">50% - 69%</span>: Mantém o intervalo (1x)</li>
-              <li><span className="font-black text-rose-500">&lt; 50%</span>: Reseta para 1 dia</li>
+              <li><span className="font-black text-rose-500">&lt; 60%</span>: Reset para 1 dia (Falha)</li>
+              <li><span className="font-black text-blue-500">60% - 99%</span>: Avança conforme o Fator de Facilidade</li>
+              <li><span className="font-black text-emerald-500">100%</span>: Bônus de 10% no intervalo final</li>
             </ul>
           </div>
         </div>

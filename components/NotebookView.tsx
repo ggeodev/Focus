@@ -232,7 +232,10 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
                    <button onClick={(e) => togglePin(e, note.id)} className="p-1.5 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg text-zinc-400">
                      <Pin size={14} />
                    </button>
-                   <button onClick={(e) => deleteNote(e, note.id)} className="p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg text-zinc-400 hover:text-red-500">
+                   <button 
+                     onClick={(e) => deleteNote(e, note.id)} 
+                     className={`p-1.5 rounded-lg transition-all ${isMinimalist ? (isLight ? 'hover:bg-zinc-900 hover:text-white text-zinc-900' : 'hover:bg-white hover:text-black text-white') : 'hover:bg-red-100 dark:hover:bg-red-900/30 text-zinc-400 hover:text-red-500'}`}
+                   >
                      <Trash2 size={14} />
                    </button>
                 </div>

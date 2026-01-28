@@ -726,8 +726,8 @@ const App: React.FC = () => {
   const showMiniTimer = activeTab !== 'focus' && (pomoActive || stopwatchActive || (timerMode === 'pomodoro' && pomoTimeLeft !== pomoPreset * 60 && pomoTimeLeft !== 0));
 
   const isMinimalist = appData.settings.isMinimalistMode;
-  // FORCE PRIMARY COLOR TO ZINC IN MINIMALIST MODE
-  const primaryColor = isMinimalist ? 'zinc' : (appData.settings.primaryColor || 'indigo');
+  // USER-REQUEST: Keep primary color even in minimalist mode, but app will handle layout/bg separation
+  const primaryColor = appData.settings.primaryColor || 'indigo';
 
   if (!isDataLoaded) return null;
 
@@ -738,7 +738,7 @@ const App: React.FC = () => {
         : (appData.settings.theme === 'light' ? 'bg-[#f8fafc] text-zinc-900 light-theme' : `text-[#f4f4f5]`)
     }`}>
       
-      {/* Background Mesh Gradients - Enhanced */}
+      {/* Background Mesh Gradients - Enhanced (Hidden in Minimalist) */}
       {!isMinimalist && (
         <div className="blob-cont">
           <div className={`blob w-[700px] h-[700px] top-[-100px] left-[-200px] bg-${primaryColor}-600 opacity-60 filter blur-3xl animate-blob`}></div>
@@ -839,12 +839,12 @@ const App: React.FC = () => {
 
         {/* ... (Other views pass props regularly, minimal impact on them for this step) ... */}
         {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} onSync={syncScheduleToFocus} />}
+        {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} onSync={syncScheduleToFocus} isMinimalist={isMinimalist} />}
         {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'roteiros' && <RoadmapsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'biblioteca' && <LibraryView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'caderno' && <NotebookView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} primaryColor={primaryColor} />}
+        {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} primaryColor={primaryColor} isMinimalist={isMinimalist} />}
         {activeTab === 'resumo' && <SummaryView state={appData} theme={appData.settings.theme} t={t} />}
         {activeTab === 'aitutor' && <AITutorView state={appData} theme={appData.settings.theme} t={t} />}
         {activeTab === 'ultralearning' && <UltralearningView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
@@ -868,6 +868,7 @@ const App: React.FC = () => {
             theme={appData.settings.theme} 
             t={t} 
             primaryColor={primaryColor}
+            isMinimalist={isMinimalist}
           />
         )}
 
@@ -880,6 +881,7 @@ const App: React.FC = () => {
             t={t} 
             onAddSession={handleAddManualSession}
             primaryColor={primaryColor}
+            isMinimalist={isMinimalist}
           />
         )}
         {activeTab === 'share' && <ShareView state={appData} theme={appData.settings.theme} t={t} />}
@@ -926,6 +928,7 @@ const App: React.FC = () => {
             t={t}
             theme={appData.settings.theme}
             primaryColor={primaryColor}
+            isMinimalist={isMinimalist}
           />
         )}
 

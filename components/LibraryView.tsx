@@ -135,7 +135,11 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
               </a>
               <button 
                 onClick={() => deleteItem(item.id)} 
-                className="p-3 bg-rose-500/10 text-rose-500 rounded-xl hover:bg-rose-500 hover:text-white transition-all border border-rose-500/20"
+                className={`p-3 rounded-xl transition-all border ${
+                  isMinimalist 
+                    ? (isLight ? 'bg-zinc-100 text-zinc-900 hover:bg-zinc-900 hover:text-white border-zinc-200' : 'bg-zinc-800 text-white hover:bg-white hover:text-black border-zinc-700')
+                    : 'bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white border-rose-500/20'
+                }`}
               >
                 <Trash2 size={16} />
               </button>

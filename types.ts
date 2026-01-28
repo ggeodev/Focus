@@ -80,6 +80,7 @@ export interface RevisaoItem {
   dataUltima: string;
   dataProxima: string;
   intervaloDias: number;
+  easeFactor?: number; // Fator de facilidade (SM-2)
   historicoAcertos: number[]; // % de acertos nas últimas revisões
 }
 

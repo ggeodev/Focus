@@ -19,7 +19,7 @@ interface SummaryViewProps {
 const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
   const isLight = theme === 'light';
   const isMinimalist = state.settings.isMinimalistMode;
-  const primaryColor = isMinimalist ? 'zinc' : (state.settings.primaryColor || 'indigo');
+  const primaryColor = state.settings.primaryColor || 'indigo'; // Always use color for content
 
   // --- 1. DADOS DE HEATMAP (Últimos 365 dias) ---
   const heatmapData = useMemo(() => {
@@ -61,11 +61,12 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
       hours[h] += l.duration;
     });
 
+    // Keeping colors always as requested by user ("com exceção da parte de cima, o resto deve ser colorido")
     const periods = [
-      { name: 'Manhã', full: 'Manhã (06-12)', icon: Sunrise, value: hours.slice(6, 12).reduce((a,b)=>a+b, 0), color: isMinimalist ? (isLight ? '#000' : '#fff') : '#fbbf24' },
-      { name: 'Tarde', full: 'Tarde (12-18)', icon: Sun, value: hours.slice(12, 18).reduce((a,b)=>a+b, 0), color: isMinimalist ? (isLight ? '#333' : '#ccc') : '#f97316' },
-      { name: 'Noite', full: 'Noite (18-24)', icon: Sunset, value: hours.slice(18, 24).reduce((a,b)=>a+b, 0), color: isMinimalist ? (isLight ? '#666' : '#999') : '#8b5cf6' },
-      { name: 'Madru', full: 'Madrugada (00-06)', icon: Moon, value: hours.slice(0, 6).reduce((a,b)=>a+b, 0), color: isMinimalist ? (isLight ? '#999' : '#666') : '#3b82f6' },
+      { name: 'Manhã', full: 'Manhã (06-12)', icon: Sunrise, value: hours.slice(6, 12).reduce((a,b)=>a+b, 0), color: '#fbbf24' },
+      { name: 'Tarde', full: 'Tarde (12-18)', icon: Sun, value: hours.slice(12, 18).reduce((a,b)=>a+b, 0), color: '#f97316' },
+      { name: 'Noite', full: 'Noite (18-24)', icon: Sunset, value: hours.slice(18, 24).reduce((a,b)=>a+b, 0), color: '#8b5cf6' },
+      { name: 'Madru', full: 'Madrugada (00-06)', icon: Moon, value: hours.slice(0, 6).reduce((a,b)=>a+b, 0), color: '#3b82f6' },
     ];
     
     const total = periods.reduce((acc, p) => acc + p.value, 0);
@@ -226,7 +227,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
                   />
                   <Bar dataKey="seconds" radius={[6, 6, 6, 6]}>
                     {weeklyTrendData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.seconds > 0 ? (isMinimalist ? (isLight ? '#000' : '#fff') : '#6366f1') : (isLight ? '#f1f5f9' : '#27272a')} />
+                      <Cell key={`cell-${index}`} fill={entry.seconds > 0 ? '#6366f1' : (isLight ? '#f1f5f9' : '#27272a')} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -236,22 +237,22 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
 
         {/* METRICS ROW (4 small cards) */}
         <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
-           <CheckCircle2 size={24} className={isMinimalist ? (isLight ? 'text-zinc-500' : 'text-zinc-400') : "text-emerald-500"} mb-1 />
+           <CheckCircle2 size={24} className="text-emerald-500" mb-1 />
            <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{insights.totalQuestions}</div>
            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Questões</div>
         </div>
         <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
-           <Target size={24} className={isMinimalist ? (isLight ? 'text-zinc-500' : 'text-zinc-400') : (insights.hitRate >= 70 ? "text-emerald-500" : "text-amber-500")} mb-1 />
+           <Target size={24} className={insights.hitRate >= 70 ? "text-emerald-500" : "text-amber-500"} mb-1 />
            <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{insights.hitRate.toFixed(0)}%</div>
            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Acerto Geral</div>
         </div>
         <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
-           <Zap size={24} className={isMinimalist ? (isLight ? 'text-zinc-500' : 'text-zinc-400') : "text-yellow-500"} mb-1 />
+           <Zap size={24} className="text-yellow-500" mb-1 />
            <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{insights.totalSessions}</div>
            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Sessões</div>
         </div>
         <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
-           <Flame size={24} className={isMinimalist ? (isLight ? 'text-zinc-500' : 'text-zinc-400') : "text-orange-500"} mb-1 />
+           <Flame size={24} className="text-orange-500" mb-1 />
            <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{insights.maxStreak}</div>
            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Recorde Seq.</div>
         </div>
@@ -261,7 +262,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
           isLight ? 'bg-white border-zinc-100' : 'bg-[#0c0c0e] border-zinc-800'
         }`}>
            <div className="flex items-center gap-2 mb-6">
-              <Mountain size={18} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-emerald-500"} />
+              <Mountain size={18} className="text-emerald-500" />
               <h3 className={`font-black uppercase tracking-widest text-xs ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>Curva de Evolução (30 Dias)</h3>
            </div>
            <div className="flex-1 min-h-[250px]">
@@ -269,15 +270,15 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
                <AreaChart data={cumulativeData}>
                  <defs>
                    <linearGradient id="colorHours" x1="0" y1="0" x2="0" y2="1">
-                     <stop offset="5%" stopColor={isMinimalist ? (isLight ? '#000' : '#fff') : "#10b981"} stopOpacity={0.3}/>
-                     <stop offset="95%" stopColor={isMinimalist ? (isLight ? '#000' : '#fff') : "#10b981"} stopOpacity={0}/>
+                     <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
+                     <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
                    </linearGradient>
                  </defs>
                  <Tooltip 
                     contentStyle={{ borderRadius: '12px', border: 'none', background: isLight ? '#fff' : '#18181b', color: isLight ? '#000' : '#fff' }}
                     labelStyle={{ color: isLight ? '#94a3b8' : '#71717a', fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }}
                  />
-                 <Area type="monotone" dataKey="accumulatedHours" stroke={isMinimalist ? (isLight ? '#000' : '#fff') : "#10b981"} strokeWidth={3} fillOpacity={1} fill="url(#colorHours)" />
+                 <Area type="monotone" dataKey="accumulatedHours" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorHours)" />
                </AreaChart>
              </ResponsiveContainer>
            </div>
@@ -287,7 +288,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
           isLight ? 'bg-white border-zinc-100' : 'bg-[#0c0c0e] border-zinc-800'
         }`}>
            <div className="flex items-center gap-2 mb-6">
-              <Radar size={18} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-indigo-500"} />
+              <Radar size={18} className="text-indigo-500" />
               <h3 className={`font-black uppercase tracking-widest text-xs ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>Radar de Competências</h3>
            </div>
            <div className="flex-1 min-h-[250px] flex items-center justify-center">
@@ -297,7 +298,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
                    <PolarGrid stroke={isLight ? "#e2e8f0" : "#27272a"} />
                    <PolarAngleAxis dataKey="subject" tick={{ fill: isLight ? '#64748b' : '#a1a1aa', fontSize: 10, fontWeight: 900 }} />
                    <PolarRadiusAxis angle={30} domain={[0, 'auto']} tick={false} axisLine={false} />
-                   <ReRadar name="Horas" dataKey="hours" stroke={isMinimalist ? (isLight ? '#000' : '#fff') : "#6366f1"} strokeWidth={2} fill={isMinimalist ? (isLight ? '#000' : '#fff') : "#6366f1"} fillOpacity={0.4} />
+                   <ReRadar name="Horas" dataKey="hours" stroke="#6366f1" strokeWidth={2} fill="#6366f1" fillOpacity={0.4} />
                    <Tooltip 
                       contentStyle={{ borderRadius: '12px', border: 'none', background: isLight ? '#fff' : '#18181b', color: isLight ? '#000' : '#fff' }}
                    />
@@ -342,7 +343,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
              {/* Heatmap */}
              <div className="flex-[2] flex flex-col gap-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <Flame className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : "text-orange-500"} size={16} />
+                  <Flame className="text-orange-500" size={16} />
                   <h3 className={`font-black uppercase tracking-widest text-xs ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>Consistência (Últimos 5 meses)</h3>
                 </div>
                 
@@ -351,17 +352,10 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
                     {heatmapData.map((day, idx) => {
                       let colorClass = isLight ? 'bg-zinc-100' : 'bg-zinc-900'; // Nível 0
                       
-                      if (isMinimalist) {
-                          if (day.intensity === 1) colorClass = isLight ? 'bg-zinc-300' : 'bg-zinc-700';
-                          if (day.intensity === 2) colorClass = isLight ? 'bg-zinc-500' : 'bg-zinc-500';
-                          if (day.intensity === 3) colorClass = isLight ? 'bg-zinc-700' : 'bg-zinc-300';
-                          if (day.intensity === 4) colorClass = isLight ? 'bg-black' : 'bg-white';
-                      } else {
-                          if (day.intensity === 1) colorClass = 'bg-indigo-900/40';
-                          if (day.intensity === 2) colorClass = 'bg-indigo-700/60';
-                          if (day.intensity === 3) colorClass = 'bg-indigo-500';
-                          if (day.intensity === 4) colorClass = 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]';
-                      }
+                      if (day.intensity === 1) colorClass = 'bg-indigo-900/40';
+                      if (day.intensity === 2) colorClass = 'bg-indigo-700/60';
+                      if (day.intensity === 3) colorClass = 'bg-indigo-500';
+                      if (day.intensity === 4) colorClass = 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]';
 
                       return (
                         <div 

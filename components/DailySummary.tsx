@@ -9,9 +9,11 @@ interface DailySummaryProps {
   goals: Record<string, number>;
   theme?: 'dark' | 'light';
   t: any;
+  primaryColor?: string;
+  isMinimalist?: boolean;
 }
 
-const DailySummary: React.FC<DailySummaryProps> = ({ logs, goals, theme = 'dark', t }) => {
+const DailySummary: React.FC<DailySummaryProps> = ({ logs, goals, theme = 'dark', t, primaryColor = 'indigo', isMinimalist }) => {
   const todayISO = getTodayISO();
   const isLight = theme === 'light';
 
@@ -74,7 +76,7 @@ const DailySummary: React.FC<DailySummaryProps> = ({ logs, goals, theme = 'dark'
       <div className="flex justify-between items-start mb-16 relative z-10">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-lg shadow-indigo-600/20">
+            <div className={`p-3 rounded-2xl shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
               <ClipboardList size={24} />
             </div>
             <h1 className={`text-4xl font-extrabold tracking-tight ${isLight ? 'text-zinc-900' : 'text-white'}`}>{t.dailyReportTitle}</h1>
@@ -104,7 +106,7 @@ const DailySummary: React.FC<DailySummaryProps> = ({ logs, goals, theme = 'dark'
                 <h3 className={`text-2xl font-bold mb-3 ${isLight ? 'text-zinc-800' : 'text-white'}`}>{subject}</h3>
                 <div className={`w-full h-1 rounded-full overflow-hidden relative ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
                    <div 
-                    className="h-full bg-indigo-500 transition-all duration-1000 ease-out shadow-[0_0_8px_rgba(99,102,241,0.4)]"
+                    className={`h-full transition-all duration-1000 ease-out shadow-[0_0_8px_rgba(99,102,241,0.4)] ${isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : `bg-${primaryColor}-500`}`}
                     style={{ width: `${progressPercent}%` }}
                    />
                 </div>

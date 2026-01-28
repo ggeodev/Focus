@@ -10,12 +10,14 @@ interface CalendarViewProps {
   theme?: 'dark' | 'light';
   t: any;
   primaryColor?: string;
+  isMinimalist?: boolean;
 }
 
-const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLog, theme = 'dark', t, primaryColor = 'indigo' }) => {
+const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLog, theme = 'dark', t, primaryColor = 'indigo', isMinimalist }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const isLight = theme === 'light';
+  const isMin = isMinimalist;
 
   const daysInMonth = useMemo(() => {
     const year = currentDate.getFullYear();
@@ -84,7 +86,7 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
-            <div className={`p-3 bg-${primaryColor}-600 rounded-2xl text-white shadow-lg shadow-${primaryColor}-600/20`}>
+            <div className={`p-3 rounded-2xl shadow-lg ${isMin ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
               <CalendarIcon size={24} />
             </div>
             <h1 className={`text-3xl font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>{t.historyTitle}</h1>
@@ -142,6 +144,25 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
             const uniqueSubjects = Array.from(new Set(dayLogs.map(l => l.subject)));
             const totalDuration = dayLogs.reduce((acc, curr) => acc + curr.duration, 0);
 
+            // Activity Background Calculation
+            let bgClass = '';
+            if (isToday) {
+                bgClass = isMinimalist 
+                    ? (isLight ? 'bg-zinc-200' : 'bg-zinc-800') 
+                    : (isLight ? `bg-${primaryColor}-50` : `bg-${primaryColor}-600/5`);
+            } else if (hasActivity) {
+                // Opacity based activity for minimalist
+                if (isMinimalist) {
+                    if (totalDuration > 18000) bgClass = isLight ? 'bg-zinc-400' : 'bg-zinc-600'; // > 5h
+                    else if (totalDuration > 7200) bgClass = isLight ? 'bg-zinc-200' : 'bg-zinc-800'; // > 2h
+                    else bgClass = isLight ? 'bg-zinc-100' : 'bg-zinc-900'; // Light activity
+                } else {
+                    bgClass = isLight ? 'hover:bg-zinc-50' : 'hover:bg-zinc-800/20';
+                }
+            } else {
+                bgClass = isLight ? 'hover:bg-zinc-50' : 'hover:bg-zinc-800/20';
+            }
+
             return (
               <button 
                 key={date.toISOString()} 
@@ -149,19 +170,28 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
                 className={`
                   aspect-square border-r border-b p-2 md:p-3 relative group transition-all flex flex-col gap-1 text-left outline-none
                   ${isLight ? 'border-zinc-100' : 'border-zinc-800/50'}
-                  ${isToday ? (isLight ? `bg-${primaryColor}-50` : `bg-${primaryColor}-600/5`) : (isLight ? 'hover:bg-zinc-50' : 'hover:bg-zinc-800/20')}
+                  ${bgClass}
                   ${hasActivity ? 'cursor-pointer' : 'cursor-default'}
                 `}
               >
                 <div className="flex justify-between items-start w-full">
                   <span className={`
                     text-xs font-bold w-6 h-6 flex items-center justify-center rounded-lg transition-transform group-hover:scale-110
-                    ${isToday ? `bg-${primaryColor}-600 text-white shadow-lg` : isLight ? 'text-zinc-400' : 'text-zinc-400'}
+                    ${isToday 
+                        ? (isMinimalist 
+                            ? (isLight ? 'bg-black text-white' : 'bg-white text-black') 
+                            : `bg-${primaryColor}-600 text-white shadow-lg`)
+                        : (isLight ? 'text-zinc-400' : 'text-zinc-400')
+                    }
                   `}>
                     {date.getDate()}
                   </span>
                   {hasActivity && (
-                    <span className={`text-[10px] font-mono font-bold text-${primaryColor}-400 bg-${primaryColor}-500/10 px-1.5 py-0.5 rounded border border-${primaryColor}-500/20`}>
+                    <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+                        isMinimalist 
+                            ? (isLight ? 'text-black border-black bg-white' : 'text-white border-white bg-black')
+                            : `text-${primaryColor}-400 bg-${primaryColor}-500/10 border-${primaryColor}-500/20`
+                    }`}>
                       {formatTimeShort(totalDuration)}
                     </span>
                   )}
@@ -182,7 +212,7 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
                   )}
                 </div>
 
-                {hasActivity && (
+                {hasActivity && !isMinimalist && (
                   <div className={`absolute bottom-2 right-2 w-1.5 h-1.5 rounded-full bg-${primaryColor}-500 shadow-[0_0_8px_rgba(99,102,241,0.5)] transition-all group-hover:scale-150`} />
                 )}
               </button>
@@ -193,11 +223,11 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
       
       <div className="flex gap-6 flex-wrap">
         <div className="flex items-center gap-2">
-          <div className={`w-3 h-3 rounded bg-${primaryColor}-600`}></div>
+          <div className={`w-3 h-3 rounded ${isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : `bg-${primaryColor}-600`}`}></div>
           <span className={`text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>{t.todayLabel}</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className={`w-3 h-3 rounded-full bg-${primaryColor}-500 shadow-[0_0_8px_rgba(99,102,241,0.5)]`}></div>
+          <div className={`w-3 h-3 rounded-full ${isMinimalist ? (isLight ? 'bg-zinc-400' : 'bg-zinc-600') : `bg-${primaryColor}-500 shadow-[0_0_8px_rgba(99,102,241,0.5)]`}`}></div>
           <span className={`text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>{t.activityLabel}</span>
         </div>
       </div>
@@ -214,7 +244,7 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
           }`}>
             <div className={`p-6 border-b flex items-center justify-between ${isLight ? 'bg-zinc-50' : 'bg-zinc-900/50'}`}>
               <div className="flex items-center gap-3">
-                <div className={`p-2.5 bg-${primaryColor}-600 rounded-xl text-white shadow-lg`}>
+                <div className={`p-2.5 rounded-xl text-white shadow-lg ${isMinimalist ? (isLight ? 'bg-black' : 'bg-white text-black') : `bg-${primaryColor}-600`}`}>
                   <CalendarIcon size={20} />
                 </div>
                 <div>
@@ -257,7 +287,7 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className={`text-sm font-black font-mono text-${primaryColor}-600`}>
+                          <span className={`text-sm font-black font-mono ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-600`}`}>
                             {formatTimeShort(log.duration)}
                           </span>
                           <button 
@@ -281,7 +311,7 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
                   
                   <div className={`mt-6 pt-6 border-t flex justify-between items-center ${isLight ? 'border-zinc-200' : 'border-zinc-800'}`}>
                     <span className={`text-xs font-black uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Total do Dia</span>
-                    <span className={`text-xl font-black font-mono text-${primaryColor}-600`}>
+                    <span className={`text-xl font-black font-mono ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-600`}`}>
                       {formatTimeShort(selectedDayLogs.reduce((acc, curr) => acc + curr.duration, 0))}
                     </span>
                   </div>
@@ -297,7 +327,7 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
             <div className={`p-6 border-t ${isLight ? 'bg-zinc-50' : 'bg-zinc-950'}`}>
                <button 
                 onClick={() => setSelectedDate(null)}
-                className={`w-full py-4 bg-${primaryColor}-600 hover:bg-${primaryColor}-500 text-white font-black rounded-2xl shadow-lg transition-all active:scale-95 text-sm uppercase tracking-widest`}
+                className={`w-full py-4 text-white font-black rounded-2xl shadow-lg transition-all active:scale-95 text-sm uppercase tracking-widest ${isMinimalist ? (isLight ? 'bg-black hover:bg-zinc-800' : 'bg-white text-black hover:bg-zinc-200') : `bg-${primaryColor}-600 hover:bg-${primaryColor}-500`}`}
                >
                  {t.save.toUpperCase()}
                </button>
