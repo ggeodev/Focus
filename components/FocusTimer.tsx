@@ -486,32 +486,6 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
             </div>
         </div>
 
-        {/* SESSION STATS INPUTS */}
-        {!isZenMode && (
-           <div className="flex gap-6 mt-6 opacity-80 hover:opacity-100 transition-opacity">
-              <div className="flex flex-col items-center gap-1">
-                 <span className="text-[9px] font-black uppercase tracking-widest text-emerald-500">Acertos</span>
-                 <input 
-                   type="number" 
-                   min="0"
-                   value={sessionCorrect}
-                   onChange={(e) => setSessionCorrect(e.target.value)}
-                   className={`w-16 bg-transparent border-b text-center font-bold outline-none ${isLight ? 'border-zinc-300 text-zinc-800' : 'border-zinc-700 text-white'}`} 
-                 />
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                 <span className="text-[9px] font-black uppercase tracking-widest text-rose-500">Erros</span>
-                 <input 
-                   type="number" 
-                   min="0"
-                   value={sessionIncorrect}
-                   onChange={(e) => setSessionIncorrect(e.target.value)}
-                   className={`w-16 bg-transparent border-b text-center font-bold outline-none ${isLight ? 'border-zinc-300 text-zinc-800' : 'border-zinc-700 text-white'}`} 
-                 />
-              </div>
-           </div>
-        )}
-
         {/* CONFIG INPUTS (Hidden in Zen) */}
         {!isZenMode && !isTimerActive && isPomo && (
            <div className="flex gap-4 mt-6 opacity-60 hover:opacity-100 transition-opacity">
@@ -670,7 +644,11 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-4 overflow-hidden">
                         <div className={`w-10 h-10 rounded-2xl flex items-center justify-center text-sm font-black shrink-0 transition-colors ${
-                          isActive ? `bg-${primaryColor}-600 text-white shadow-lg` : (isCompleted ? 'bg-emerald-500 text-white' : (isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-800 text-zinc-500'))
+                          isActive 
+                            ? (isMinimalist ? (isLight ? 'bg-black text-white shadow-lg' : 'bg-white text-black shadow-lg') : `bg-${primaryColor}-600 text-white shadow-lg`) 
+                            : (isCompleted 
+                                ? (isMinimalist ? (isLight ? 'bg-zinc-200 text-black' : 'bg-white text-black') : 'bg-emerald-500 text-white') 
+                                : (isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-800 text-zinc-500'))
                         }`}>
                           {isCompleted ? <Check size={18} strokeWidth={3} /> : index + 1}
                         </div>

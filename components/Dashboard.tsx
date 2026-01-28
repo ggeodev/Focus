@@ -101,13 +101,13 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
 
   // CSS Classes Helpers
   const cardClass = isMinimalist
-    ? `p-6 border transition-all ${isLight ? 'bg-white border-zinc-200' : 'bg-black border-zinc-800'}`
+    ? `p-6 border transition-all ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`
     : `p-6 rounded-[2.5rem] border transition-all duration-300 hover:-translate-y-1 hover:shadow-xl relative overflow-hidden group ${
         isLight ? 'bg-white border-zinc-100 hover:border-zinc-200' : 'glass-panel hover:bg-white/5'
       }`;
 
   const largeCardClass = isMinimalist
-    ? `p-8 border ${isLight ? 'bg-white border-zinc-200' : 'bg-black border-zinc-800'}`
+    ? `p-8 border ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`
     : `p-8 rounded-[3rem] shadow-2xl transition-all duration-500 border overflow-hidden relative group ${
         isLight ? 'bg-white border-zinc-100' : 'glass-panel'
       }`;
@@ -118,7 +118,7 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
       {/* Welcome Banner */}
       <div className={`relative p-8 md:p-12 overflow-hidden transition-all duration-500 group ${
         isMinimalist 
-          ? `border-b ${isLight ? 'border-zinc-200' : 'border-zinc-800'}` 
+          ? `border-b ${isLight ? 'bg-white border-zinc-200' : 'bg-black border-zinc-800'}` 
           : `rounded-[3rem] shadow-2xl ${isLight ? 'bg-white' : 'glass-panel'}`
       }`}>
         {!isMinimalist && (

@@ -114,14 +114,18 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
           </div>
           
           {/* Minimalist Monthly Total */}
-          <div className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${isLight ? `text-${primaryColor}-600 bg-${primaryColor}-50` : `text-${primaryColor}-400 bg-${primaryColor}-500/10`}`}>
+          <div className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${
+            isMinimalist
+                ? (isLight ? 'text-black bg-zinc-200' : 'text-white bg-zinc-800')
+                : (isLight ? `text-${primaryColor}-600 bg-${primaryColor}-50` : `text-${primaryColor}-400 bg-${primaryColor}-500/10`)
+          }`}>
             Total do Mês: {formatTimeShort(totalMonthDuration)}
           </div>
         </div>
       </div>
 
       <div className={`rounded-[2rem] overflow-hidden shadow-2xl transition-all duration-500 border ${
-        isLight ? 'bg-white border-zinc-100' : 'glass-panel'
+        isLight ? 'bg-white border-zinc-100' : (isMinimalist ? 'bg-zinc-900 border-zinc-800' : 'glass-panel')
       }`}>
         <div className={`grid grid-cols-7 border-b ${isLight ? 'border-zinc-100 bg-zinc-50/50' : 'border-zinc-800/50 bg-zinc-900/30'}`}>
           {weekDays.map(day => (

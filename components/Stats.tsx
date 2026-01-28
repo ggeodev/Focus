@@ -196,13 +196,15 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className={`lg:col-span-2 p-8 md:p-10 rounded-[2.5rem] border shadow-2xl transition-all duration-500 ${
-            isLight ? 'bg-white border-zinc-200 shadow-zinc-300/20' : 'bg-[#0c0c0e]/80 border-zinc-800 shadow-black/40'
+            isLight 
+                ? 'bg-white border-zinc-200 shadow-zinc-300/20' 
+                : (isMin ? 'bg-zinc-900 border-zinc-800' : 'bg-[#0c0c0e]/80 border-zinc-800 shadow-black/40')
           }`}>
             <div className="flex items-center justify-between mb-12">
               <h3 className={`font-black text-xl flex items-center gap-4 uppercase tracking-tighter ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}>
                 <Layers size={24} className={isMin ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`} /> {t.timeDistribution}
               </h3>
-              <div className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest ${isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-900 text-zinc-500'}`}>
+              <div className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest ${isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-950/50 text-zinc-500'}`}>
                 <Clock size={12} /> {t.totalHours}
               </div>
             </div>
@@ -249,7 +251,9 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
             </div>
           </div>
           <div className={`p-8 md:p-10 rounded-[2.5rem] border shadow-2xl transition-all duration-500 flex flex-col items-center justify-between ${
-            isLight ? 'bg-white border-zinc-200 shadow-zinc-300/20' : 'bg-[#0c0c0e]/80 border-zinc-800 shadow-black/40'
+            isLight 
+                ? 'bg-white border-zinc-200 shadow-zinc-300/20' 
+                : (isMin ? 'bg-zinc-900 border-zinc-800' : 'bg-[#0c0c0e]/80 border-zinc-800 shadow-black/40')
           }`}>
             <div className="flex flex-col md:flex-row justify-between items-start mb-8 relative z-10 gap-4 w-full">
               <h3 className={`font-black text-xl flex items-center gap-2 ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}>
@@ -371,7 +375,9 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
 
             <div className="flex gap-4 pt-2">
               <button onClick={() => setShowManualModal(false)} className={`flex-1 py-4 rounded-xl font-bold border transition-all ${isLight ? 'border-zinc-200 text-zinc-500 hover:bg-zinc-50' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900'}`}>Cancelar</button>
-              <button onClick={handleManualSubmit} className={`flex-1 py-4 bg-${primaryColor}-600 text-white rounded-xl font-bold shadow-lg hover:bg-${primaryColor}-500 transition-all flex items-center justify-center gap-2`}><Save size={18} /> Salvar</button>
+              <button onClick={handleManualSubmit} className={`flex-1 py-4 rounded-xl font-bold shadow-lg transition-all flex items-center justify-center gap-2 ${isMin ? (isLight ? 'bg-black text-white hover:bg-zinc-800' : 'bg-white text-black hover:bg-zinc-200') : `bg-${primaryColor}-600 text-white hover:bg-${primaryColor}-500`}`}>
+                <Save size={18} /> Salvar
+              </button>
             </div>
           </div>
         </div>

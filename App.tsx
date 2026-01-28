@@ -747,6 +747,11 @@ const App: React.FC = () => {
         </div>
       )}
 
+      {/* Minimalist Dot Pattern Background */}
+      {isMinimalist && (
+        <div className="fixed inset-0 z-[-1] bg-dots pointer-events-none" />
+      )}
+
       {/* Hidden YouTube Player */}
       {activeSound === 'youtube' && (
         <div className="hidden">

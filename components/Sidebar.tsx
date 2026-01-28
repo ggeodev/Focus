@@ -28,7 +28,7 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
       title: 'Principal',
       items: [
         { id: 'dashboard', icon: Layout, label: t.dashboard },
-        { id: 'weekly', icon: Target, label: 'Metas Semanais' },
+        { id: 'weekly', icon: Target, label: isMinimalist ? 'Metas' : 'Metas Semanais' },
         { id: 'focus', icon: Zap, label: t.focus },
       ]
     },
