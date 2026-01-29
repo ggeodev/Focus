@@ -41,6 +41,7 @@ export interface MetaTarefa {
   id: string;
   texto: string;
   concluido: boolean;
+  subject?: string; // Categoria/Matéria da meta
 }
 
 export interface CronogramaDia {

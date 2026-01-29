@@ -701,7 +701,12 @@ const App: React.FC = () => {
   }, []);
 
   const handleSetGoal = useCallback((s: string, h: number) => updateState(p => ({ ...p, goals: { ...p.goals, [s]: h } })), [updateState]);
-  const handleAddMeta = useCallback((text: string) => updateState(p => ({ ...p, metasSemanais: [...(p.metasSemanais || []), { id: Date.now().toString(), texto: text, concluido: false }] })), [updateState]);
+  
+  // Atualizado para receber (text, subject?)
+  const handleAddMeta = useCallback((text: string, subject?: string) => 
+    updateState(p => ({ ...p, metasSemanais: [...(p.metasSemanais || []), { id: Date.now().toString(), texto: text, concluido: false, subject }] })), 
+  [updateState]);
+  
   const handleToggleMeta = useCallback((id: string) => updateState(p => ({ ...p, metasSemanais: (p.metasSemanais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m) })), [updateState]);
   const handleDeleteMeta = useCallback((id: string) => updateState(p => ({ ...p, metasSemanais: (p.metasSemanais || []).filter(m => m.id !== id) })), [updateState]);
   const handleAddMetaMensal = useCallback((text: string) => updateState(p => ({ ...p, metasMensais: [...(p.metasMensais || []), { id: Date.now().toString(), texto: text, concluido: false }] })), [updateState]);

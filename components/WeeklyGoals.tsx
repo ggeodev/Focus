@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Target, ListTodo, Plus, CheckCircle2, Circle, Trash2, CalendarRange, TrendingUp } from 'lucide-react';
+import { Target, ListTodo, Plus, CheckCircle2, Circle, Trash2, CalendarRange, TrendingUp, Tag, X } from 'lucide-react';
 import { StudyLog, MetaTarefa } from '../types';
 import { formatTimeShort, toLocalISO, getStartOfWeekISO } from '../utils';
 
@@ -10,8 +10,8 @@ interface WeeklyGoalsProps {
   goals: Record<string, number>;
   onSetGoal: (subject: string, hours: number) => void;
   metas: MetaTarefa[];
-  metasMensais: MetaTarefa[]; // New prop
-  onAddMeta: (text: string) => void;
+  metasMensais: MetaTarefa[]; 
+  onAddMeta: (text: string, subject?: string) => void;
   onToggleMeta: (id: string) => void;
   onDeleteMeta: (id: string) => void;
   onAddMetaMensal: (text: string) => void;
@@ -31,9 +31,12 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
   theme = 'dark', t, primaryColor = 'indigo', isMinimalist
 }) => {
   const isLight = theme === 'light';
-  const isMin = isMinimalist; // Use prop
+  const isMin = isMinimalist; 
   
   const [newMeta, setNewMeta] = useState('');
+  const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
+  const [showSubjectSelector, setShowSubjectSelector] = useState(false);
+
   const [newMetaMensal, setNewMetaMensal] = useState('');
 
   // Use centralized Sunday-start logic
@@ -44,16 +47,32 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
   const totalStudiedHours = logsThisWeek.reduce((a, b) => a + b.duration, 0) / 3600;
   const totalPercent = totalGoalHours > 0 ? (totalStudiedHours / totalGoalHours) * 100 : 0;
 
-  const handleAdd = (type: 'weekly' | 'monthly') => {
-    if (type === 'weekly') {
-        if (!newMeta.trim()) return;
-        onAddMeta(newMeta);
-        setNewMeta('');
-    } else {
-        if (!newMetaMensal.trim()) return;
-        onAddMetaMensal(newMetaMensal);
-        setNewMetaMensal('');
-    }
+  const handleAddWeekly = () => {
+    if (!newMeta.trim()) return;
+    onAddMeta(newMeta, selectedSubject || undefined);
+    setNewMeta('');
+    setSelectedSubject(null); // Reset subject after add
+    setShowSubjectSelector(false);
+  };
+
+  const handleAddMonthly = () => {
+    if (!newMetaMensal.trim()) return;
+    onAddMetaMensal(newMetaMensal);
+    setNewMetaMensal('');
+  };
+
+  // Helper to render the minimalist pill
+  const SubjectPill = ({ subject, onDelete }: { subject: string, onDelete?: () => void }) => {
+    return (
+      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
+        isMinimalist 
+          ? (isLight ? 'bg-black text-white' : 'bg-white text-black')
+          : `bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300`
+      }`}>
+        {subject}
+        {onDelete && <button onClick={(e) => { e.stopPropagation(); onDelete(); }} className="ml-1 opacity-60 hover:opacity-100"><X size={10}/></button>}
+      </span>
+    );
   };
 
   const renderGoalSection = (
@@ -66,7 +85,8 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
     onDelete: (id: string) => void,
     icon: React.ReactNode,
     colorClass: string,
-    progressBarColor: string
+    progressBarColor: string,
+    isWeeklySection: boolean
   ) => {
     const tasksTotal = items.length;
     const tasksDone = items.filter(m => m.concluido).length;
@@ -119,20 +139,27 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
                 onClick={() => onToggle(meta.id)}
                 className="flex items-center gap-4 flex-1 text-left"
               >
-                <div className={`transition-transform ${
+                <div className={`transition-transform shrink-0 ${
                     meta.concluido 
                         ? `scale-110 ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${colorClass}-500`}` 
                         : (isLight ? 'text-zinc-300' : 'text-zinc-600 group-hover:text-zinc-400')
                 }`}>
                   {meta.concluido ? <CheckCircle2 size={20} /> : <Circle size={20} />}
                 </div>
-                <span className={`text-xs md:text-sm font-bold transition-all ${
-                  meta.concluido 
-                    ? 'text-zinc-400 line-through decoration-2 decoration-zinc-300' 
-                    : (isLight ? 'text-zinc-700' : 'text-zinc-200')
-                }`}>
-                  {meta.texto}
-                </span>
+                <div className="flex flex-col gap-1">
+                    <span className={`text-xs md:text-sm font-bold transition-all ${
+                        meta.concluido 
+                            ? 'text-zinc-400 line-through decoration-2 decoration-zinc-300' 
+                            : (isLight ? 'text-zinc-700' : 'text-zinc-200')
+                    }`}>
+                    {meta.texto}
+                    </span>
+                    {meta.subject && (
+                        <div>
+                            <SubjectPill subject={meta.subject} />
+                        </div>
+                    )}
+                </div>
               </button>
               <button 
                 onClick={() => onDelete(meta.id)}
@@ -149,30 +176,68 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
           )}
         </div>
 
-        <div className="flex gap-2">
-          <input 
-            type="text"
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && onAdd()}
-            placeholder="Nova meta..."
-            className={`flex-1 px-4 py-3 rounded-xl border outline-none font-bold text-xs transition-all ${
-              isLight 
-                ? `bg-zinc-50 border-zinc-200 text-zinc-900 focus:border-${primaryColor}-500 focus:bg-white` 
-                : `bg-zinc-900 border-zinc-800 text-white focus:border-${primaryColor}-500 focus:bg-zinc-900`
-            }`}
-          />
-          <button 
-            onClick={onAdd}
-            disabled={!inputValue.trim()}
-            className={`px-4 rounded-xl text-white shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-                isMinimalist 
-                    ? (isLight ? 'bg-black hover:bg-zinc-800' : 'bg-white text-black hover:bg-zinc-200')
-                    : `bg-${colorClass}-600 shadow-${colorClass}-600/20 hover:bg-${colorClass}-500`
-            }`}
-          >
-            <Plus size={20} />
-          </button>
+        <div className="relative">
+            {isWeeklySection && showSubjectSelector && (
+                <div className={`absolute bottom-full left-0 right-0 mb-2 p-2 rounded-2xl border shadow-xl flex gap-2 overflow-x-auto custom-scrollbar z-20 animate-slide-up ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+                    {subjects.map(sub => (
+                        <button 
+                            key={sub}
+                            onClick={() => { setSelectedSubject(sub === selectedSubject ? null : sub); setShowSubjectSelector(false); }}
+                            className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase whitespace-nowrap transition-all border ${
+                                selectedSubject === sub 
+                                    ? (isMinimalist 
+                                        ? (isLight ? 'bg-black text-white border-black' : 'bg-white text-black border-white') 
+                                        : 'bg-indigo-600 text-white border-indigo-600')
+                                    : (isLight ? 'bg-zinc-50 text-zinc-500 border-zinc-100 hover:border-zinc-300' : 'bg-zinc-800 text-zinc-400 border-zinc-700 hover:border-zinc-500')
+                            }`}
+                        >
+                            {sub}
+                        </button>
+                    ))}
+                </div>
+            )}
+
+            <div className="flex gap-2 items-center">
+            {isWeeklySection && (
+                <button 
+                    onClick={() => setShowSubjectSelector(!showSubjectSelector)}
+                    className={`p-3 rounded-xl transition-all border ${
+                        selectedSubject 
+                            ? (isMinimalist 
+                                ? (isLight ? 'bg-black text-white border-black' : 'bg-white text-black border-white') 
+                                : 'bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:border-indigo-800 dark:text-indigo-400')
+                            : (isLight ? 'bg-white border-zinc-200 text-zinc-400 hover:text-zinc-600' : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-zinc-300')
+                    }`}
+                    title="Adicionar Tag de Disciplina"
+                >
+                    <Tag size={16} />
+                </button>
+            )}
+            
+            <input 
+                type="text"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && onAdd()}
+                placeholder={isWeeklySection && selectedSubject ? `Nova meta para ${selectedSubject}...` : "Nova meta..."}
+                className={`flex-1 px-4 py-3 rounded-xl border outline-none font-bold text-xs transition-all ${
+                isLight 
+                    ? `bg-zinc-50 border-zinc-200 text-zinc-900 focus:border-${primaryColor}-500 focus:bg-white` 
+                    : `bg-zinc-900 border-zinc-800 text-white focus:border-${primaryColor}-500 focus:bg-zinc-900`
+                }`}
+            />
+            <button 
+                onClick={onAdd}
+                disabled={!inputValue.trim()}
+                className={`px-4 py-3 rounded-xl text-white shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+                    isMinimalist 
+                        ? (isLight ? 'bg-black hover:bg-zinc-800' : 'bg-white text-black hover:bg-zinc-200')
+                        : `bg-${colorClass}-600 shadow-${colorClass}-600/20 hover:bg-${colorClass}-500`
+                }`}
+            >
+                <Plus size={20} />
+            </button>
+            </div>
         </div>
       </div>
     );
@@ -218,24 +283,26 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
             metas, 
             newMeta, 
             setNewMeta, 
-            () => handleAdd('weekly'), 
+            handleAddWeekly, 
             onToggleMeta, 
             onDeleteMeta, 
             <ListTodo size={20} />, 
             "emerald",
-            "bg-emerald-500"
+            "bg-emerald-500",
+            true
         )}
         {renderGoalSection(
             "Mensal", 
             metasMensais, 
             newMetaMensal, 
             setNewMetaMensal, 
-            () => handleAdd('monthly'), 
+            handleAddMonthly, 
             onToggleMetaMensal, 
             onDeleteMetaMensal, 
             <CalendarRange size={20} />, 
             primaryColor === 'indigo' ? 'indigo' : primaryColor,
-            `bg-${primaryColor}-500`
+            `bg-${primaryColor}-500`,
+            false
         )}
       </div>
 

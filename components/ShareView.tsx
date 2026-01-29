@@ -412,7 +412,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                {showHint && (
                  <button 
                    onClick={handleDownload}
-                   className={`p-3 rounded-xl transition-all ${isLight ? 'hover:bg-slate-100 text-emerald-600' : 'hover:bg-zinc-800 text-emerald-500'}`}
+                   className={`p-3 rounded-xl transition-all ${isMinimalist ? (isLight ? 'text-black hover:bg-zinc-100' : 'text-white hover:bg-zinc-800') : (isLight ? 'hover:bg-slate-100 text-emerald-600' : 'hover:bg-zinc-800 text-emerald-500')}`}
                    title="Baixar imagem PNG"
                  >
                    <Download size={20} />
