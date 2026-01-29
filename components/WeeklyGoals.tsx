@@ -179,6 +179,19 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
         <div className="relative">
             {isWeeklySection && showSubjectSelector && (
                 <div className={`absolute bottom-full left-0 right-0 mb-2 p-2 rounded-2xl border shadow-xl flex gap-2 overflow-x-auto custom-scrollbar z-20 animate-slide-up ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+                    {/* Botão Geral */}
+                    <button 
+                        onClick={() => { setSelectedSubject(selectedSubject === 'Geral' ? null : 'Geral'); setShowSubjectSelector(false); }}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase whitespace-nowrap transition-all border ${
+                            selectedSubject === 'Geral'
+                                ? (isMinimalist 
+                                    ? (isLight ? 'bg-black text-white border-black' : 'bg-white text-black border-white') 
+                                    : 'bg-zinc-600 text-white border-zinc-600')
+                                : (isLight ? 'bg-zinc-50 text-zinc-500 border-zinc-100 hover:border-zinc-300' : 'bg-zinc-800 text-zinc-400 border-zinc-700 hover:border-zinc-500')
+                        }`}
+                    >
+                        Geral
+                    </button>
                     {subjects.map(sub => (
                         <button 
                             key={sub}
