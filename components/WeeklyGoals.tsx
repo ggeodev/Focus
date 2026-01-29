@@ -14,7 +14,7 @@ interface WeeklyGoalsProps {
   onAddMeta: (text: string, subject?: string) => void;
   onToggleMeta: (id: string) => void;
   onDeleteMeta: (id: string) => void;
-  onAddMetaMensal: (text: string) => void;
+  onAddMetaMensal: (text: string, subject?: string) => void;
   onToggleMetaMensal: (id: string) => void;
   onDeleteMetaMensal: (id: string) => void;
   theme?: 'dark' | 'light';
@@ -33,11 +33,15 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
   const isLight = theme === 'light';
   const isMin = isMinimalist; 
   
+  // Weekly States
   const [newMeta, setNewMeta] = useState('');
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
   const [showSubjectSelector, setShowSubjectSelector] = useState(false);
 
+  // Monthly States
   const [newMetaMensal, setNewMetaMensal] = useState('');
+  const [selectedSubjectMensal, setSelectedSubjectMensal] = useState<string | null>(null);
+  const [showSubjectSelectorMensal, setShowSubjectSelectorMensal] = useState(false);
 
   // Use centralized Sunday-start logic
   const startOfWeek = getStartOfWeekISO();
@@ -51,14 +55,16 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
     if (!newMeta.trim()) return;
     onAddMeta(newMeta, selectedSubject || undefined);
     setNewMeta('');
-    setSelectedSubject(null); // Reset subject after add
+    setSelectedSubject(null);
     setShowSubjectSelector(false);
   };
 
   const handleAddMonthly = () => {
     if (!newMetaMensal.trim()) return;
-    onAddMetaMensal(newMetaMensal);
+    onAddMetaMensal(newMetaMensal, selectedSubjectMensal || undefined);
     setNewMetaMensal('');
+    setSelectedSubjectMensal(null);
+    setShowSubjectSelectorMensal(false);
   };
 
   // Helper to render the minimalist pill
@@ -86,7 +92,11 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
     icon: React.ReactNode,
     colorClass: string,
     progressBarColor: string,
-    isWeeklySection: boolean
+    // Params for Tag System
+    currentSubject?: string | null,
+    setCurrentSubject?: (s: string | null) => void,
+    showSelector?: boolean,
+    setShowSelector?: (b: boolean) => void
   ) => {
     const tasksTotal = items.length;
     const tasksDone = items.filter(m => m.concluido).length;
@@ -101,6 +111,8 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
     const displayTextColor = isMinimalist
         ? (isLight ? 'text-black' : 'text-white')
         : (isLight ? `text-${colorClass}-600` : `text-${colorClass}-400`);
+
+    const hasTagSystem = !!setCurrentSubject && !!setShowSelector;
 
     return (
       <div className={`p-8 rounded-[2.5rem] border shadow-xl flex flex-col h-full transition-all duration-500 ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
@@ -177,13 +189,13 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
         </div>
 
         <div className="relative">
-            {isWeeklySection && showSubjectSelector && (
+            {hasTagSystem && showSelector && setCurrentSubject && setShowSelector && (
                 <div className={`absolute bottom-full left-0 right-0 mb-2 p-2 rounded-2xl border shadow-xl flex gap-2 overflow-x-auto custom-scrollbar z-20 animate-slide-up ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
                     {/* Botão Geral */}
                     <button 
-                        onClick={() => { setSelectedSubject(selectedSubject === 'Geral' ? null : 'Geral'); setShowSubjectSelector(false); }}
+                        onClick={() => { setCurrentSubject(currentSubject === 'Geral' ? null : 'Geral'); setShowSelector(false); }}
                         className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase whitespace-nowrap transition-all border ${
-                            selectedSubject === 'Geral'
+                            currentSubject === 'Geral'
                                 ? (isMinimalist 
                                     ? (isLight ? 'bg-black text-white border-black' : 'bg-white text-black border-white') 
                                     : 'bg-zinc-600 text-white border-zinc-600')
@@ -195,9 +207,9 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
                     {subjects.map(sub => (
                         <button 
                             key={sub}
-                            onClick={() => { setSelectedSubject(sub === selectedSubject ? null : sub); setShowSubjectSelector(false); }}
+                            onClick={() => { setCurrentSubject(sub === currentSubject ? null : sub); setShowSelector(false); }}
                             className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase whitespace-nowrap transition-all border ${
-                                selectedSubject === sub 
+                                currentSubject === sub 
                                     ? (isMinimalist 
                                         ? (isLight ? 'bg-black text-white border-black' : 'bg-white text-black border-white') 
                                         : 'bg-indigo-600 text-white border-indigo-600')
@@ -211,11 +223,11 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
             )}
 
             <div className="flex gap-2 items-center">
-            {isWeeklySection && (
+            {hasTagSystem && setShowSelector && (
                 <button 
-                    onClick={() => setShowSubjectSelector(!showSubjectSelector)}
+                    onClick={() => setShowSelector(!showSelector)}
                     className={`p-3 rounded-xl transition-all border ${
-                        selectedSubject 
+                        currentSubject 
                             ? (isMinimalist 
                                 ? (isLight ? 'bg-black text-white border-black' : 'bg-white text-black border-white') 
                                 : 'bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:border-indigo-800 dark:text-indigo-400')
@@ -232,7 +244,7 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && onAdd()}
-                placeholder={isWeeklySection && selectedSubject ? `Nova meta para ${selectedSubject}...` : "Nova meta..."}
+                placeholder={currentSubject ? `Nova meta para ${currentSubject}...` : "Nova meta..."}
                 className={`flex-1 px-4 py-3 rounded-xl border outline-none font-bold text-xs transition-all ${
                 isLight 
                     ? `bg-zinc-50 border-zinc-200 text-zinc-900 focus:border-${primaryColor}-500 focus:bg-white` 
@@ -302,7 +314,10 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
             <ListTodo size={20} />, 
             "emerald",
             "bg-emerald-500",
-            true
+            selectedSubject,
+            setSelectedSubject,
+            showSubjectSelector,
+            setShowSubjectSelector
         )}
         {renderGoalSection(
             "Mensal", 
@@ -315,7 +330,10 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
             <CalendarRange size={20} />, 
             primaryColor === 'indigo' ? 'indigo' : primaryColor,
             `bg-${primaryColor}-500`,
-            false
+            selectedSubjectMensal,
+            setSelectedSubjectMensal,
+            showSubjectSelectorMensal,
+            setShowSubjectSelectorMensal
         )}
       </div>
 

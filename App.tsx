@@ -709,7 +709,12 @@ const App: React.FC = () => {
   
   const handleToggleMeta = useCallback((id: string) => updateState(p => ({ ...p, metasSemanais: (p.metasSemanais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m) })), [updateState]);
   const handleDeleteMeta = useCallback((id: string) => updateState(p => ({ ...p, metasSemanais: (p.metasSemanais || []).filter(m => m.id !== id) })), [updateState]);
-  const handleAddMetaMensal = useCallback((text: string) => updateState(p => ({ ...p, metasMensais: [...(p.metasMensais || []), { id: Date.now().toString(), texto: text, concluido: false }] })), [updateState]);
+  
+  // Updated for subject tag support in monthly goals
+  const handleAddMetaMensal = useCallback((text: string, subject?: string) => 
+    updateState(p => ({ ...p, metasMensais: [...(p.metasMensais || []), { id: Date.now().toString(), texto: text, concluido: false, subject }] })), 
+  [updateState]);
+  
   const handleToggleMetaMensal = useCallback((id: string) => updateState(p => ({ ...p, metasMensais: (p.metasMensais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m) })), [updateState]);
   const handleDeleteMetaMensal = useCallback((id: string) => updateState(p => ({ ...p, metasMensais: (p.metasMensais || []).filter(m => m.id !== id) })), [updateState]);
 
