@@ -25,8 +25,10 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
     const date = new Date(year, month, 1);
     const days = [];
     
+    // 0 = Sunday, 1 = Monday, ...
     const firstDay = date.getDay();
-    const firstDayIndex = firstDay === 0 ? 6 : firstDay - 1;
+    // Start week on Sunday: No offset needed (Sunday is index 0)
+    const firstDayIndex = firstDay;
     
     for (let i = 0; i < firstDayIndex; i++) {
       days.push(null);
@@ -73,7 +75,8 @@ const CalendarView: React.FC<CalendarViewProps> = React.memo(({ logs, onDeleteLo
   }, [selectedDate, logs]);
 
   const weekDays = useMemo(() => {
-    const baseDate = new Date(2021, 0, 4); 
+    // Jan 3, 2021 was a Sunday. Starting here ensures the labels start with Sunday.
+    const baseDate = new Date(2021, 0, 3); 
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(baseDate);
       d.setDate(baseDate.getDate() + i);

@@ -401,7 +401,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                         ? (isLight ? 'bg-black text-white hover:bg-zinc-800' : 'bg-white text-black hover:bg-zinc-200') 
                         : `bg-${primaryColor}-600 text-white shadow-lg shadow-${primaryColor}-600/40 hover:scale-105`)
                 }`}
-             >
+              >
                 {isTimerActive 
                   ? <Pause size={32} fill="currentColor" /> 
                   : <Play size={32} fill="currentColor" className="ml-1" />
@@ -639,7 +639,14 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                   }`}
                 >
                   <div className={`absolute left-0 top-8 bottom-8 w-1 rounded-r-full transition-all ${
-                    isActive ? `bg-${primaryColor}-500 h-auto` : (isCompleted ? 'bg-emerald-500 h-auto' : 'bg-zinc-700 h-4 top-1/2 -translate-y-1/2 opacity-20')
+                    isMinimalist
+                      ? (isActive 
+                          ? (isLight ? 'bg-black h-auto' : 'bg-white h-auto') 
+                          : (isCompleted 
+                              ? (isLight ? 'bg-zinc-300 h-auto' : 'bg-zinc-600 h-auto') 
+                              : 'bg-zinc-700 h-4 top-1/2 -translate-y-1/2 opacity-20')
+                        )
+                      : (isActive ? `bg-${primaryColor}-500 h-auto` : (isCompleted ? 'bg-emerald-500 h-auto' : 'bg-zinc-700 h-4 top-1/2 -translate-y-1/2 opacity-20'))
                   }`}></div>
 
                   <div className="p-6 pl-8 flex flex-col gap-4">
@@ -655,11 +662,27 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                           {isCompleted ? <Check size={18} strokeWidth={3} /> : index + 1}
                         </div>
                         <div className="flex flex-col min-w-0">
-                          <span className={`font-bold text-lg truncate ${isActive ? `text-${primaryColor}-500` : (isCompleted ? (isLight ? 'text-emerald-700' : 'text-emerald-400') : (isLight ? 'text-slate-700' : 'text-zinc-200'))}`}>
+                          <span className={`font-bold text-lg truncate ${
+                            isMinimalist
+                              ? (isActive 
+                                  ? (isLight ? 'text-black' : 'text-white')
+                                  : (isCompleted 
+                                      ? (isLight ? 'text-zinc-500' : 'text-zinc-400') 
+                                      : (isLight ? 'text-slate-700' : 'text-zinc-200'))
+                                )
+                              : (isActive 
+                                  ? `text-${primaryColor}-500` 
+                                  : (isCompleted ? (isLight ? 'text-emerald-700' : 'text-emerald-400') : (isLight ? 'text-slate-700' : 'text-zinc-200'))
+                                )
+                          }`}>
                             {block.subject}
                           </span>
                           <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                             <Clock size={12} className={isCompleted ? (isLight ? 'text-emerald-500' : 'text-emerald-500/60') : "text-zinc-500"} />
+                             <Clock size={12} className={
+                               isMinimalist
+                                 ? (isCompleted ? (isLight ? 'text-zinc-400' : 'text-zinc-500') : "text-zinc-500")
+                                 : (isCompleted ? (isLight ? 'text-emerald-500' : 'text-emerald-500/60') : "text-zinc-500")
+                             } />
                              <input 
                                type="time" 
                                value={block.startTime || ''} 
@@ -681,9 +704,17 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                       <div className="flex items-center gap-3 relative">
                          {totalTasks > 0 && (
                            <div className="hidden md:flex flex-col items-end mr-2">
-                              <span className={`text-[9px] font-black uppercase tracking-widest ${isCompleted ? (isLight ? 'text-emerald-600' : 'text-emerald-400') : (isLight ? 'text-zinc-400' : 'text-zinc-600')}`}>{completedTasks}/{totalTasks}</span>
+                              <span className={`text-[9px] font-black uppercase tracking-widest ${
+                                isMinimalist
+                                  ? (isCompleted ? (isLight ? 'text-zinc-500' : 'text-zinc-400') : (isLight ? 'text-zinc-400' : 'text-zinc-600'))
+                                  : (isCompleted ? (isLight ? 'text-emerald-600' : 'text-emerald-400') : (isLight ? 'text-zinc-400' : 'text-zinc-600'))
+                              }`}>{completedTasks}/{totalTasks}</span>
                               <div className={`w-12 h-1 rounded-full ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
-                                 <div className={`h-full rounded-full ${isActive ? `bg-${primaryColor}-500` : (isCompleted ? 'bg-emerald-500' : 'bg-zinc-500')}`} style={{ width: `${progressPct}%` }}></div>
+                                 <div className={`h-full rounded-full ${
+                                   isMinimalist
+                                     ? (isActive ? (isLight ? 'bg-black' : 'bg-white') : (isCompleted ? (isLight ? 'bg-zinc-400' : 'bg-zinc-600') : 'bg-zinc-500'))
+                                     : (isActive ? `bg-${primaryColor}-500` : (isCompleted ? 'bg-emerald-500' : 'bg-zinc-500'))
+                                 }`} style={{ width: `${progressPct}%` }}></div>
                               </div>
                            </div>
                          )}
