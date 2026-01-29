@@ -120,7 +120,33 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
 
     const maxStreak = calculateMaxStreak(state.logs);
 
-    return { totalSeconds, totalSessions, bestDay, totalQuestions, hitRate, averageSecondsPerDay, maxStreak };
+    // --- MELHOR SEMANA ---
+    const weeklyTotals: Record<string, number> = {};
+    state.logs.forEach(l => {
+        const d = new Date(l.date);
+        const day = d.getDay();
+        const diff = d.getDate() - day; // Adjust to Sunday
+        const weekStart = new Date(d.setDate(diff));
+        weekStart.setHours(0,0,0,0);
+        const key = weekStart.toISOString().split('T')[0];
+        weeklyTotals[key] = (weeklyTotals[key] || 0) + l.duration;
+    });
+
+    let bestWeekSeconds = 0;
+    let bestWeekDateStr = '';
+    Object.entries(weeklyTotals).forEach(([date, seconds]) => {
+        if (seconds > bestWeekSeconds) {
+            bestWeekSeconds = seconds;
+            bestWeekDateStr = date;
+        }
+    });
+
+    const bestWeek = {
+        seconds: bestWeekSeconds,
+        startDate: bestWeekDateStr
+    };
+
+    return { totalSeconds, totalSessions, bestDay, totalQuestions, hitRate, averageSecondsPerDay, maxStreak, bestWeek };
   }, [state.logs, state.questions]);
 
   // --- 6. EVOLUÇÃO CUMULATIVA (Últimos 30 dias) ---
@@ -180,7 +206,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
       </div>
 
       {/* BENTO GRID LAYOUT */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 auto-rows-auto">
+      <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6 auto-rows-auto">
         
         {/* CARD 1: HERO TOTAL (2x2 on Desktop) */}
         <div className={`col-span-1 md:col-span-2 row-span-1 p-8 rounded-[2.5rem] relative overflow-hidden flex flex-col justify-between shadow-2xl transition-all duration-500 group ${
@@ -214,7 +240,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
         </div>
 
         {/* CARD 3: WEEKLY TREND (2x2 on Desktop) */}
-        <div className={`col-span-1 md:col-span-2 row-span-1 p-6 rounded-[2.5rem] border shadow-xl flex flex-col ${
+        <div className={`col-span-1 md:col-span-2 lg:col-span-3 row-span-1 p-6 rounded-[2.5rem] border shadow-xl flex flex-col ${
           isLight ? 'bg-white border-zinc-100' : 'bg-[#0c0c0e] border-zinc-800'
         }`}>
            <h3 className={`font-black uppercase tracking-widest text-xs mb-6 text-center ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>Evolução Semanal</h3>
@@ -237,7 +263,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
            </div>
         </div>
 
-        {/* METRICS ROW (4 small cards) */}
+        {/* METRICS ROW (5 small cards) */}
         <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
            <CheckCircle2 size={24} className="text-emerald-500" mb-1 />
            <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{insights.totalQuestions}</div>
@@ -258,9 +284,21 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
            <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{insights.maxStreak}</div>
            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Recorde Seq.</div>
         </div>
+        
+        {/* NEW CARD: BEST WEEK */}
+        <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
+           <CalendarDays size={24} className="text-purple-500" mb-1 />
+           <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{formatTimeShort(insights.bestWeek.seconds)}</div>
+           <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Melhor Semana</div>
+           {insights.bestWeek.startDate && (
+             <span className={`text-[8px] font-bold ${isLight ? 'text-zinc-400' : 'text-zinc-600'} bg-zinc-500/10 px-2 py-0.5 rounded`}>
+               Início: {new Date(insights.bestWeek.startDate).toLocaleDateString(undefined, {day: '2-digit', month: '2-digit'})}
+             </span>
+           )}
+        </div>
 
         {/* NOVA SEÇÃO: CURVA DE EVOLUÇÃO + RADAR */}
-        <div className={`col-span-1 md:col-span-2 p-6 rounded-[2.5rem] border shadow-xl flex flex-col ${
+        <div className={`col-span-1 md:col-span-2 lg:col-span-3 p-6 rounded-[2.5rem] border shadow-xl flex flex-col ${
           isLight ? 'bg-white border-zinc-100' : 'bg-[#0c0c0e] border-zinc-800'
         }`}>
            <div className="flex items-center gap-2 mb-6">
@@ -315,7 +353,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
         </div>
 
         {/* CARD 4: CRONOBIOLOGIA + HEATMAP (Combined Row) */}
-        <div className={`col-span-1 md:col-span-4 p-8 rounded-[2.5rem] border shadow-xl ${
+        <div className={`col-span-1 md:col-span-4 lg:col-span-5 p-8 rounded-[2.5rem] border shadow-xl ${
           isLight ? 'bg-white border-zinc-100' : 'bg-[#0c0c0e] border-zinc-800'
         }`}>
            <div className="flex flex-col md:flex-row gap-8">
