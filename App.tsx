@@ -28,6 +28,7 @@ import MiniTimer from './components/MiniTimer';
 import CommandPalette from './components/CommandPalette'; // Import Command Palette
 import AITutorView from './components/AITutorView';
 import UltralearningView from './components/UltralearningView';
+import QuestionsView from './components/QuestionsView';
 import HelpView from './components/HelpView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
@@ -852,7 +853,6 @@ const App: React.FC = () => {
           />
         )}
 
-        {/* ... (Other views pass props regularly, minimal impact on them for this step) ... */}
         {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
         {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} onSync={syncScheduleToFocus} isMinimalist={isMinimalist} />}
         {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
@@ -866,6 +866,15 @@ const App: React.FC = () => {
         {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
         {activeTab === 'provas' && <ExamsView examDate={appData.examDate} examName={appData.examName} onUpdateExam={(n, d) => updateState(p => ({ ...p, examName: n, examDate: d }))} theme={appData.settings.theme} t={t} />}
         
+        {/* NOVA ROTA DE QUESTÕES */}
+        {activeTab === 'questoes' && (
+          <QuestionsView 
+            state={appData} 
+            theme={appData.settings.theme} 
+            t={t} 
+          />
+        )}
+
         {activeTab === 'weekly' && (
           <WeeklyGoals 
             subjects={appData.subjects} 

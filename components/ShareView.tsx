@@ -338,7 +338,7 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
                 {/* Achievement Column */}
                 <div className={`flex flex-col justify-center ${layoutMode === 'web' ? 'w-[45%]' : 'w-full mt-4'}`}>
                   {achievement ? (
-                    <div className={`rounded-overflow-hidden flex flex-col items-center text-center transition-all duration-500 relative ${
+                    <div className={`overflow-hidden w-full flex flex-col items-center text-center transition-all duration-500 relative flex-shrink-0 ${
                       layoutMode === 'stories' ? 'p-6 rounded-[2.2rem]' : 'p-10 rounded-[2.5rem]'
                     } ${getDifficultyStyles(achievement.difficulty)}`}>
                       <div className="relative z-10 flex flex-col items-center w-full">

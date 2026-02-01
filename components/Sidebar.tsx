@@ -4,7 +4,7 @@ import {
   Layout, Zap, Target, BarChart2, CheckSquare, Calendar, 
   Trophy, Settings, Camera, HelpCircle, BookOpen, 
   ClipboardList, Sparkles, BookCheck, Briefcase, 
-  Route, Library, Clock, NotebookPen, PieChart
+  Route, Library, Clock, NotebookPen, PieChart, Crosshair
 } from 'lucide-react';
 import { Tab, UserSettings } from '../types';
 
@@ -30,6 +30,7 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
         { id: 'dashboard', icon: Layout, label: t.dashboard },
         { id: 'weekly', icon: Target, label: 'Metas' },
         { id: 'focus', icon: Zap, label: t.focus },
+        { id: 'questoes', icon: Crosshair, label: 'Questões' },
       ]
     },
     {
