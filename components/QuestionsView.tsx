@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   CheckCircle2, XCircle, TrendingUp, Target, AlertTriangle, 
   Crosshair, CalendarDays, BarChart3, Filter, ArrowLeft, BrainCircuit, Search, Microscope
@@ -26,7 +26,14 @@ const QuestionsView: React.FC<QuestionsViewProps> = ({ state, theme, t }) => {
   const [timeRange, setTimeRange] = useState<TimeRange>('30d');
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null);
 
-  // --- FILTRAGEM DE DADOS (DATA) ---
+  // Resetar seleção se a matéria for excluída
+  useEffect(() => {
+    if (selectedSubject && !state.subjects.includes(selectedSubject)) {
+        setSelectedSubject(null);
+    }
+  }, [state.subjects, selectedSubject]);
+
+  // --- FILTRAGEM DE DADOS (DATA E EXISTÊNCIA) ---
   const filteredLogs = useMemo(() => {
     const now = new Date();
     let startDate = new Date(0); // Epoch
@@ -42,8 +49,12 @@ const QuestionsView: React.FC<QuestionsViewProps> = ({ state, theme, t }) => {
       startDate.setFullYear(now.getFullYear() - 1);
     }
 
-    return state.questionLogs.filter(log => new Date(log.date) >= startDate);
-  }, [state.questionLogs, timeRange]);
+    return state.questionLogs.filter(log => {
+        const matchesDate = new Date(log.date) >= startDate;
+        const subjectExists = state.subjects.includes(log.subject);
+        return matchesDate && subjectExists;
+    });
+  }, [state.questionLogs, timeRange, state.subjects]);
 
   // --- FILTRAGEM DE DADOS (SUJEITO) ---
   const subjectLogs = useMemo(() => {
