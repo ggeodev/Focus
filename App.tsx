@@ -11,11 +11,9 @@ import FocusTimer from './components/FocusTimer';
 import WeeklyGoals from './components/WeeklyGoals';
 import Stats from './components/Stats';
 import CalendarView from './components/CalendarView';
-import DailySummary from './components/DailySummary';
 import Achievements from './components/Achievements';
 import Settings from './components/Settings';
 import ShareView from './components/ShareView';
-import ExamsView from './components/ExamsView';
 import ManageSubjectsView from './components/ManageSubjectsView';
 import ScheduleView from './components/ScheduleView';
 import RevisionView from './components/RevisionView';
@@ -25,11 +23,8 @@ import LibraryView from './components/LibraryView';
 import NotebookView from './components/NotebookView';
 import SummaryView from './components/SummaryView';
 import MiniTimer from './components/MiniTimer';
-import CommandPalette from './components/CommandPalette'; // Import Command Palette
-import AITutorView from './components/AITutorView';
-import UltralearningView from './components/UltralearningView';
+import CommandPalette from './components/CommandPalette'; 
 import QuestionsView from './components/QuestionsView';
-import HelpView from './components/HelpView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -98,6 +93,54 @@ const SOUNDS = {
   rain: 'https://actions.google.com/sounds/v1/weather/rain_heavy_loud.ogg',
   coffee: 'https://actions.google.com/sounds/v1/ambiences/coffee_shop.ogg',
   ocean: 'https://actions.google.com/sounds/v1/water/waves_crashing_on_rock_beach.ogg'
+};
+
+// --- DEFINIÇÃO DOS HUBS E SUB-ABAS ---
+const HUB_MAPPING: Record<string, { label: string, tabs: { id: Tab, label: string }[] }> = {
+  'dashboard': { label: 'Painel', tabs: [] },
+  'focus': { 
+    label: 'Zona de Foco', 
+    tabs: [
+      { id: 'focus', label: 'Timer' },
+      { id: 'weekly', label: 'Metas' },
+      { id: 'cronograma', label: 'Cronograma' }
+    ] 
+  },
+  'academic': { 
+    label: 'Acadêmico', 
+    tabs: [
+      { id: 'subjects_manage', label: 'Matérias' },
+      { id: 'caderno', label: 'Caderno' },
+      { id: 'questoes', label: 'Questões' },
+      { id: 'revisoes', label: 'Revisões' },
+    ] 
+  },
+  'ti': { 
+    label: 'TI', 
+    tabs: [
+      { id: 'projetos', label: 'Projetos' },
+      { id: 'roteiros', label: 'Roteiros' },
+      { id: 'biblioteca', label: 'Biblioteca' }
+    ] 
+  },
+  'config_stats': { 
+    label: 'Config & Stats', 
+    tabs: [
+      { id: 'resumo', label: 'Resumo Geral' },
+      { id: 'calendario', label: 'Calendário' },
+      { id: 'stats', label: 'Estatísticas' },
+      { id: 'conquistas', label: 'Conquistas' },
+      { id: 'share', label: 'Compartilhar' },
+      { id: 'settings', label: 'Configurações' },
+    ] 
+  }
+};
+
+const getHubForTab = (tab: Tab): string => {
+  for (const [hub, data] of Object.entries(HUB_MAPPING)) {
+    if (data.tabs.some(t => t.id === tab)) return hub;
+  }
+  return 'dashboard';
 };
 
 const App: React.FC = () => {
@@ -711,7 +754,6 @@ const App: React.FC = () => {
   const handleToggleMeta = useCallback((id: string) => updateState(p => ({ ...p, metasSemanais: (p.metasSemanais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m) })), [updateState]);
   const handleDeleteMeta = useCallback((id: string) => updateState(p => ({ ...p, metasSemanais: (p.metasSemanais || []).filter(m => m.id !== id) })), [updateState]);
   
-  // Updated for subject tag support in monthly goals
   const handleAddMetaMensal = useCallback((text: string, subject?: string) => 
     updateState(p => ({ ...p, metasMensais: [...(p.metasMensais || []), { id: Date.now().toString(), texto: text, concluido: false, subject }] })), 
   [updateState]);
@@ -737,8 +779,9 @@ const App: React.FC = () => {
   const showMiniTimer = activeTab !== 'focus' && (pomoActive || stopwatchActive || (timerMode === 'pomodoro' && pomoTimeLeft !== pomoPreset * 60 && pomoTimeLeft !== 0));
 
   const isMinimalist = appData.settings.isMinimalistMode;
-  // USER-REQUEST: Keep primary color even in minimalist mode, but app will handle layout/bg separation
   const primaryColor = appData.settings.primaryColor || 'indigo';
+  const activeHub = getHubForTab(activeTab);
+  const currentHubTabs = HUB_MAPPING[activeHub]?.tabs || [];
 
   if (!isDataLoaded) return null;
 
@@ -749,7 +792,6 @@ const App: React.FC = () => {
         : (appData.settings.theme === 'light' ? 'bg-[#f8fafc] text-zinc-900 light-theme' : `text-[#f4f4f5]`)
     }`}>
       
-      {/* Background Mesh Gradients - Enhanced (Hidden in Minimalist) */}
       {!isMinimalist && (
         <div className="blob-cont">
           <div className={`blob w-[700px] h-[700px] top-[-100px] left-[-200px] bg-${primaryColor}-600 opacity-60 filter blur-3xl animate-blob`}></div>
@@ -758,7 +800,6 @@ const App: React.FC = () => {
         </div>
       )}
 
-      {/* Minimalist Dot Pattern Background */}
       {isMinimalist && (
         <div className="fixed inset-0 z-[-1] bg-dots pointer-events-none" />
       )}
@@ -787,206 +828,225 @@ const App: React.FC = () => {
         isMinimalist={isMinimalist}
       />
       
-      <main className="flex-1 overflow-y-auto p-6 md:p-10 max-w-7xl mx-auto w-full relative custom-scrollbar z-10 animate-fade-in">
-        <button onClick={() => setIsSidebarOpen(true)} className={`md:hidden mb-6 p-3 rounded-xl ${isMinimalist ? 'border border-white/20' : 'bg-white/10 backdrop-blur-md border border-white/5'}`}>
+      <main className="flex-1 overflow-y-auto p-4 md:p-10 max-w-7xl mx-auto w-full relative custom-scrollbar z-10 animate-fade-in flex flex-col">
+        <button onClick={() => setIsSidebarOpen(true)} className={`md:hidden mb-6 p-3 rounded-xl w-fit ${isMinimalist ? 'border border-white/20' : 'bg-white/10 backdrop-blur-md border border-white/5'}`}>
           <Menu />
         </button>
 
-        {activeTab === 'dashboard' && (
-          <Dashboard 
-            logs={appData.logs} 
-            subjects={appData.subjects} 
-            questions={appData.questions}
-            questionLogs={appData.questionLogs}
-            username={appData.settings.username} 
-            t={t} 
-            theme={appData.settings.theme} 
-            primaryColor={primaryColor}
-            isMinimalist={isMinimalist}
-          />
-        )}
-        
-        {activeTab === 'focus' && (
-          <FocusTimer 
-            subjects={appData.subjects} 
-            topics={appData.topics} 
-            studyBlocks={appData.studyBlocks || []}
-            onUpdateBlocks={handleUpdateBlocks}
-            theme={appData.settings.theme} 
-            t={t} 
-            mode={timerMode}
-            setMode={setTimerMode}
-            pomoTimeLeft={pomoTimeLeft}
-            setPomoTimeLeft={setPomoTimeLeft}
-            pomoActive={pomoActive}
-            setPomoActive={setPomoActive}
-            pomoPreset={pomoPreset}
-            setPomoPreset={(p) => { setPomoPreset(p); setPomoTimeLeft(p * 60); }}
-            pomoState={pomoState}
-            setPomoState={setPomoState}
-            stopwatchTimeLeft={stopwatchTime}
-            stopwatchActive={stopwatchActive}
-            setStopwatchActive={setStopwatchActive}
-            breakPreset={breakPreset}
-            setBreakPreset={setBreakPreset}
-            selectedSubject={selectedSubject}
-            setSelectedSubject={setSelectedSubject}
-            selectedTopic={selectedTopic}
-            setSelectedTopic={setSelectedTopic}
-            sessionCorrect={sessionCorrect}
-            setSessionCorrect={setSessionCorrect}
-            sessionIncorrect={sessionIncorrect}
-            setSessionIncorrect={setSessionIncorrect}
-            onSaveSession={onSaveSession}
-            onStartBreak={() => { setPomoState('break'); setPomoTimeLeft(breakPreset * 60); setPomoActive(true); }}
-            onReset={handleResetTimer}
-            activeBlockId={activeBlockId}
-            setActiveBlockId={setActiveBlockId}
-            activeSound={activeSound}
-            setActiveSound={setActiveSound}
-            volume={volume}
-            setVolume={setVolume}
-            youtubeId={youtubeId}
-            setYoutubeId={setYoutubeId}
-            primaryColor={primaryColor}
-            isMinimalist={isMinimalist}
-          />
+        {/* TOP SUB-NAVIGATION BAR */}
+        {currentHubTabs.length > 0 && (
+          <div className="flex gap-2 mb-8 overflow-x-auto custom-scrollbar shrink-0 pb-2">
+            {currentHubTabs.map(tabItem => (
+              <button
+                key={tabItem.id}
+                onClick={() => setActiveTab(tabItem.id)}
+                className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest transition-all whitespace-nowrap ${
+                  activeTab === tabItem.id 
+                    ? (isMinimalist 
+                        ? (appData.settings.theme === 'light' ? 'bg-black text-white' : 'bg-white text-black')
+                        : `bg-${primaryColor}-600 text-white shadow-lg`)
+                    : (appData.settings.theme === 'light' ? 'bg-white text-zinc-500 hover:bg-zinc-100 border border-zinc-200' : 'bg-zinc-900/50 text-zinc-400 hover:bg-zinc-800 border border-zinc-800')
+                }`}
+              >
+                {tabItem.label}
+              </button>
+            ))}
+          </div>
         )}
 
-        {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} onSync={syncScheduleToFocus} isMinimalist={isMinimalist} />}
-        {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'roteiros' && <RoadmapsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'biblioteca' && <LibraryView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'caderno' && <NotebookView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} primaryColor={primaryColor} isMinimalist={isMinimalist} />}
-        {activeTab === 'resumo' && <SummaryView state={appData} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'aitutor' && <AITutorView state={appData} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'ultralearning' && <UltralearningView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
-        {activeTab === 'provas' && <ExamsView examDate={appData.examDate} examName={appData.examName} onUpdateExam={(n, d) => updateState(p => ({ ...p, examName: n, examDate: d }))} theme={appData.settings.theme} t={t} />}
-        
-        {/* NOVA ROTA DE QUESTÕES */}
-        {activeTab === 'questoes' && (
-          <QuestionsView 
-            state={appData} 
-            theme={appData.settings.theme} 
-            t={t} 
-          />
-        )}
+        <div className="flex-1 min-h-0">
+          {activeTab === 'dashboard' && (
+            <Dashboard 
+              logs={appData.logs} 
+              subjects={appData.subjects} 
+              questions={appData.questions}
+              questionLogs={appData.questionLogs}
+              username={appData.settings.username} 
+              t={t} 
+              theme={appData.settings.theme} 
+              primaryColor={primaryColor}
+              isMinimalist={isMinimalist}
+            />
+          )}
+          
+          {activeTab === 'focus' && (
+            <FocusTimer 
+              subjects={appData.subjects} 
+              topics={appData.topics} 
+              studyBlocks={appData.studyBlocks || []}
+              onUpdateBlocks={handleUpdateBlocks}
+              theme={appData.settings.theme} 
+              t={t} 
+              mode={timerMode}
+              setMode={setTimerMode}
+              pomoTimeLeft={pomoTimeLeft}
+              setPomoTimeLeft={setPomoTimeLeft}
+              pomoActive={pomoActive}
+              setPomoActive={setPomoActive}
+              pomoPreset={pomoPreset}
+              setPomoPreset={(p) => { setPomoPreset(p); setPomoTimeLeft(p * 60); }}
+              pomoState={pomoState}
+              setPomoState={setPomoState}
+              stopwatchTimeLeft={stopwatchTime}
+              stopwatchActive={stopwatchActive}
+              setStopwatchActive={setStopwatchActive}
+              breakPreset={breakPreset}
+              setBreakPreset={setBreakPreset}
+              selectedSubject={selectedSubject}
+              setSelectedSubject={setSelectedSubject}
+              selectedTopic={selectedTopic}
+              setSelectedTopic={setSelectedTopic}
+              sessionCorrect={sessionCorrect}
+              setSessionCorrect={setSessionCorrect}
+              sessionIncorrect={sessionIncorrect}
+              setSessionIncorrect={setSessionIncorrect}
+              onSaveSession={onSaveSession}
+              onStartBreak={() => { setPomoState('break'); setPomoTimeLeft(breakPreset * 60); setPomoActive(true); }}
+              onReset={handleResetTimer}
+              activeBlockId={activeBlockId}
+              setActiveBlockId={setActiveBlockId}
+              activeSound={activeSound}
+              setActiveSound={setActiveSound}
+              volume={volume}
+              setVolume={setVolume}
+              youtubeId={youtubeId}
+              setYoutubeId={setYoutubeId}
+              primaryColor={primaryColor}
+              isMinimalist={isMinimalist}
+            />
+          )}
 
-        {activeTab === 'weekly' && (
-          <WeeklyGoals 
-            subjects={appData.subjects} 
-            logs={appData.logs} 
-            goals={appData.goals} 
-            onSetGoal={handleSetGoal}
-            metas={appData.metasSemanais || []}
-            metasMensais={appData.metasMensais || []} 
-            onAddMeta={handleAddMeta}
-            onToggleMeta={handleToggleMeta}
-            onDeleteMeta={handleDeleteMeta}
-            onAddMetaMensal={handleAddMetaMensal}
-            onToggleMetaMensal={handleToggleMetaMensal}
-            onDeleteMetaMensal={handleDeleteMetaMensal}
-            theme={appData.settings.theme} 
-            t={t} 
-            primaryColor={primaryColor}
-            isMinimalist={isMinimalist}
-          />
-        )}
+          {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
+          {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} onSync={syncScheduleToFocus} isMinimalist={isMinimalist} />}
+          {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
+          {activeTab === 'roteiros' && <RoadmapsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
+          {activeTab === 'biblioteca' && <LibraryView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
+          {activeTab === 'caderno' && <NotebookView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
+          {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} primaryColor={primaryColor} isMinimalist={isMinimalist} />}
+          {activeTab === 'resumo' && <SummaryView state={appData} theme={appData.settings.theme} t={t} />}
+          {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
+          
+          {activeTab === 'questoes' && (
+            <QuestionsView 
+              state={appData} 
+              theme={appData.settings.theme} 
+              t={t} 
+            />
+          )}
 
-        {activeTab === 'stats' && (
-          <Stats 
-            subjects={appData.subjects} 
-            logs={appData.logs} 
-            subjectColors={appData.subjectColors} 
-            theme={appData.settings.theme} 
-            t={t} 
-            onAddSession={handleAddManualSession}
-            primaryColor={primaryColor}
-            isMinimalist={isMinimalist}
-          />
-        )}
-        {activeTab === 'share' && <ShareView state={appData} theme={appData.settings.theme} t={t} />}
+          {activeTab === 'weekly' && (
+            <WeeklyGoals 
+              subjects={appData.subjects} 
+              logs={appData.logs} 
+              goals={appData.goals} 
+              onSetGoal={handleSetGoal}
+              metas={appData.metasSemanais || []}
+              metasMensais={appData.metasMensais || []} 
+              onAddMeta={handleAddMeta}
+              onToggleMeta={handleToggleMeta}
+              onDeleteMeta={handleDeleteMeta}
+              onAddMetaMensal={handleAddMetaMensal}
+              onToggleMetaMensal={handleToggleMetaMensal}
+              onDeleteMetaMensal={handleDeleteMetaMensal}
+              theme={appData.settings.theme} 
+              t={t} 
+              primaryColor={primaryColor}
+              isMinimalist={isMinimalist}
+            />
+          )}
 
-        {activeTab === 'subjects_manage' && (
-          <ManageSubjectsView 
-            subjects={appData.subjects} 
-            hiddenSubjects={appData.hiddenSubjects || []} 
-            topics={appData.topics} 
-            questions={appData.questions}
-            questionLogs={appData.questionLogs}
-            topicMetadata={appData.topicMetadata || {}}
-            subjectColors={appData.subjectColors}
-            revisions={appData.revisoes || []}
-            onAddSubject={(name) => updateState(p => ({ ...p, subjects: [...p.subjects, name] }))}
-            onDeleteSubject={handleDeleteSubject}
-            onRenameSubject={(oldN, newN) => updateState(p => {
-              const newS = p.subjects.map(s => s === oldN ? newN : s);
-              const newHidden = (p.hiddenSubjects || []).map(s => s === oldN ? newN : s);
-              const newQ = { ...p.questions, [newN]: p.questions[oldN] }; delete newQ[oldN];
-              const newT = { ...p.topics, [newN]: p.topics[oldN] }; delete newT[oldN];
-              return { ...p, subjects: newS, hiddenSubjects: newHidden, questions: newQ, topics: newT };
-            })}
-            onSetColor={(s, c) => updateState(p => ({ ...p, subjectColors: { ...p.subjectColors, [s]: c } }))}
-            onAddTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: [...(p.topics[s] || []), t] } }))}
-            onDeleteTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].filter(i => i !== t) } }))}
-            onRenameTopic={(s, oldT, newT) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].map(i => i === oldT ? newT : i) } }))}
-            onUpdateQuestion={handleUpdateQuestion}
-            onUpdateTopicMetadata={(subject, topic, meta) => updateState(p => {
-              const currentSubMeta = p.topicMetadata?.[subject] || {};
-              return {
-                ...p,
-                topicMetadata: {
-                  ...p.topicMetadata,
-                  [subject]: {
-                    ...currentSubMeta,
-                    [topic]: meta
+          {activeTab === 'stats' && (
+            <Stats 
+              subjects={appData.subjects} 
+              logs={appData.logs} 
+              subjectColors={appData.subjectColors} 
+              theme={appData.settings.theme} 
+              t={t} 
+              onAddSession={handleAddManualSession}
+              primaryColor={primaryColor}
+              isMinimalist={isMinimalist}
+            />
+          )}
+          {activeTab === 'share' && <ShareView state={appData} theme={appData.settings.theme} t={t} />}
+
+          {activeTab === 'subjects_manage' && (
+            <ManageSubjectsView 
+              subjects={appData.subjects} 
+              hiddenSubjects={appData.hiddenSubjects || []} 
+              topics={appData.topics} 
+              questions={appData.questions}
+              questionLogs={appData.questionLogs}
+              topicMetadata={appData.topicMetadata || {}}
+              subjectColors={appData.subjectColors}
+              revisions={appData.revisoes || []}
+              onAddSubject={(name) => updateState(p => ({ ...p, subjects: [...p.subjects, name] }))}
+              onDeleteSubject={handleDeleteSubject}
+              onRenameSubject={(oldN, newN) => updateState(p => {
+                const newS = p.subjects.map(s => s === oldN ? newN : s);
+                const newHidden = (p.hiddenSubjects || []).map(s => s === oldN ? newN : s);
+                const newQ = { ...p.questions, [newN]: p.questions[oldN] }; delete newQ[oldN];
+                const newT = { ...p.topics, [newN]: p.topics[oldN] }; delete newT[oldN];
+                return { ...p, subjects: newS, hiddenSubjects: newHidden, questions: newQ, topics: newT };
+              })}
+              onSetColor={(s, c) => updateState(p => ({ ...p, subjectColors: { ...p.subjectColors, [s]: c } }))}
+              onAddTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: [...(p.topics[s] || []), t] } }))}
+              onDeleteTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].filter(i => i !== t) } }))}
+              onRenameTopic={(s, oldT, newT) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].map(i => i === oldT ? newT : i) } }))}
+              onUpdateQuestion={handleUpdateQuestion}
+              onUpdateTopicMetadata={(subject, topic, meta) => updateState(p => {
+                const currentSubMeta = p.topicMetadata?.[subject] || {};
+                return {
+                  ...p,
+                  topicMetadata: {
+                    ...p.topicMetadata,
+                    [subject]: {
+                      ...currentSubMeta,
+                      [topic]: meta
+                    }
                   }
-                }
-              };
-            })}
-            onToggleTopicRevision={handleToggleTopicRevision}
-            onToggleSubjectPassive={handleToggleSubjectPassive}
-            t={t}
-            theme={appData.settings.theme}
-            primaryColor={primaryColor}
-            isMinimalist={isMinimalist}
-          />
-        )}
+                };
+              })}
+              onToggleTopicRevision={handleToggleTopicRevision}
+              onToggleSubjectPassive={handleToggleSubjectPassive}
+              t={t}
+              theme={appData.settings.theme}
+              primaryColor={primaryColor}
+              isMinimalist={isMinimalist}
+            />
+          )}
 
-        {activeTab === 'settings' && (
-          <Settings 
-            settings={appData.settings} 
-            onUpdate={(s) => {
-              updateState(p => ({...p, settings: {...p.settings, ...s}}));
-              if (s.defaultPomoDuration) {
-                 setPomoPreset(s.defaultPomoDuration);
-                 if (pomoState === 'work' && !pomoActive) setPomoTimeLeft(s.defaultPomoDuration * 60);
-              }
-              if (s.defaultBreakDuration) {
-                 setBreakPreset(s.defaultBreakDuration);
-                 if (pomoState === 'break' && !pomoActive) setPomoTimeLeft(s.defaultBreakDuration * 60);
-              }
-            }} 
-            appState={appData} 
-            t={t} 
-            theme={appData.settings.theme} 
-            onExport={() => {
-              const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `Focus.json`;
-              a.click();
-            }} 
-            onImport={(d) => updateState(() => d)} 
-            onReset={() => { if(confirm('Resetar tudo?')) updateState(() => INITIAL_STATE); }} 
-            onAddSuggestion={(text) => updateState(p => ({...p, suggestions: [...(p.suggestions || []), text]}))}
-            onDeleteSuggestion={(index) => updateState(p => ({...p, suggestions: (p.suggestions || []).filter((_, i) => i !== index)}))}
-          />
-        )}
+          {activeTab === 'settings' && (
+            <Settings 
+              settings={appData.settings} 
+              onUpdate={(s) => {
+                updateState(p => ({...p, settings: {...p.settings, ...s}}));
+                if (s.defaultPomoDuration) {
+                  setPomoPreset(s.defaultPomoDuration);
+                  if (pomoState === 'work' && !pomoActive) setPomoTimeLeft(s.defaultPomoDuration * 60);
+                }
+                if (s.defaultBreakDuration) {
+                  setBreakPreset(s.defaultBreakDuration);
+                  if (pomoState === 'break' && !pomoActive) setPomoTimeLeft(s.defaultBreakDuration * 60);
+                }
+              }} 
+              appState={appData} 
+              t={t} 
+              theme={appData.settings.theme} 
+              onExport={() => {
+                const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Focus.json`;
+                a.click();
+              }} 
+              onImport={(d) => updateState(() => d)} 
+              onReset={() => { if(confirm('Resetar tudo?')) updateState(() => INITIAL_STATE); }} 
+              onAddSuggestion={(text) => updateState(p => ({...p, suggestions: [...(p.suggestions || []), text]}))}
+              onDeleteSuggestion={(index) => updateState(p => ({...p, suggestions: (p.suggestions || []).filter((_, i) => i !== index)}))}
+            />
+          )}
+        </div>
 
         {/* Global Mini Timer Overlay */}
         {showMiniTimer && (
