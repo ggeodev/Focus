@@ -239,10 +239,12 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
   const addLesson = (dayIndex: number) => {
     if (!newLessonText.trim()) return;
     
+    const subjectToUse = newLessonSubject || (state.subjects[0] || 'Geral');
+
     const newLesson: WeeklyLesson = {
       id: Date.now().toString(),
       dayIndex,
-      subject: newLessonSubject || (state.subjects[0] || 'Geral'),
+      subject: subjectToUse,
       title: newLessonText,
       completed: false
     };
@@ -253,7 +255,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     }));
 
     setNewLessonText('');
-    setNewLessonSubject('');
+    setNewLessonSubject(subjectToUse); // Mantém a matéria selecionada
     // Manter input aberto para adicionar mais
   };
 
