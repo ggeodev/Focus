@@ -78,6 +78,8 @@ const INITIAL_STATE: AppState = {
   metasMensais: [], 
   cronograma: { 0: { materias: [] }, 1: { materias: [] }, 2: { materias: [] }, 3: { materias: [] }, 4: { materias: [] }, 5: { materias: [] }, 6: { materias: [] } },
   detailedSchedule: [],
+  weeklyLessons: [],
+  scheduleConfig: { viewMode: 'grid', plannerScrollPos: 0 },
   studyBlocks: [],
   revisoes: [],
   projetos: [],
@@ -269,6 +271,13 @@ const App: React.FC = () => {
           }
           if (!newState.detailedSchedule) {
             newState.detailedSchedule = [];
+          }
+          if (!newState.weeklyLessons) {
+            newState.weeklyLessons = [];
+          }
+          // Inicializar scheduleConfig se não existir
+          if (!newState.scheduleConfig) {
+            newState.scheduleConfig = { viewMode: 'grid', plannerScrollPos: 0 };
           }
           return newState;
         });

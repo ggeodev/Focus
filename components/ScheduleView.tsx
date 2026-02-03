@@ -1,7 +1,7 @@
 
-import React, { useState, useEffect, useRef } from 'react';
-import { Clock, Plus, Trash2, Edit3, X, Save, Zap, ChevronRight } from 'lucide-react';
-import { AppState, ScheduleEvent } from '../types';
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import { Clock, Plus, Trash2, Edit3, X, Save, Zap, ChevronRight, ListTodo, Calendar, CheckSquare } from 'lucide-react';
+import { AppState, ScheduleEvent, WeeklyLesson } from '../types';
 
 interface ScheduleViewProps {
   state: AppState;
@@ -19,22 +19,71 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 to 23:00
 const PIXELS_PER_HOUR = 80; 
 const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60; 
 const TOTAL_HEIGHT = HOURS.length * PIXELS_PER_HOUR;
-const HEADER_HEIGHT_CLASS = "h-12"; // Altura fixa para alinhamento (48px)
+const HEADER_HEIGHT_CLASS = "h-12"; 
 
 const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, t, onSync, isMinimalist: propIsMinimalist }) => {
   const isLight = theme === 'light';
   const isMinimalist = propIsMinimalist ?? state.settings.isMinimalistMode;
   const primaryColor = isMinimalist ? 'zinc' : (state.settings.primaryColor || 'indigo');
   
+  // View Mode Persistence from Global State
+  const viewMode = state.scheduleConfig?.viewMode || 'grid';
+  const plannerScrollPos = state.scheduleConfig?.plannerScrollPos || 0;
+
   const [selectedDayMobile, setSelectedDayMobile] = useState(new Date().getDay());
+  
+  // Grid State
   const [editingEvent, setEditingEvent] = useState<Partial<ScheduleEvent> | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [currentTimeOffset, setCurrentTimeOffset] = useState(0);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
+  // Planner State
+  const [newLessonText, setNewLessonText] = useState('');
+  const [newLessonSubject, setNewLessonSubject] = useState('');
+  const [showPlannerInput, setShowPlannerInput] = useState<number | null>(null); // Index do dia sendo editado
+
   const containerRef = useRef<HTMLDivElement>(null);
+  const plannerContainerRef = useRef<HTMLDivElement>(null);
+  const scrollPosRef = useRef(plannerScrollPos); // To track without re-rendering
 
   const events = state.detailedSchedule || [];
+  const lessons = state.weeklyLessons || [];
+
+  const setViewMode = (mode: 'grid' | 'planner') => {
+    updateState(prev => ({
+        ...prev,
+        scheduleConfig: {
+            ...prev.scheduleConfig!,
+            viewMode: mode
+        }
+    }));
+  };
+
+  // Restore Scroll Position for Planner
+  useLayoutEffect(() => {
+    if (viewMode === 'planner' && plannerContainerRef.current) {
+        plannerContainerRef.current.scrollLeft = plannerScrollPos;
+    }
+  }, [viewMode]);
+
+  // Save Scroll Position on Unmount
+  useEffect(() => {
+    return () => {
+        if (viewMode === 'planner') {
+            const currentPos = scrollPosRef.current;
+            // Update state with current ref value on unmount
+            // We use a functional update that doesn't depend on stale closure variables other than ref
+            updateState(prev => ({
+                ...prev,
+                scheduleConfig: {
+                    ...prev.scheduleConfig!,
+                    plannerScrollPos: currentPos
+                }
+            }));
+        }
+    };
+  }, [viewMode]); // Dependency on viewMode to trigger cleanup when switching views or unmounting
 
   // Update current time line every minute
   useEffect(() => {
@@ -46,23 +95,24 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     updateTime();
     const interval = setInterval(updateTime, 60000);
     
-    // Auto-scroll to current time on mount
-    setTimeout(() => {
-        if(containerRef.current) {
-            const scrollPos = (new Date().getHours() * 60 * PIXELS_PER_MINUTE) - 150;
-            containerRef.current.scrollTop = Math.max(0, scrollPos);
-        }
-    }, 100);
+    // Auto-scroll to current time on mount (Grid Mode)
+    if (viewMode === 'grid') {
+      setTimeout(() => {
+          if(containerRef.current) {
+              const scrollPos = (new Date().getHours() * 60 * PIXELS_PER_MINUTE) - 150;
+              containerRef.current.scrollTop = Math.max(0, scrollPos);
+          }
+      }, 100);
+    }
 
     return () => clearInterval(interval);
-  }, []);
+  }, [viewMode]);
 
-  // --- DRAG AND DROP ---
+  // --- DRAG AND DROP (GRID) ---
   const handleDragStart = (e: React.DragEvent, id: string) => {
     e.stopPropagation();
     e.dataTransfer.setData('text/plain', id);
     e.dataTransfer.effectAllowed = "move";
-    // Defer setting state to avoid removing the element from DOM immediately which cancels drag in some browsers
     setTimeout(() => setDraggingId(id), 0);
   };
 
@@ -82,18 +132,16 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         return;
     }
 
-    // Calculate duration
     const startH = parseInt(event.startTime.split(':')[0]);
     const startM = parseInt(event.startTime.split(':')[1]);
     const endH = parseInt(event.endTime.split(':')[0]);
     const endM = parseInt(event.endTime.split(':')[1]);
     
     let durationMinutes = (endH * 60 + endM) - (startH * 60 + startM);
-    if (durationMinutes < 0) durationMinutes += 24 * 60; // Handle overnight
+    if (durationMinutes < 0) durationMinutes += 24 * 60; 
 
-    // New Start Time
     const newStartH = hour;
-    const newStartM = 0; // Snap to hour for simplicity
+    const newStartM = 0; 
     
     const newEndTotalM = (newStartH * 60 + newStartM) + durationMinutes;
     const newEndH = Math.floor(newEndTotalM / 60) % 24;
@@ -117,7 +165,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     setDraggingId(null);
   };
 
-  // --- CRUD ---
+  // --- CRUD (GRID) ---
   const saveEvent = () => {
     if (!editingEvent?.startTime || !editingEvent?.endTime || editingEvent.dayIndex === undefined) {
       alert("Preencha horário e dia.");
@@ -127,11 +175,6 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     if (editingEvent.type === 'study' && !editingEvent.subject) {
       alert("Selecione uma matéria.");
       return;
-    }
-
-    if (editingEvent.type === 'custom' && !editingEvent.title) {
-        alert("Digite um título.");
-        return;
     }
 
     updateState(prev => {
@@ -149,11 +192,9 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
       };
 
       if (editingEvent.id) {
-        // Edit
         const idx = newEvents.findIndex(e => e.id === editingEvent.id);
         if (idx >= 0) newEvents[idx] = eventToSave;
       } else {
-        // Add
         newEvents.push(eventToSave);
       }
 
@@ -161,7 +202,6 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     });
     
     setTimeout(onSync, 50); 
-    
     setShowModal(false);
     setEditingEvent(null);
   };
@@ -195,7 +235,43 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     setShowModal(true);
   };
 
-  // --- RENDER HELPERS ---
+  // --- CRUD (PLANNER) ---
+  const addLesson = (dayIndex: number) => {
+    if (!newLessonText.trim()) return;
+    
+    const newLesson: WeeklyLesson = {
+      id: Date.now().toString(),
+      dayIndex,
+      subject: newLessonSubject || (state.subjects[0] || 'Geral'),
+      title: newLessonText,
+      completed: false
+    };
+
+    updateState(prev => ({
+      ...prev,
+      weeklyLessons: [...(prev.weeklyLessons || []), newLesson]
+    }));
+
+    setNewLessonText('');
+    setNewLessonSubject('');
+    // Manter input aberto para adicionar mais
+  };
+
+  const toggleLesson = (id: string) => {
+    updateState(prev => ({
+      ...prev,
+      weeklyLessons: (prev.weeklyLessons || []).map(l => l.id === id ? { ...l, completed: !l.completed } : l)
+    }));
+  };
+
+  const deleteLesson = (id: string) => {
+    updateState(prev => ({
+      ...prev,
+      weeklyLessons: (prev.weeklyLessons || []).filter(l => l.id !== id)
+    }));
+  };
+
+  // --- RENDER HELPERS (GRID) ---
   const getEventStyle = (event: ScheduleEvent) => {
     const startHour = parseInt(event.startTime.split(':')[0]);
     const startMin = parseInt(event.startTime.split(':')[1]);
@@ -204,7 +280,6 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
 
     let startMinutes = (startHour * 60) + startMin;
     let endMinutes = (endHour * 60) + endMin;
-    
     if (endMinutes < startMinutes) endMinutes = 24 * 60; 
 
     const durationMinutes = endMinutes - startMinutes;
@@ -232,7 +307,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
       boxShadow: `0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)`,
       opacity: isDragging ? 0.4 : 1,
       zIndex: isDragging ? 50 : 10,
-      pointerEvents: draggingId ? 'none' : 'auto' // Allow drops on underlying grid
+      pointerEvents: draggingId ? 'none' : 'auto'
     };
   };
 
@@ -242,7 +317,6 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     
     return (
       <div className="relative border-r border-dashed border-opacity-5 border-gray-500 w-full group/col" style={{ height: `${TOTAL_HEIGHT}px` }}>
-        {/* Grid Lines (Drop Targets) */}
         {HOURS.map(h => (
           <div key={h} 
                className={`absolute w-full border-b border-dashed transition-colors ${isLight ? 'border-zinc-100 hover:bg-zinc-50' : 'border-zinc-800/50 hover:bg-white/5'}`} 
@@ -250,11 +324,8 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                onClick={() => openNewEvent(dayIndex, h)}
                onDragOver={handleDragOver}
                onDrop={(e) => handleDrop(e, dayIndex, h)}
-          >
-          </div>
+          />
         ))}
-
-        {/* Current Time Line */}
         {isToday && (
             <div 
                 className={`absolute w-full border-t-2 z-10 pointer-events-none flex items-center ${isMinimalist ? (isLight ? 'border-black' : 'border-white') : 'border-red-500'}`}
@@ -263,8 +334,6 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                 <div className={`w-2 h-2 rounded-full -ml-1 ${isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : 'bg-red-500 shadow-[0_0_8px_red]'}`}></div>
             </div>
         )}
-
-        {/* Events */}
         {dayEvents.map(ev => {
           const style = getEventStyle(ev);
           return (
@@ -292,27 +361,201 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     );
   };
 
+  const getProgressColor = (pct: number) => {
+    if (pct === 100) return isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : 'bg-emerald-500';
+    if (pct > 50) return isMinimalist ? (isLight ? 'bg-zinc-600' : 'bg-zinc-400') : `bg-${primaryColor}-500`;
+    return isLight ? 'bg-zinc-300' : 'bg-zinc-700';
+  };
+
+  // --- RENDER PLANNER COLUMN (NEW DESIGN) ---
+  const renderPlannerColumn = (dayIndex: number) => {
+    const dayLessons = lessons.filter(l => l.dayIndex === dayIndex);
+    const completedCount = dayLessons.filter(l => l.completed).length;
+    const totalCount = dayLessons.length;
+    const progress = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
+    
+    const isToday = dayIndex === new Date().getDay();
+    const isInputOpen = showPlannerInput === dayIndex;
+
+    return (
+      <div className={`flex flex-col h-full min-w-[280px] md:min-w-[320px] snap-center first:pl-0 mx-2`}>
+        {/* Column Container */}
+        <div className={`flex flex-col h-full rounded-[2rem] border overflow-hidden transition-all duration-300 ${
+            isLight 
+                ? 'bg-zinc-50/50 border-zinc-200 shadow-sm' 
+                : 'bg-zinc-900/20 border-zinc-800 shadow-lg'
+        } ${isToday ? (isLight ? 'ring-2 ring-indigo-500/20 shadow-indigo-500/10' : 'ring-1 ring-indigo-500/40 shadow-indigo-500/10') : ''}`}>
+            
+            {/* Header */}
+            <div className={`p-5 flex flex-col gap-3 border-b backdrop-blur-sm ${
+                isLight ? 'bg-white/80 border-zinc-100' : 'bg-[#0c0c0e]/80 border-zinc-800'
+            }`}>
+                <div className="flex justify-between items-center">
+                    <span className={`text-sm font-black uppercase tracking-widest ${
+                        isToday 
+                            ? (isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`) 
+                            : (isLight ? 'text-zinc-400' : 'text-zinc-500')
+                    }`}>
+                        {DAYS[dayIndex]}
+                    </span>
+                    <div className={`px-2 py-1 rounded-lg text-[10px] font-black ${
+                        isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-800 text-zinc-400'
+                    }`}>
+                        {completedCount}/{totalCount}
+                    </div>
+                </div>
+                
+                {/* Progress Bar */}
+                <div className={`h-1.5 w-full rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
+                    <div 
+                        className={`h-full transition-all duration-1000 ${getProgressColor(progress)}`}
+                        style={{ width: `${progress}%` }}
+                    />
+                </div>
+            </div>
+
+            {/* Tasks List */}
+            <div className="flex-1 p-3 space-y-3 overflow-y-auto custom-scrollbar">
+                {dayLessons.map(lesson => (
+                    <div key={lesson.id} className={`group relative p-4 rounded-xl border transition-all duration-300 hover:scale-[1.02] hover:shadow-md ${
+                        lesson.completed 
+                            ? (isLight ? 'bg-zinc-50 border-zinc-200 opacity-60' : 'bg-zinc-900/50 border-zinc-800 opacity-60') 
+                            : (isLight ? 'bg-white border-zinc-200' : 'bg-[#18181b] border-zinc-700')
+                    }`}>
+                        {/* Subject Line Indicator */}
+                        <div className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full`} style={{ backgroundColor: state.subjectColors[lesson.subject] || (isLight ? '#e4e4e7' : '#27272a') }}></div>
+
+                        <div className="flex items-start gap-3 pl-2">
+                            <button 
+                                onClick={() => toggleLesson(lesson.id)} 
+                                className={`mt-0.5 shrink-0 transition-colors ${
+                                    lesson.completed 
+                                        ? (isMinimalist ? (isLight ? 'text-zinc-400' : 'text-zinc-500') : 'text-emerald-500') 
+                                        : (isLight ? 'text-zinc-300 hover:text-zinc-400' : 'text-zinc-600 hover:text-zinc-500')
+                                }`}
+                            >
+                                {lesson.completed ? <CheckSquare size={18} /> : <div className="w-[18px] h-[18px] rounded border-2 border-current" />}
+                            </button>
+                            
+                            <div className="flex-1 min-w-0 flex flex-col gap-1">
+                                <span className={`text-[9px] font-black uppercase tracking-wider opacity-60 ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                                    {lesson.subject}
+                                </span>
+                                <p className={`text-xs font-bold leading-relaxed transition-all ${
+                                    lesson.completed ? 'line-through text-zinc-400 decoration-zinc-300' : (isLight ? 'text-zinc-800' : 'text-zinc-200')
+                                }`}>
+                                    {lesson.title}
+                                </p>
+                            </div>
+
+                            <button onClick={() => deleteLesson(lesson.id)} className={`opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg ${
+                                isLight ? 'hover:bg-red-50 text-red-300 hover:text-red-500' : 'hover:bg-red-900/20 text-zinc-600 hover:text-red-500'
+                            }`}>
+                                <Trash2 size={14} />
+                            </button>
+                        </div>
+                    </div>
+                ))}
+
+                {/* Empty State */}
+                {dayLessons.length === 0 && !isInputOpen && (
+                    <div className="h-32 flex flex-col items-center justify-center opacity-30 border-2 border-dashed rounded-xl border-zinc-500/20 m-2">
+                        <span className="text-[10px] font-black uppercase text-zinc-500">Sem aulas</span>
+                    </div>
+                )}
+
+                {/* Input Area */}
+                {isInputOpen ? (
+                    <div className={`p-4 rounded-2xl border shadow-lg animate-slide-up ${isLight ? 'bg-white border-zinc-200' : 'bg-[#18181b] border-zinc-700'}`}>
+                        <select 
+                            value={newLessonSubject}
+                            onChange={(e) => setNewLessonSubject(e.target.value)}
+                            className={`w-full text-xs font-bold uppercase mb-3 bg-transparent outline-none cursor-pointer ${isLight ? 'text-zinc-600' : 'text-zinc-300'}`}
+                        >
+                            <option value="">Selecionar Matéria...</option>
+                            {state.subjects.map(s => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                        
+                        <textarea 
+                            autoFocus
+                            value={newLessonText}
+                            onChange={(e) => setNewLessonText(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                    e.preventDefault();
+                                    addLesson(dayIndex);
+                                }
+                            }}
+                            placeholder="O que estudar?"
+                            className={`w-full text-sm font-medium bg-transparent outline-none mb-3 resize-none h-20 ${isLight ? 'text-zinc-900 placeholder-zinc-400' : 'text-white placeholder-zinc-600'}`}
+                        />
+                        
+                        <div className="flex gap-2">
+                            <button onClick={() => addLesson(dayIndex)} className={`flex-1 py-2 rounded-xl text-xs font-black uppercase ${isLight ? `bg-${primaryColor}-600 text-white` : `bg-${primaryColor}-600 text-white`} shadow-lg hover:opacity-90`}>
+                                Adicionar
+                            </button>
+                            <button onClick={() => setShowPlannerInput(null)} className={`px-4 py-2 rounded-xl text-xs font-black uppercase ${isLight ? 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}`}>
+                                Cancelar
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <button 
+                        onClick={() => { setShowPlannerInput(dayIndex); setNewLessonText(''); setNewLessonSubject(state.subjects[0] || ''); }}
+                        className={`w-full py-3 rounded-xl border-2 border-dashed flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest transition-all group ${
+                            isLight 
+                                ? 'border-zinc-200 text-zinc-400 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-600' 
+                                : 'border-zinc-800 text-zinc-600 hover:border-zinc-700 hover:bg-zinc-900 hover:text-zinc-400'
+                        }`}
+                    >
+                        <Plus size={14} className="group-hover:scale-110 transition-transform" /> Adicionar
+                    </button>
+                )}
+            </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="h-[calc(100vh-60px)] flex flex-col animate-fade-in -mt-4">
       {/* HEADER */}
-      <div className="flex justify-between items-center mb-4 px-4 md:px-0 shrink-0">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 px-4 md:px-0 shrink-0">
         <div className="flex items-center gap-3">
           <div className={`p-3 rounded-2xl shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
-            <Clock size={24} />
+            {viewMode === 'grid' ? <Clock size={24} /> : <ListTodo size={24} />}
           </div>
           <div>
-            <h1 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.cronograma}</h1>
+            <h1 className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{viewMode === 'grid' ? t.cronograma : 'Planejador de Aulas'}</h1>
             <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium hidden md:block`}>
-              Fluxo contínuo 24h. Arraste para mover.
+              {viewMode === 'grid' ? 'Fluxo contínuo 24h. Arraste para mover.' : 'Planeje o que estudar em cada dia da semana.'}
             </p>
           </div>
         </div>
-        <button 
-          onClick={() => openNewEvent(selectedDayMobile)}
-          className={`px-6 py-3 rounded-xl font-black text-xs uppercase tracking-widest shadow-lg hover:scale-105 transition-all ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white`}`}
-        >
-          <Plus size={16} className="inline mr-2" /> Novo Bloco
-        </button>
+        
+        <div className="flex gap-2 bg-zinc-900/5 p-1 rounded-xl border border-white/5">
+           <button 
+             onClick={() => setViewMode('grid')}
+             className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${viewMode === 'grid' ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-lg`) : (isLight ? 'text-zinc-500' : 'text-zinc-400')}`}
+           >
+             Grade Horária
+           </button>
+           <button 
+             onClick={() => setViewMode('planner')}
+             className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${viewMode === 'planner' ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-lg`) : (isLight ? 'text-zinc-500' : 'text-zinc-400')}`}
+           >
+             Planejador
+           </button>
+        </div>
+
+        {viewMode === 'grid' && (
+          <button 
+            onClick={() => openNewEvent(selectedDayMobile)}
+            className={`hidden md:flex px-6 py-3 rounded-xl font-black text-xs uppercase tracking-widest shadow-lg hover:scale-105 transition-all ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white`}`}
+          >
+            <Plus size={16} className="inline mr-2" /> Novo Bloco
+          </button>
+        )}
       </div>
 
       {/* MOBILE TABS */}
@@ -332,59 +575,67 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         ))}
       </div>
 
-      {/* SCHEDULE GRID CONTAINER */}
+      {/* VIEW CONTENT */}
       <div 
         ref={containerRef}
         className={`flex-1 overflow-y-auto custom-scrollbar relative rounded-3xl border shadow-2xl ${isLight ? 'bg-white border-zinc-200 shadow-zinc-200/50' : 'bg-[#0c0c0e] border-zinc-800 shadow-black/50'}`}
       >
-        
-        <div className="flex min-w-[600px] md:min-w-full">
-          {/* Time Column */}
-          <div className={`w-14 shrink-0 flex flex-col border-r ${isLight ? 'border-zinc-100 bg-zinc-50' : 'border-zinc-800 bg-zinc-900/50'} sticky left-0 z-30`}>
-            {/* Header Spacer - FIXED HEIGHT & STICKY TOP to match Day Headers */}
-            <div className={`${HEADER_HEIGHT_CLASS} border-b ${isLight ? 'border-zinc-100 bg-zinc-50' : 'border-zinc-800 bg-zinc-900'} sticky top-0 z-40 flex items-center justify-center`}>
-               <Clock size={16} className={isLight ? 'text-zinc-400' : 'text-zinc-600'} />
-            </div>
-            
-            {/* Time Slots */}
-            {HOURS.map(h => (
-              <div key={h} className="relative w-full" style={{ height: `${PIXELS_PER_HOUR}px` }}>
-                <div className={`absolute right-2 text-xs font-black font-mono ${isLight ? 'text-zinc-400' : 'text-zinc-500'} ${h === 0 ? 'top-1' : 'top-0 -translate-y-1/2'}`}>
-                  {h.toString().padStart(2, '0')}:00
+        {viewMode === 'grid' ? (
+            <div className="flex min-w-[600px] md:min-w-full">
+              {/* Time Column */}
+              <div className={`w-14 shrink-0 flex flex-col border-r ${isLight ? 'border-zinc-100 bg-zinc-50' : 'border-zinc-800 bg-zinc-900/50'} sticky left-0 z-30`}>
+                <div className={`${HEADER_HEIGHT_CLASS} border-b ${isLight ? 'border-zinc-100 bg-zinc-50' : 'border-zinc-800 bg-zinc-900'} sticky top-0 z-40 flex items-center justify-center`}>
+                  <Clock size={16} className={isLight ? 'text-zinc-400' : 'text-zinc-600'} />
                 </div>
-                <div className={`absolute top-1/2 right-2 text-[8px] font-bold font-mono opacity-30 ${isLight ? 'text-zinc-400' : 'text-zinc-600'} -translate-y-1/2`}>
-                  :30
-                </div>
+                {HOURS.map(h => (
+                  <div key={h} className="relative w-full" style={{ height: `${PIXELS_PER_HOUR}px` }}>
+                    <div className={`absolute right-2 text-xs font-black font-mono ${isLight ? 'text-zinc-400' : 'text-zinc-500'} ${h === 0 ? 'top-1' : 'top-0 -translate-y-1/2'}`}>
+                      {h.toString().padStart(2, '0')}:00
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
 
-          {/* Days Columns */}
-          <div className="flex-1 flex">
-            {DAYS.map((dayName, idx) => (
-              <div 
-                key={dayName} 
-                className={`flex-1 min-w-[100px] flex flex-col ${selectedDayMobile !== idx ? 'hidden md:flex' : 'flex'}`}
-              >
-                {/* Column Header */}
-                <div className={`${HEADER_HEIGHT_CLASS} flex items-center justify-center font-black uppercase text-[10px] tracking-widest sticky top-0 z-20 border-b backdrop-blur-md ${
-                  isLight 
-                    ? 'bg-white/90 border-zinc-100 text-zinc-600' 
-                    : 'bg-[#0c0c0e]/90 border-zinc-800 text-zinc-400'
-                } ${idx === new Date().getDay() ? (isMinimalist ? (isLight ? 'text-black bg-zinc-200' : 'text-white bg-zinc-800') : (isLight ? 'text-indigo-600 bg-indigo-50/50' : 'text-indigo-400 bg-indigo-900/20')) : ''}`}>
-                  {dayName}
-                </div>
-                
-                {/* Column Content */}
-                {renderDayColumn(idx)}
+              {/* Days Columns */}
+              <div className="flex-1 flex">
+                {DAYS.map((dayName, idx) => (
+                  <div 
+                    key={dayName} 
+                    className={`flex-1 min-w-[100px] flex flex-col ${selectedDayMobile !== idx ? 'hidden md:flex' : 'flex'}`}
+                  >
+                    <div className={`${HEADER_HEIGHT_CLASS} flex items-center justify-center font-black uppercase text-[10px] tracking-widest sticky top-0 z-20 border-b backdrop-blur-md ${
+                      isLight 
+                        ? 'bg-white/90 border-zinc-100 text-zinc-600' 
+                        : 'bg-[#0c0c0e]/90 border-zinc-800 text-zinc-400'
+                    } ${idx === new Date().getDay() ? (isMinimalist ? (isLight ? 'text-black bg-zinc-200' : 'text-white bg-zinc-800') : (isLight ? 'text-indigo-600 bg-indigo-50/50' : 'text-indigo-400 bg-indigo-900/20')) : ''}`}>
+                      {dayName}
+                    </div>
+                    {renderDayColumn(idx)}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
+            </div>
+        ) : (
+            // PLANNER MODE
+            <div 
+                ref={plannerContainerRef}
+                onScroll={(e) => { scrollPosRef.current = e.currentTarget.scrollLeft; }}
+                className="flex h-full min-w-[800px] md:min-w-full overflow-x-auto pb-4 custom-scrollbar"
+            >
+                {DAYS.map((dayName, idx) => (
+                    <div 
+                        key={dayName} 
+                        className={`h-full ${selectedDayMobile !== idx ? 'hidden md:flex' : 'flex'}`}
+                    >
+                        {renderPlannerColumn(idx)}
+                    </div>
+                ))}
+            </div>
+        )}
       </div>
 
-      {/* EDIT MODAL */}
-      {showModal && editingEvent && (
+      {/* GRID EDIT MODAL */}
+      {showModal && editingEvent && viewMode === 'grid' && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className={`w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl border flex flex-col gap-6 animate-slide-in relative ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
             <button onClick={() => setShowModal(false)} className={`absolute top-6 right-6 p-2 rounded-full ${isLight ? 'hover:bg-zinc-100' : 'hover:bg-zinc-800'}`}><X size={20}/></button>

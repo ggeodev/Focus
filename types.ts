@@ -44,6 +44,14 @@ export interface MetaTarefa {
   subject?: string; // Categoria/Matéria da meta
 }
 
+export interface WeeklyLesson {
+  id: string;
+  dayIndex: number; // 0 = Domingo
+  subject: string;
+  title: string;
+  completed: boolean;
+}
+
 export interface CronogramaDia {
   materias: { nome: string; blocos: number }[];
 }
@@ -182,6 +190,11 @@ export interface AIMonthlyAnalysis {
 }
 
 // --- ESTADO GLOBAL ---
+export interface ScheduleConfig {
+  viewMode: 'grid' | 'planner';
+  plannerScrollPos: number;
+}
+
 export interface AppState {
   subjects: string[];
   hiddenSubjects?: string[]; // Disciplinas passivas (aparecem no foco/cronograma, mas escondidas no manager)
@@ -204,6 +217,8 @@ export interface AppState {
   metasMensais: MetaTarefa[]; 
   cronograma: Record<number, CronogramaDia>; // 0-6 (Legacy Support)
   detailedSchedule?: ScheduleEvent[]; // NEW: Tabela de horários
+  weeklyLessons?: WeeklyLesson[]; // NEW: Planejador de Aulas por dia
+  scheduleConfig?: ScheduleConfig; // NEW: Persistência de visualização do cronograma
   studyBlocks?: StudyBlock[]; // Blocos do dia atual
   lastLoginDate?: string; // Para resetar os blocos
   lastWeeklyReset?: string; // Para resetar metas no domingo
