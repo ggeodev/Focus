@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { Clock, Plus, Trash2, Edit3, X, Save, Zap, ChevronRight, ListTodo, Calendar, CheckSquare } from 'lucide-react';
+import { Clock, Plus, Trash2, Edit3, X, Save, Zap, ChevronRight, ListTodo, Calendar, CheckSquare, GripVertical } from 'lucide-react';
 import { AppState, ScheduleEvent, WeeklyLesson } from '../types';
 
 interface ScheduleViewProps {
@@ -36,7 +36,11 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
   const [editingEvent, setEditingEvent] = useState<Partial<ScheduleEvent> | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [currentTimeOffset, setCurrentTimeOffset] = useState(0);
-  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null); // Shared for both Grid and Planner
+
+  // Planner Drag State
+  const [dragOverDay, setDragOverDay] = useState<number | null>(null);
+  const [dragOverLessonId, setDragOverLessonId] = useState<string | null>(null);
 
   // Planner State
   const [newLessonText, setNewLessonText] = useState('');
@@ -72,8 +76,6 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     return () => {
         if (viewMode === 'planner') {
             const currentPos = scrollPosRef.current;
-            // Update state with current ref value on unmount
-            // We use a functional update that doesn't depend on stale closure variables other than ref
             updateState(prev => ({
                 ...prev,
                 scheduleConfig: {
@@ -83,7 +85,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
             }));
         }
     };
-  }, [viewMode]); // Dependency on viewMode to trigger cleanup when switching views or unmounting
+  }, [viewMode]); 
 
   // Update current time line every minute
   useEffect(() => {
@@ -163,6 +165,79 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
 
   const handleDragEnd = () => {
     setDraggingId(null);
+    setDragOverDay(null);
+    setDragOverLessonId(null);
+  };
+
+  // --- DRAG AND DROP (PLANNER) ---
+  const handlePlannerDragStart = (e: React.DragEvent, id: string) => {
+    e.dataTransfer.setData('lessonId', id);
+    e.dataTransfer.effectAllowed = "move";
+    setDraggingId(id);
+  };
+
+  const handlePlannerDragOver = (e: React.DragEvent, dayIndex: number) => {
+    e.preventDefault();
+    setDragOverDay(dayIndex);
+    // Note: We don't clear dragOverLessonId here because bubbling events from lessons are handled first?
+    // Actually, dragOver on container fires if not handled by child or if bubbling.
+    // We want to clear lesson ID if we are hovering empty space in column
+    if (e.target === e.currentTarget) {
+        setDragOverLessonId(null);
+    }
+  };
+
+  const handlePlannerLessonDragOver = (e: React.DragEvent, lessonId: string, dayIndex: number) => {
+    e.preventDefault();
+    e.stopPropagation(); // Prevent column handler from clearing the lesson ID
+    setDragOverDay(dayIndex);
+    if (lessonId !== draggingId) {
+        setDragOverLessonId(lessonId);
+    }
+  };
+
+  const handlePlannerDrop = (e: React.DragEvent, dayIndex: number, targetLessonId?: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const draggedLessonId = e.dataTransfer.getData('lessonId');
+    if (!draggedLessonId) return;
+
+    if (draggedLessonId === targetLessonId) {
+        handleDragEnd();
+        return;
+    }
+
+    updateState(prev => {
+      let newLessons = [...(prev.weeklyLessons || [])];
+      const draggedIndex = newLessons.findIndex(l => l.id === draggedLessonId);
+      if (draggedIndex === -1) return prev;
+
+      const draggedLesson = { ...newLessons[draggedIndex] };
+      
+      // Remove from old position
+      newLessons.splice(draggedIndex, 1);
+      
+      // Update day index
+      draggedLesson.dayIndex = dayIndex;
+
+      if (targetLessonId) {
+        // Find index of target in the MODIFIED array (after removal)
+        const targetIndex = newLessons.findIndex(l => l.id === targetLessonId);
+        if (targetIndex !== -1) {
+            // Insert before target
+            newLessons.splice(targetIndex, 0, draggedLesson);
+        } else {
+            newLessons.push(draggedLesson);
+        }
+      } else {
+        // Dropped on column (append)
+        newLessons.push(draggedLesson);
+      }
+
+      return { ...prev, weeklyLessons: newLessons };
+    });
+
+    handleDragEnd();
   };
 
   // --- CRUD (GRID) ---
@@ -255,8 +330,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     }));
 
     setNewLessonText('');
-    setNewLessonSubject(subjectToUse); // Mantém a matéria selecionada
-    // Manter input aberto para adicionar mais
+    setNewLessonSubject(subjectToUse); 
   };
 
   const toggleLesson = (id: string) => {
@@ -378,15 +452,20 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     
     const isToday = dayIndex === new Date().getDay();
     const isInputOpen = showPlannerInput === dayIndex;
+    const isDragOver = dragOverDay === dayIndex;
 
     return (
-      <div className={`flex flex-col h-full min-w-[280px] md:min-w-[320px] snap-center first:pl-0 mx-2`}>
+      <div 
+        className={`flex flex-col h-full min-w-[280px] md:min-w-[320px] snap-center first:pl-0 mx-2 transition-all duration-200`}
+        onDragOver={(e) => handlePlannerDragOver(e, dayIndex)}
+        onDrop={(e) => handlePlannerDrop(e, dayIndex)}
+      >
         {/* Column Container */}
         <div className={`flex flex-col h-full rounded-[2rem] border overflow-hidden transition-all duration-300 ${
-            isLight 
-                ? 'bg-zinc-50/50 border-zinc-200 shadow-sm' 
-                : 'bg-zinc-900/20 border-zinc-800 shadow-lg'
-        } ${isToday ? (isLight ? 'ring-2 ring-indigo-500/20 shadow-indigo-500/10' : 'ring-1 ring-indigo-500/40 shadow-indigo-500/10') : ''}`}>
+            isDragOver
+                ? (isLight ? `border-${primaryColor}-400 ring-2 ring-${primaryColor}-200 bg-${primaryColor}-50/30` : `border-${primaryColor}-500 ring-2 ring-${primaryColor}-900 bg-${primaryColor}-900/10`)
+                : (isLight ? 'bg-zinc-50/50 border-zinc-200 shadow-sm' : 'bg-zinc-900/20 border-zinc-800 shadow-lg')
+        } ${isToday && !isDragOver ? (isLight ? 'ring-2 ring-indigo-500/20 shadow-indigo-500/10' : 'ring-1 ring-indigo-500/40 shadow-indigo-500/10') : ''}`}>
             
             {/* Header */}
             <div className={`p-5 flex flex-col gap-3 border-b backdrop-blur-sm ${
@@ -419,17 +498,30 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
             {/* Tasks List */}
             <div className="flex-1 p-3 space-y-3 overflow-y-auto custom-scrollbar">
                 {dayLessons.map(lesson => (
-                    <div key={lesson.id} className={`group relative p-4 rounded-xl border transition-all duration-300 hover:scale-[1.02] hover:shadow-md ${
+                    <div 
+                        key={lesson.id} 
+                        draggable
+                        onDragStart={(e) => handlePlannerDragStart(e, lesson.id)}
+                        onDragOver={(e) => handlePlannerLessonDragOver(e, lesson.id, dayIndex)}
+                        onDrop={(e) => handlePlannerDrop(e, dayIndex, lesson.id)}
+                        className={`group relative p-4 rounded-xl border transition-all duration-200 hover:shadow-md cursor-grab active:cursor-grabbing ${
                         lesson.completed 
                             ? (isLight ? 'bg-zinc-50 border-zinc-200 opacity-60' : 'bg-zinc-900/50 border-zinc-800 opacity-60') 
                             : (isLight ? 'bg-white border-zinc-200' : 'bg-[#18181b] border-zinc-700')
-                    }`}>
+                        } ${draggingId === lesson.id ? 'opacity-40 scale-95 border-dashed' : ''}
+                        ${dragOverLessonId === lesson.id && draggingId !== lesson.id ? (isLight ? 'border-t-4 border-t-indigo-400' : 'border-t-4 border-t-indigo-500') : ''}
+                    `}>
+                        {/* Drag Handle Overlay */}
+                        <div className="absolute right-2 top-2 opacity-0 group-hover:opacity-30 cursor-grab active:cursor-grabbing">
+                            <GripVertical size={16} />
+                        </div>
+
                         {/* Subject Line Indicator */}
                         <div className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full`} style={{ backgroundColor: state.subjectColors[lesson.subject] || (isLight ? '#e4e4e7' : '#27272a') }}></div>
 
                         <div className="flex items-start gap-3 pl-2">
                             <button 
-                                onClick={() => toggleLesson(lesson.id)} 
+                                onClick={(e) => { e.stopPropagation(); toggleLesson(lesson.id); }} 
                                 className={`mt-0.5 shrink-0 transition-colors ${
                                     lesson.completed 
                                         ? (isMinimalist ? (isLight ? 'text-zinc-400' : 'text-zinc-500') : 'text-emerald-500') 
@@ -450,7 +542,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                                 </p>
                             </div>
 
-                            <button onClick={() => deleteLesson(lesson.id)} className={`opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg ${
+                            <button onClick={(e) => { e.stopPropagation(); deleteLesson(lesson.id); }} className={`opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg ${
                                 isLight ? 'hover:bg-red-50 text-red-300 hover:text-red-500' : 'hover:bg-red-900/20 text-zinc-600 hover:text-red-500'
                             }`}>
                                 <Trash2 size={14} />
