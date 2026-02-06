@@ -445,7 +445,14 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
 
   // --- RENDER PLANNER COLUMN (NEW DESIGN) ---
   const renderPlannerColumn = (dayIndex: number) => {
-    const dayLessons = lessons.filter(l => l.dayIndex === dayIndex);
+    // Sort tasks: Incomplete first, Completed last
+    const dayLessons = lessons
+      .filter(l => l.dayIndex === dayIndex)
+      .sort((a, b) => {
+        if (a.completed === b.completed) return 0;
+        return a.completed ? 1 : -1;
+      });
+
     const completedCount = dayLessons.filter(l => l.completed).length;
     const totalCount = dayLessons.length;
     const progress = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
