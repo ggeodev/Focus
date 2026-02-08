@@ -4,7 +4,7 @@ export type Tab =
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
   | 'share' | 'provas' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
-  | 'caderno' | 'aitutor' | 'ultralearning' | 'help';
+  | 'caderno' | 'help' | 'aitutor' | 'ultralearning';
 
 export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
 
@@ -147,12 +147,32 @@ export interface Note {
   isPinned?: boolean;
 }
 
-// --- ULTRALEARNING ---
+// --- AI & ULTRA LEARNING TYPES ---
+export interface AIAnalysis {
+  status: string;
+  weakness: string;
+  strength: string;
+  strategy: string;
+  quote: string;
+  weeklyTargets: string[];
+}
+
+export interface AIMonthlyAnalysis {
+  monthSummary: string;
+  monthlyTargets: string[];
+  focusCorrection: string;
+}
+
+export interface UltraDrill {
+  title: string;
+  description: string;
+}
+
 export interface UltraPlan {
   metalearningMap: string;
   syllabus: string[];
-  drills: { title: string; description: string }[];
-  directness: { title: string; description: string }[];
+  drills: UltraDrill[];
+  directness: UltraDrill[];
 }
 
 export interface UltraWeeklyLog {
@@ -168,25 +188,9 @@ export interface UltraProject {
   mission: string;
   months: number;
   startDate: string;
-  status: 'active' | 'completed' | 'dropped';
+  status: 'active' | 'completed' | 'archived';
   plan: UltraPlan;
   logs: UltraWeeklyLog[];
-}
-
-// --- AI TYPES ---
-export interface AIAnalysis {
-  status: string;
-  weakness: string;
-  strength: string;
-  strategy: string;
-  quote: string;
-  weeklyTargets: string[];
-}
-
-export interface AIMonthlyAnalysis {
-  monthSummary: string;
-  focusCorrection: string;
-  monthlyTargets: string[];
 }
 
 // --- ESTADO GLOBAL ---
@@ -229,6 +233,8 @@ export interface AppState {
   caderno: Note[];
   suggestions?: string[];
   lastResetDate?: string;
+  
+  // AI Module
   ultraProject?: UltraProject | null;
 }
 

@@ -1,7 +1,7 @@
 
 import React, { useMemo } from 'react';
-import { Clock, Activity, Flame, Layout, Calendar, TrendingUp, CheckCircle2 } from 'lucide-react';
-import { StudyLog, QuestionData, QuestionLog } from '../types';
+import { Clock, Activity, Flame, Calendar, TrendingUp, CheckCircle2, Sprout, Trees, Flower2, Leaf, ArrowRight, Zap, ListTodo, CheckSquare } from 'lucide-react';
+import { StudyLog, QuestionData, QuestionLog, ScheduleEvent, WeeklyLesson } from '../types';
 import { formatTimeShort, getTodayISO, toLocalISO, calculateStreak } from '../utils';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
@@ -10,6 +10,9 @@ interface DashboardProps {
   subjects: string[];
   questions?: Record<string, QuestionData>;
   questionLogs?: QuestionLog[];
+  detailedSchedule?: ScheduleEvent[]; // Adicionado para compatibilidade, embora não usado diretamente neste componente mais
+  weeklyLessons?: WeeklyLesson[];
+  onToggleLesson?: (id: string) => void;
   username?: string;
   theme?: 'dark' | 'light';
   t: any;
@@ -17,12 +20,50 @@ interface DashboardProps {
   isMinimalist?: boolean;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, questionLogs = [], username = 'Usuário', theme = 'dark', t, primaryColor = 'indigo', isMinimalist }) => {
+const Dashboard: React.FC<DashboardProps> = ({ 
+  logs, 
+  subjects, 
+  questions = {}, 
+  questionLogs = [], 
+  detailedSchedule = [],
+  weeklyLessons = [],
+  onToggleLesson,
+  username = 'Usuário', 
+  theme = 'dark', 
+  t, 
+  primaryColor = 'indigo', 
+  isMinimalist 
+}) => {
   const isLight = theme === 'light';
   
   const today = getTodayISO();
   const logsToday = logs.filter(l => toLocalISO(new Date(l.date)) === today);
   const totalSecToday = logsToday.reduce((a, b) => a + b.duration, 0);
+
+  // --- LÓGICA DO JARDIM DO FOCO ---
+  const getGrowthStage = (seconds: number) => {
+    const hours = seconds / 3600;
+    if (hours === 0) return { stage: 'Semente', icon: Leaf, color: 'text-zinc-400', message: 'Plante seu foco hoje.' };
+    if (hours < 1) return { stage: 'Broto', icon: Sprout, color: 'text-emerald-400', message: 'O começo do crescimento.' };
+    if (hours < 3) return { stage: 'Muda', icon: Flower2, color: 'text-emerald-500', message: 'Criando raízes fortes.' };
+    if (hours < 5) return { stage: 'Árvore', icon: Trees, color: 'text-green-600', message: 'Sólido e consistente.' };
+    return { stage: 'Floresta', icon: Zap, color: 'text-amber-400', message: 'Performance Lendária!' };
+  };
+
+  const growth = getGrowthStage(totalSecToday);
+  const GrowthIcon = growth.icon;
+
+  // --- LÓGICA DO PLANEJADOR DE HOJE ---
+  const todayLessons = useMemo(() => {
+    const currentDayIndex = new Date().getDay();
+    return weeklyLessons
+      .filter(l => l.dayIndex === currentDayIndex)
+      .sort((a, b) => {
+        // Sort: Incomplete first, then Completed
+        if (a.completed === b.completed) return 0;
+        return a.completed ? 1 : -1;
+      });
+  }, [weeklyLessons]);
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -115,28 +156,102 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
   return (
     <div className="space-y-8 animate-fade-in pb-10">
       
-      {/* Welcome Banner */}
-      <div className={`relative p-8 md:p-12 overflow-hidden transition-all duration-500 group ${
-        isMinimalist 
-          ? `border-b ${isLight ? 'bg-white border-zinc-200' : 'bg-black border-zinc-800'}` 
-          : `rounded-[3rem] shadow-2xl ${isLight ? 'bg-white' : 'glass-panel'}`
-      }`}>
-        {!isMinimalist && (
-           <div className={`absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-${primaryColor}-500/40 to-purple-500/40 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/4 pointer-events-none animate-pulse`}></div>
-        )}
+      {/* Welcome Banner & Planner Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
-        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-          <div className="flex flex-col gap-2">
-            <h1 className={`font-display text-4xl md:text-6xl font-black tracking-tighter ${isLight ? 'text-zinc-900' : 'text-white'}`}>
-              {t.welcome}, {username.trim().replace(/\.+$/, '')}
-            </h1>
-            <p className={`text-lg font-medium tracking-wide ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>{t.readyToStudy}</p>
-          </div>
-          <div className={`px-6 py-3 border ${
-            isMinimalist ? 'rounded-none uppercase tracking-widest text-xs font-black' : 'rounded-2xl backdrop-blur-md' 
-          } ${isLight ? 'bg-white/50 border-zinc-200 text-zinc-500' : 'bg-white/5 border-white/10 text-zinc-300'}`}>
-             {new Date().toLocaleDateString(t.locale, { weekday: 'long', day: 'numeric', month: 'long' })}
-          </div>
+        {/* Banner Principal com Jardim do Foco */}
+        <div className={`lg:col-span-2 relative p-8 md:p-10 overflow-hidden transition-all duration-500 group flex flex-col justify-between ${
+            isMinimalist 
+            ? `border ${isLight ? 'bg-white border-zinc-200' : 'bg-black border-zinc-800'}` 
+            : `rounded-[3rem] shadow-2xl ${isLight ? 'bg-white' : 'glass-panel'}`
+        }`}>
+            {!isMinimalist && (
+                <div className={`absolute top-0 right-0 w-[400px] h-[400px] bg-gradient-to-br from-${primaryColor}-500/30 to-purple-500/30 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/4 pointer-events-none animate-pulse`}></div>
+            )}
+            
+            <div className="relative z-10 flex justify-between items-start">
+                <div className="flex flex-col gap-2">
+                    <h1 className={`font-display text-3xl md:text-5xl font-black tracking-tighter ${isLight ? 'text-zinc-900' : 'text-white'}`}>
+                    {t.welcome}, {username.trim().replace(/\.+$/, '')}
+                    </h1>
+                    <p className={`text-base md:text-lg font-medium tracking-wide flex items-center gap-2 ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                        {growth.message}
+                    </p>
+                </div>
+                
+                {/* Visual do Jardim */}
+                <div className={`flex flex-col items-center justify-center p-4 rounded-3xl ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-white/5 border-white/5'} border backdrop-blur-md`}>
+                    <GrowthIcon size={40} className={`${growth.color} drop-shadow-md`} />
+                    <span className={`text-[10px] font-black uppercase tracking-widest mt-2 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                        Fase: {growth.stage}
+                    </span>
+                </div>
+            </div>
+
+            <div className="mt-8 flex gap-3">
+                <div className={`px-5 py-2.5 rounded-xl border text-xs font-bold uppercase tracking-widest flex items-center gap-2 ${isLight ? 'bg-zinc-100 text-zinc-500 border-zinc-200' : 'bg-zinc-900 text-zinc-400 border-zinc-800'}`}>
+                    <Calendar size={14} />
+                    {new Date().toLocaleDateString(t.locale, { weekday: 'long', day: 'numeric', month: 'long' })}
+                </div>
+            </div>
+        </div>
+
+        {/* Card "Planejador de Hoje" (Substituindo "A Seguir") */}
+        <div className={`p-8 rounded-[2.5rem] border relative overflow-hidden flex flex-col ${
+            isMinimalist
+                ? (isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800')
+                : (isLight ? 'bg-white shadow-xl border-zinc-100' : 'bg-gradient-to-br from-zinc-900 to-black border-zinc-800 shadow-2xl')
+        }`}>
+            <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2 text-zinc-500">
+                    <ListTodo size={18} />
+                    <span className="text-xs font-black uppercase tracking-widest">Planejador de Hoje</span>
+                </div>
+                <span className={`text-[10px] font-bold px-2 py-1 rounded ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
+                    {todayLessons.filter(l => l.completed).length}/{todayLessons.length}
+                </span>
+            </div>
+
+            <div className="flex-1 overflow-y-auto custom-scrollbar -mr-2 pr-2 space-y-2">
+                {todayLessons.length > 0 ? (
+                    todayLessons.map(lesson => (
+                        <div 
+                            key={lesson.id} 
+                            onClick={() => onToggleLesson && onToggleLesson(lesson.id)}
+                            className={`flex items-start gap-3 p-3 rounded-xl border transition-all cursor-pointer group ${
+                                lesson.completed 
+                                    ? (isLight ? 'bg-zinc-50 border-zinc-100 opacity-60' : 'bg-zinc-900/30 border-zinc-800 opacity-60')
+                                    : (isLight ? 'bg-white border-zinc-200 hover:border-zinc-300' : 'bg-zinc-900/50 border-zinc-700 hover:bg-zinc-800')
+                            }`}
+                        >
+                            <div className={`mt-0.5 shrink-0 transition-colors ${
+                                lesson.completed 
+                                    ? (isMinimalist ? (isLight ? 'text-zinc-400' : 'text-zinc-500') : 'text-emerald-500')
+                                    : (isLight ? 'text-zinc-300 group-hover:text-zinc-400' : 'text-zinc-600 group-hover:text-zinc-500')
+                            }`}>
+                                {lesson.completed ? <CheckSquare size={16} /> : <div className="w-4 h-4 rounded border-2 border-current" />}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <p className={`text-[10px] font-black uppercase tracking-wider mb-0.5 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                                    {lesson.subject}
+                                </p>
+                                <p className={`text-xs font-bold leading-tight ${
+                                    lesson.completed 
+                                        ? 'line-through text-zinc-400' 
+                                        : (isLight ? 'text-zinc-700' : 'text-zinc-200')
+                                }`}>
+                                    {lesson.title}
+                                </p>
+                            </div>
+                        </div>
+                    ))
+                ) : (
+                    <div className="flex-1 flex flex-col items-center justify-center text-center opacity-40 h-full min-h-[100px]">
+                        <CheckCircle2 size={32} className="mb-2 text-zinc-500" />
+                        <p className="text-xs font-bold uppercase tracking-widest">Nada planejado para hoje.</p>
+                    </div>
+                )}
+            </div>
         </div>
       </div>
 
@@ -154,7 +269,6 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
                     <stat.icon size={48} className="opacity-10 rotate-12" />
                 </div>
              )}
-             {/* Always use colors for icons as requested */}
              <div className={`flex items-center gap-2 mb-3 text-${stat.color}-500`}>
                <stat.icon size={isMinimalist ? 16 : 18} />
                <span className="text-[10px] font-black uppercase tracking-widest opacity-80">{stat.label}</span>
@@ -198,7 +312,7 @@ const Dashboard: React.FC<DashboardProps> = ({ logs, subjects, questions = {}, q
 
         {/* Recent Subjects & Mini Chart */}
         <div className={`${largeCardClass} lg:col-span-2 md:col-span-2 flex flex-col justify-between`}>
-          {/* Background Chart Effect - Keep in Minimalist but styled properly */}
+          {/* Background Chart Effect */}
           <div className="absolute bottom-0 left-0 right-0 h-32 opacity-10 pointer-events-none">
               <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={weeklyTrendData}>

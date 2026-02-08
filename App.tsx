@@ -25,6 +25,8 @@ import SummaryView from './components/SummaryView';
 import MiniTimer from './components/MiniTimer';
 import CommandPalette from './components/CommandPalette'; 
 import QuestionsView from './components/QuestionsView';
+import ExamsView from './components/ExamsView';
+import HelpView from './components/HelpView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -115,6 +117,7 @@ const HUB_MAPPING: Record<string, { label: string, tabs: { id: Tab, label: strin
       { id: 'caderno', label: 'Caderno' },
       { id: 'questoes', label: 'Questões' },
       { id: 'revisoes', label: 'Revisões' },
+      { id: 'provas', label: 'Provas' },
     ] 
   },
   'ti': { 
@@ -134,6 +137,7 @@ const HUB_MAPPING: Record<string, { label: string, tabs: { id: Tab, label: strin
       { id: 'conquistas', label: 'Conquistas' },
       { id: 'share', label: 'Compartilhar' },
       { id: 'settings', label: 'Configurações' },
+      { id: 'help', label: 'Ajuda' }
     ] 
   }
 };
@@ -294,6 +298,13 @@ const App: React.FC = () => {
       return next;
     });
   }, []);
+
+  const handleTogglePlannerLesson = useCallback((id: string) => {
+    updateState(prev => ({
+      ...prev,
+      weeklyLessons: (prev.weeklyLessons || []).map(l => l.id === id ? { ...l, completed: !l.completed } : l)
+    }));
+  }, [updateState]);
 
   // --- SYNC ENGINE: SCHEDULE TO FOCUS ---
   const syncScheduleToFocus = useCallback(() => {
@@ -870,6 +881,9 @@ const App: React.FC = () => {
               subjects={appData.subjects} 
               questions={appData.questions}
               questionLogs={appData.questionLogs}
+              detailedSchedule={appData.detailedSchedule || []} 
+              weeklyLessons={appData.weeklyLessons || []}
+              onToggleLesson={handleTogglePlannerLesson}
               username={appData.settings.username} 
               t={t} 
               theme={appData.settings.theme} 
@@ -935,6 +949,9 @@ const App: React.FC = () => {
           {activeTab === 'resumo' && <SummaryView state={appData} theme={appData.settings.theme} t={t} />}
           {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
           
+          {activeTab === 'provas' && <ExamsView examDate={appData.examDate} examName={appData.examName} onUpdateExam={(n, d) => updateState(p => ({...p, examName: n, examDate: d}))} theme={appData.settings.theme} t={t} />}
+          {activeTab === 'help' && <HelpView theme={appData.settings.theme} t={t} />}
+
           {activeTab === 'questoes' && (
             <QuestionsView 
               state={appData} 
