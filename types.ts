@@ -2,9 +2,9 @@
 export type Tab = 
   | 'dashboard' | 'focus' | 'resumo' | 'weekly' | 'stats' 
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
-  | 'share' | 'provas' | 'subjects_manage'
+  | 'share' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
-  | 'caderno' | 'help' | 'aitutor' | 'ultralearning';
+  | 'caderno' | 'aitutor' | 'ultralearning';
 
 export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
 

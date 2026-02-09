@@ -25,8 +25,6 @@ import SummaryView from './components/SummaryView';
 import MiniTimer from './components/MiniTimer';
 import CommandPalette from './components/CommandPalette'; 
 import QuestionsView from './components/QuestionsView';
-import ExamsView from './components/ExamsView';
-import HelpView from './components/HelpView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -116,8 +114,7 @@ const HUB_MAPPING: Record<string, { label: string, tabs: { id: Tab, label: strin
       { id: 'subjects_manage', label: 'Matérias' },
       { id: 'caderno', label: 'Caderno' },
       { id: 'questoes', label: 'Questões' },
-      { id: 'revisoes', label: 'Revisões' },
-      { id: 'provas', label: 'Provas' },
+      { id: 'revisoes', label: 'Revisões' }
     ] 
   },
   'ti': { 
@@ -136,8 +133,7 @@ const HUB_MAPPING: Record<string, { label: string, tabs: { id: Tab, label: strin
       { id: 'stats', label: 'Estatísticas' },
       { id: 'conquistas', label: 'Conquistas' },
       { id: 'share', label: 'Compartilhar' },
-      { id: 'settings', label: 'Configurações' },
-      { id: 'help', label: 'Ajuda' }
+      { id: 'settings', label: 'Configurações' }
     ] 
   }
 };
@@ -950,9 +946,6 @@ const App: React.FC = () => {
           {activeTab === 'resumo' && <SummaryView state={appData} theme={appData.settings.theme} t={t} />}
           {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
           
-          {activeTab === 'provas' && <ExamsView examDate={appData.examDate} examName={appData.examName} onUpdateExam={(n, d) => updateState(p => ({...p, examName: n, examDate: d}))} theme={appData.settings.theme} t={t} />}
-          {activeTab === 'help' && <HelpView theme={appData.settings.theme} t={t} />}
-
           {activeTab === 'questoes' && (
             <QuestionsView 
               state={appData} 
