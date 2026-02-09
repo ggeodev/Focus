@@ -814,9 +814,10 @@ const App: React.FC = () => {
       
       {!isMinimalist && (
         <div className="blob-cont">
-          <div className={`blob w-[700px] h-[700px] top-[-100px] left-[-200px] bg-${primaryColor}-600 opacity-60 filter blur-3xl animate-blob`}></div>
-          <div className="blob w-[600px] h-[600px] bottom-[-100px] right-[-100px] bg-purple-600 opacity-50 filter blur-3xl animate-blob animation-delay-2000"></div>
-          <div className="blob w-[500px] h-[500px] bottom-[20%] left-[20%] bg-pink-600 opacity-40 filter blur-3xl animate-blob animation-delay-4000"></div>
+          {/* Subtle Ambient Background - "Aurora Effect" */}
+          <div className={`blob w-[800px] h-[800px] top-[-20%] left-[-20%] bg-${primaryColor}-500/30 opacity-20 mix-blend-screen`}></div>
+          <div className="blob w-[600px] h-[600px] bottom-[-10%] right-[-10%] bg-blue-500/20 opacity-10 animation-delay-4000"></div>
+          <div className={`blob w-[400px] h-[400px] top-[40%] left-[30%] bg-${primaryColor}-400/20 opacity-15 animation-delay-8000`}></div>
         </div>
       )}
 
