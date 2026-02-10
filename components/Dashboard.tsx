@@ -20,6 +20,80 @@ interface DashboardProps {
   isMinimalist?: boolean;
 }
 
+// --- FOCUS TREE VISUAL COMPONENT ---
+const FocusTree = ({ hours, primaryColor, isLight, isMinimalist }: { hours: number, primaryColor: string, isLight: boolean, isMinimalist?: boolean }) => {
+    // Stages: 0 (Seed), 1 (Sprout), 2 (Sapling), 3 (Tree), 4 (Bloom)
+    const stage = hours < 1 ? 0 : hours < 2 ? 1 : hours < 4 ? 2 : hours < 6 ? 3 : 4;
+    
+    const colorClass = isMinimalist ? (isLight ? 'stroke-black fill-black' : 'stroke-white fill-white') : `stroke-${primaryColor}-500 fill-${primaryColor}-500`;
+    const foliageColor = isMinimalist ? (isLight ? 'fill-zinc-800' : 'fill-zinc-200') : `fill-${primaryColor}-400`;
+    
+    return (
+        <div className="relative w-full h-[180px] flex items-end justify-center overflow-hidden">
+            {/* Ground Line */}
+            <div className={`absolute bottom-0 w-full h-1 rounded-full ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'}`}></div>
+            
+            {/* SVG Tree Generator */}
+            <svg width="200" height="180" viewBox="0 0 200 180" className="drop-shadow-xl transition-all duration-1000 ease-in-out">
+                {/* Stage 0: Seed */}
+                {stage === 0 && (
+                    <g className="animate-fade-in">
+                        <circle cx="100" cy="175" r="4" className={isMinimalist ? (isLight ? 'fill-black' : 'fill-white') : 'fill-amber-700'} />
+                        <path d="M100 175 Q100 165 105 160" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#10b981'} strokeWidth="2" fill="none" />
+                        <path d="M105 160 Q110 155 115 160 Q105 165 105 160" className={isMinimalist ? (isLight ? 'fill-black' : 'fill-white') : 'fill-emerald-500'} />
+                    </g>
+                )}
+
+                {/* Stage 1: Sprout */}
+                {stage >= 1 && (
+                    <g className="origin-bottom transition-transform duration-700">
+                        <path d="M100 180 Q100 140 100 130" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#10b981'} strokeWidth="4" fill="none" />
+                        <path d="M100 130 Q80 110 70 120 Q90 130 100 130" className={isMinimalist ? (isLight ? 'fill-black' : 'fill-white') : 'fill-emerald-500'} />
+                        <path d="M100 130 Q120 110 130 120 Q110 130 100 130" className={isMinimalist ? (isLight ? 'fill-black' : 'fill-white') : 'fill-emerald-500'} />
+                    </g>
+                )}
+
+                {/* Stage 2: Sapling */}
+                {stage >= 2 && (
+                    <g className="origin-bottom transition-transform duration-700">
+                        <path d="M100 180 Q95 140 100 100" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#8b5a2b'} strokeWidth="6" fill="none" />
+                        <path d="M100 140 Q120 120 130 110" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#8b5a2b'} strokeWidth="4" fill="none" />
+                        <circle cx="100" cy="90" r="25" className={`${foliageColor} opacity-80`} />
+                        <circle cx="130" cy="110" r="15" className={`${foliageColor} opacity-70`} />
+                        <circle cx="70" cy="110" r="15" className={`${foliageColor} opacity-70`} />
+                    </g>
+                )}
+
+                {/* Stage 3: Full Tree */}
+                {stage >= 3 && (
+                    <g className="origin-bottom transition-transform duration-700">
+                        <path d="M100 180 Q90 120 100 60" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#5d4037'} strokeWidth="8" fill="none" />
+                        <path d="M100 120 Q130 100 150 90" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#5d4037'} strokeWidth="5" fill="none" />
+                        <path d="M100 100 Q60 90 50 80" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#5d4037'} strokeWidth="5" fill="none" />
+                        
+                        {/* Foliage */}
+                        <circle cx="100" cy="50" r="40" className={`${foliageColor}`} />
+                        <circle cx="140" cy="80" r="30" className={`${foliageColor} opacity-90`} />
+                        <circle cx="60" cy="70" r="35" className={`${foliageColor} opacity-90`} />
+                        <circle cx="100" cy="80" r="30" className={`${foliageColor} opacity-80`} />
+                    </g>
+                )}
+
+                {/* Stage 4: Bloom (Golden) */}
+                {stage >= 4 && (
+                    <g>
+                        {/* Golden Aura/Fruits */}
+                        <circle cx="100" cy="50" r="5" fill="#fbbf24" className="animate-pulse" />
+                        <circle cx="130" cy="70" r="4" fill="#fbbf24" className="animate-pulse animation-delay-200" />
+                        <circle cx="70" cy="60" r="4" fill="#fbbf24" className="animate-pulse animation-delay-500" />
+                        <circle cx="100" cy="20" r="3" fill="#fbbf24" className="animate-pulse animation-delay-700" />
+                    </g>
+                )}
+            </svg>
+        </div>
+    );
+};
+
 const Dashboard: React.FC<DashboardProps> = ({ 
   logs, 
   subjects, 
@@ -39,6 +113,7 @@ const Dashboard: React.FC<DashboardProps> = ({
   const today = getTodayISO();
   const logsToday = logs.filter(l => toLocalISO(new Date(l.date)) === today);
   const totalSecToday = logsToday.reduce((a, b) => a + b.duration, 0);
+  const totalHoursToday = totalSecToday / 3600;
 
   // --- LÓGICA DO JARDIM DO FOCO ---
   const getGrowthStage = (seconds: number) => {
@@ -157,10 +232,10 @@ const Dashboard: React.FC<DashboardProps> = ({
     <div className="space-y-8 animate-fade-in pb-10">
       
       {/* Welcome Banner & Planner Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         
         {/* Banner Principal com Jardim do Foco */}
-        <div className={`lg:col-span-2 relative p-8 md:p-10 overflow-hidden transition-all duration-500 group flex flex-col justify-between ${
+        <div className={`lg:col-span-2 relative p-8 md:p-10 overflow-hidden transition-all duration-500 group flex flex-col justify-between h-full ${
             isMinimalist 
             ? `border ${isLight ? 'bg-white border-zinc-200' : 'bg-black border-zinc-800'}` 
             : `rounded-[3rem] shadow-2xl ${isLight ? 'bg-white' : 'glass-panel'}`
@@ -179,25 +254,26 @@ const Dashboard: React.FC<DashboardProps> = ({
                     </p>
                 </div>
                 
-                {/* Visual do Jardim */}
-                <div className={`flex flex-col items-center justify-center p-4 rounded-3xl ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-white/5 border-white/5'} border backdrop-blur-md`}>
-                    <GrowthIcon size={40} className={`${growth.color} drop-shadow-md`} />
-                    <span className={`text-[10px] font-black uppercase tracking-widest mt-2 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
-                        Fase: {growth.stage}
-                    </span>
+                {/* Minimalist Date Badge */}
+                <div className={`px-5 py-2.5 rounded-xl border text-xs font-bold uppercase tracking-widest flex items-center gap-2 ${isLight ? 'bg-zinc-100 text-zinc-500 border-zinc-200' : 'bg-zinc-900 text-zinc-400 border-zinc-800'}`}>
+                    <Calendar size={14} />
+                    {new Date().toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric' })}
                 </div>
             </div>
 
-            <div className="mt-8 flex gap-3">
-                <div className={`px-5 py-2.5 rounded-xl border text-xs font-bold uppercase tracking-widest flex items-center gap-2 ${isLight ? 'bg-zinc-100 text-zinc-500 border-zinc-200' : 'bg-zinc-900 text-zinc-400 border-zinc-800'}`}>
-                    <Calendar size={14} />
-                    {new Date().toLocaleDateString(t.locale, { weekday: 'long', day: 'numeric', month: 'long' })}
-                </div>
+            {/* Tree Section (Fills empty space) */}
+            <div className="flex-1 flex flex-col justify-end items-center mt-8 relative z-10 min-h-[150px]">
+                <FocusTree 
+                    hours={totalHoursToday} 
+                    primaryColor={primaryColor} 
+                    isLight={isLight} 
+                    isMinimalist={isMinimalist} 
+                />
             </div>
         </div>
 
         {/* Card "Planejador de Hoje" (Substituindo "A Seguir") */}
-        <div className={`p-8 rounded-[2.5rem] border relative overflow-hidden flex flex-col ${
+        <div className={`p-8 rounded-[2.5rem] border relative overflow-hidden flex flex-col h-full min-h-[400px] ${
             isMinimalist
                 ? (isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800')
                 : (isLight ? 'bg-white shadow-xl border-zinc-100' : 'bg-gradient-to-br from-zinc-900 to-black border-zinc-800 shadow-2xl')

@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { Clock, Plus, Trash2, Edit3, X, Save, Zap, ChevronRight, ListTodo, Calendar, CheckSquare, GripVertical } from 'lucide-react';
+import { Clock, Plus, Trash2, Edit3, X, Save, Zap, ChevronRight, ListTodo, Calendar, CheckSquare, GripVertical, Eraser, StickyNote, Target, PenLine } from 'lucide-react';
 import { AppState, ScheduleEvent, WeeklyLesson } from '../types';
 
 interface ScheduleViewProps {
@@ -109,6 +109,38 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
 
     return () => clearInterval(interval);
   }, [viewMode]);
+
+  // --- ACTIONS: CLEAR ---
+  const handleClearWeek = () => {
+    if (confirm("Tem certeza que deseja apagar TODAS as tarefas da semana?")) {
+        updateState(prev => ({ ...prev, weeklyLessons: [] }));
+    }
+  };
+
+  const handleClearDay = (dayIndex: number) => {
+    if (confirm(`Limpar todas as tarefas de ${DAYS[dayIndex]}?`)) {
+        updateState(prev => ({
+            ...prev,
+            weeklyLessons: (prev.weeklyLessons || []).filter(l => l.dayIndex !== dayIndex)
+        }));
+    }
+  };
+
+  const handleUpdateDailyNote = (dayIndex: number, text: string) => {
+    updateState(prev => {
+        const currentPlannerMeta = prev.topicMetadata?.['planner'] || {};
+        return {
+            ...prev,
+            topicMetadata: {
+                ...prev.topicMetadata,
+                'planner': {
+                    ...currentPlannerMeta,
+                    [dayIndex.toString()]: { notes: text }
+                }
+            }
+        };
+    });
+  };
 
   // --- DRAG AND DROP (GRID) ---
   const handleDragStart = (e: React.DragEvent, id: string) => {
@@ -460,22 +492,31 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     const isToday = dayIndex === new Date().getDay();
     const isInputOpen = showPlannerInput === dayIndex;
     const isDragOver = dragOverDay === dayIndex;
+    const dailyNote = state.topicMetadata?.['planner']?.[dayIndex.toString()]?.notes || '';
+
+    // Background Pattern Style for Empty Feel
+    const bgPattern = isLight 
+        ? `radial-gradient(circle, #e4e4e7 1px, transparent 1px)` 
+        : `radial-gradient(circle, #27272a 1px, transparent 1px)`;
 
     return (
       <div 
-        className={`flex flex-col h-full min-w-[280px] md:min-w-[320px] snap-center first:pl-0 mx-2 transition-all duration-200`}
+        className={`flex flex-col h-full min-w-[300px] md:min-w-[340px] snap-center first:pl-0 mx-2 transition-all duration-200`}
         onDragOver={(e) => handlePlannerDragOver(e, dayIndex)}
         onDrop={(e) => handlePlannerDrop(e, dayIndex)}
       >
         {/* Column Container */}
-        <div className={`flex flex-col h-full rounded-[2rem] border overflow-hidden transition-all duration-300 ${
+        <div className={`flex flex-col h-full rounded-[2rem] border overflow-hidden transition-all duration-300 relative ${
             isDragOver
                 ? (isLight ? `border-${primaryColor}-400 ring-2 ring-${primaryColor}-200 bg-${primaryColor}-50/30` : `border-${primaryColor}-500 ring-2 ring-${primaryColor}-900 bg-${primaryColor}-900/10`)
-                : (isLight ? 'bg-zinc-50/50 border-zinc-200 shadow-sm' : 'bg-zinc-900/20 border-zinc-800 shadow-lg')
+                : (isLight ? 'bg-zinc-50/30 border-zinc-200 shadow-sm' : 'bg-zinc-900/20 border-zinc-800 shadow-lg')
         } ${isToday && !isDragOver ? (isLight ? 'ring-2 ring-indigo-500/20 shadow-indigo-500/10' : 'ring-1 ring-indigo-500/40 shadow-indigo-500/10') : ''}`}>
             
+            {/* Background Texture for "Filled" Look */}
+            <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: bgPattern, backgroundSize: '20px 20px' }}></div>
+
             {/* Header */}
-            <div className={`p-5 flex flex-col gap-3 border-b backdrop-blur-sm ${
+            <div className={`p-5 flex flex-col gap-3 border-b backdrop-blur-sm group/header relative z-10 ${
                 isLight ? 'bg-white/80 border-zinc-100' : 'bg-[#0c0c0e]/80 border-zinc-800'
             }`}>
                 <div className="flex justify-between items-center">
@@ -486,10 +527,23 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                     }`}>
                         {DAYS[dayIndex]}
                     </span>
-                    <div className={`px-2 py-1 rounded-lg text-[10px] font-black ${
-                        isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-800 text-zinc-400'
-                    }`}>
-                        {completedCount}/{totalCount}
+                    <div className="flex items-center gap-2">
+                        <div className={`px-2 py-1 rounded-lg text-[10px] font-black ${
+                            isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-800 text-zinc-400'
+                        }`}>
+                            {completedCount}/{totalCount}
+                        </div>
+                        {totalCount > 0 && (
+                            <button 
+                                onClick={() => handleClearDay(dayIndex)}
+                                className={`p-1.5 rounded-lg opacity-0 group-hover/header:opacity-100 transition-all ${
+                                    isLight ? 'hover:bg-red-50 text-zinc-400 hover:text-red-500' : 'hover:bg-red-900/20 text-zinc-600 hover:text-red-500'
+                                }`}
+                                title="Limpar Dia"
+                            >
+                                <Trash2 size={12} />
+                            </button>
+                        )}
                     </div>
                 </div>
                 
@@ -503,7 +557,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
             </div>
 
             {/* Tasks List */}
-            <div className="flex-1 p-3 space-y-3 overflow-y-auto custom-scrollbar">
+            <div className="flex-1 p-3 space-y-3 overflow-y-auto custom-scrollbar relative z-10">
                 {dayLessons.map(lesson => (
                     <div 
                         key={lesson.id} 
@@ -558,10 +612,13 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                     </div>
                 ))}
 
-                {/* Empty State */}
+                {/* Styled Empty State */}
                 {dayLessons.length === 0 && !isInputOpen && (
-                    <div className="h-32 flex flex-col items-center justify-center opacity-30 border-2 border-dashed rounded-xl border-zinc-500/20 m-2">
-                        <span className="text-[10px] font-black uppercase text-zinc-500">Sem aulas</span>
+                    <div className={`h-full min-h-[120px] flex flex-col items-center justify-center rounded-2xl m-1 border-2 border-dashed ${isLight ? 'border-zinc-200 bg-zinc-50/50' : 'border-zinc-800 bg-zinc-900/20'}`}>
+                        <div className={`p-4 rounded-full mb-2 ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
+                            <Target size={24} className={`opacity-20 ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`}`} />
+                        </div>
+                        <span className="text-[10px] font-black uppercase tracking-widest opacity-40">Dia Livre</span>
                     </div>
                 )}
 
@@ -613,6 +670,25 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                     </button>
                 )}
             </div>
+
+            {/* Footer Note Area - Fills Visual Void */}
+            <div className={`p-4 border-t flex flex-col gap-2 relative z-10 ${isLight ? 'bg-zinc-50/80 border-zinc-100' : 'bg-zinc-900/40 border-zinc-800'}`}>
+                <div className={`flex items-center gap-2 text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                    <StickyNote size={12} />
+                    <span>Foco do Dia</span>
+                </div>
+                <div className={`flex items-center gap-2 p-2 rounded-xl border transition-all ${
+                    dailyNote ? (isLight ? 'bg-white border-zinc-200' : 'bg-zinc-950 border-zinc-700') : (isLight ? 'bg-transparent border-transparent hover:bg-white hover:border-zinc-200' : 'bg-transparent border-transparent hover:bg-zinc-950 hover:border-zinc-800')
+                }`}>
+                    <PenLine size={12} className={`shrink-0 ${isLight ? 'text-zinc-300' : 'text-zinc-600'}`} />
+                    <input 
+                        value={dailyNote}
+                        onChange={(e) => handleUpdateDailyNote(dayIndex, e.target.value)}
+                        placeholder="Escreva seu objetivo..."
+                        className={`w-full bg-transparent outline-none text-xs font-medium truncate ${isLight ? 'text-zinc-700 placeholder-zinc-400' : 'text-zinc-300 placeholder-zinc-600'}`}
+                    />
+                </div>
+            </div>
         </div>
       </div>
     );
@@ -634,19 +710,33 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
           </div>
         </div>
         
-        <div className="flex gap-2 bg-zinc-900/5 p-1 rounded-xl border border-white/5">
-           <button 
-             onClick={() => setViewMode('grid')}
-             className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${viewMode === 'grid' ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-lg`) : (isLight ? 'text-zinc-500' : 'text-zinc-400')}`}
-           >
-             Grade Horária
-           </button>
-           <button 
-             onClick={() => setViewMode('planner')}
-             className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${viewMode === 'planner' ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-lg`) : (isLight ? 'text-zinc-500' : 'text-zinc-400')}`}
-           >
-             Planejador
-           </button>
+        <div className="flex gap-2">
+            {viewMode === 'planner' && lessons.length > 0 && (
+                <button 
+                    onClick={handleClearWeek}
+                    className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest flex items-center gap-2 border transition-all ${
+                        isLight ? 'border-zinc-200 text-zinc-500 hover:bg-red-50 hover:text-red-500 hover:border-red-200' : 'border-zinc-800 text-zinc-400 hover:bg-red-900/20 hover:text-red-500 hover:border-red-900/50'
+                    }`}
+                    title="Limpar toda a semana"
+                >
+                    <Eraser size={14} /> Limpar Semana
+                </button>
+            )}
+
+            <div className="flex gap-2 bg-zinc-900/5 p-1 rounded-xl border border-white/5">
+                <button 
+                    onClick={() => setViewMode('grid')}
+                    className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${viewMode === 'grid' ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-lg`) : (isLight ? 'text-zinc-500' : 'text-zinc-400')}`}
+                >
+                    Grade Horária
+                </button>
+                <button 
+                    onClick={() => setViewMode('planner')}
+                    className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${viewMode === 'planner' ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-lg`) : (isLight ? 'text-zinc-500' : 'text-zinc-400')}`}
+                >
+                    Planejador
+                </button>
+            </div>
         </div>
 
         {viewMode === 'grid' && (
