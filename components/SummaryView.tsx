@@ -153,23 +153,30 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
   const cumulativeData = useMemo(() => {
     const data = [];
     const today = new Date();
+    // 1. Create array of last 30 dates in CORRECT order (oldest to newest)
+    const dates = [];
+    for (let i = 29; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        dates.push(d);
+    }
+
     let accumulated = 0;
     
-    for (let i = 29; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      const dateStr = d.toISOString().split('T')[0];
-      
-      const daySeconds = state.logs
-        .filter(l => l.date.startsWith(dateStr))
-        .reduce((acc, l) => acc + l.duration, 0);
-      
-      accumulated += daySeconds;
-      data.push({ 
-        date: d.toLocaleDateString(t.locale, { day: '2-digit', month: '2-digit' }), 
-        accumulatedHours: parseFloat((accumulated / 3600).toFixed(1))
-      });
-    }
+    // 2. Iterate chronologically
+    dates.forEach(d => {
+        const dateStr = d.toISOString().split('T')[0];
+        const daySeconds = state.logs
+            .filter(l => l.date.startsWith(dateStr))
+            .reduce((acc, l) => acc + l.duration, 0);
+        
+        accumulated += daySeconds;
+        data.push({ 
+            date: d.toLocaleDateString(t.locale, { day: '2-digit', month: '2-digit' }), 
+            accumulatedHours: parseFloat((accumulated / 3600).toFixed(1))
+        });
+    });
+
     return data;
   }, [state.logs, t.locale]);
 

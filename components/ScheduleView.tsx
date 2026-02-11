@@ -396,15 +396,11 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     let background = "";
     let borderLeftColor = "";
 
-    if (isMinimalist) {
-        background = isLight ? '#f4f4f5' : '#27272a';
-        borderLeftColor = isLight ? '#000' : '#fff';
-    } else {
-        background = event.type === 'study' 
-            ? `linear-gradient(135deg, ${state.subjectColors[event.subject || ''] || primaryColor}40 0%, ${state.subjectColors[event.subject || ''] || primaryColor}20 100%)`
-            : (isLight ? '#f4f4f5' : '#27272a');
-        borderLeftColor = event.type === 'study' ? (state.subjectColors[event.subject || ''] || primaryColor) : (isLight ? '#d4d4d8' : '#52525b');
-    }
+    // Always use color even in minimalist mode for Schedule Grid
+    background = event.type === 'study' 
+        ? `linear-gradient(135deg, ${state.subjectColors[event.subject || ''] || primaryColor}40 0%, ${state.subjectColors[event.subject || ''] || primaryColor}20 100%)`
+        : (isLight ? '#f4f4f5' : '#27272a');
+    borderLeftColor = event.type === 'study' ? (state.subjectColors[event.subject || ''] || primaryColor) : (isLight ? '#d4d4d8' : '#52525b');
 
     return {
       top: `${startMinutes * PIXELS_PER_MINUTE}px`,
@@ -577,7 +573,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                             <GripVertical size={16} />
                         </div>
 
-                        {/* Subject Line Indicator */}
+                        {/* Subject Line Indicator - Always visible even in minimalist */}
                         <div className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full`} style={{ backgroundColor: state.subjectColors[lesson.subject] || (isLight ? '#e4e4e7' : '#27272a') }}></div>
 
                         <div className="flex items-start gap-3 pl-2">

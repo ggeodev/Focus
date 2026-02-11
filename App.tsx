@@ -716,7 +716,19 @@ const App: React.FC = () => {
   const handleUpdateBlocks = useCallback((newBlocks: StudyBlock[]) => {
     updateState(prev => {
         let newSchedule = prev.detailedSchedule || [];
-        // Sync time changes from Focus back to Schedule
+        const prevBlocks = prev.studyBlocks || [];
+
+        // 1. Check for DELETED blocks that had a scheduleId
+        const deletedBlocks = prevBlocks.filter(pb => 
+            pb.scheduleId && !newBlocks.find(nb => nb.id === pb.id)
+        );
+
+        if (deletedBlocks.length > 0) {
+            const deletedScheduleIds = new Set(deletedBlocks.map(b => b.scheduleId));
+            newSchedule = newSchedule.filter(ev => !deletedScheduleIds.has(ev.id));
+        }
+
+        // 2. Sync time changes from Focus back to Schedule
         newBlocks.forEach(block => {
             if (block.scheduleId) {
                 const evtIndex = newSchedule.findIndex(e => e.id === block.scheduleId);

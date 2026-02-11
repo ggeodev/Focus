@@ -66,15 +66,9 @@ const TopicItem = ({
   
   if (stats.total > 0) {
     percentageDisplay = `${stats.percentage}%`;
-    if (isMinimalist) {
-        if (stats.percentage >= 80) statColor = isLight ? 'text-black bg-zinc-200 font-black border-zinc-300' : 'text-white bg-zinc-700 font-black border-zinc-600';
-        else if (stats.percentage >= 50) statColor = isLight ? 'text-zinc-700 bg-zinc-100 border-zinc-200' : 'text-zinc-300 bg-zinc-800 border-zinc-700';
-        else statColor = isLight ? 'text-zinc-400 bg-zinc-50 border-zinc-100' : 'text-zinc-500 bg-zinc-900 border-zinc-800';
-    } else {
-        if (stats.percentage >= 80) statColor = 'text-emerald-600 bg-emerald-100 border-emerald-200';
-        else if (stats.percentage >= 50) statColor = 'text-amber-600 bg-amber-100 border-amber-200';
-        else statColor = 'text-rose-600 bg-rose-100 border-rose-200';
-    }
+    if (stats.percentage >= 80) statColor = 'text-emerald-600 bg-emerald-100 border-emerald-200';
+    else if (stats.percentage >= 50) statColor = 'text-amber-600 bg-amber-100 border-amber-200';
+    else statColor = 'text-rose-600 bg-rose-100 border-rose-200';
   }
 
   return (
@@ -118,8 +112,8 @@ const TopicItem = ({
             <span className="text-xs">{percentageDisplay}</span>
             {stats.total > 0 && (
               <div className="flex items-center gap-2 opacity-80 border-l border-current pl-3">
-                <span className={isMinimalist ? '' : 'text-emerald-500/80'}>C:{stats.correct}</span>
-                <span className={isMinimalist ? '' : 'text-rose-500/80'}>E:{stats.incorrect}</span>
+                <span className="text-emerald-500/80">C:{stats.correct}</span>
+                <span className="text-rose-500/80">E:{stats.incorrect}</span>
               </div>
             )}
          </div>
@@ -381,9 +375,8 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                       </div>
                       <div className="flex flex-col">
                         <div className="flex items-center gap-3">
-                          {!isMin && (
-                            <div className="w-3 h-3 rounded-full shadow-sm ring-2 ring-offset-2 ring-offset-transparent" style={{ backgroundColor: subjectColor, '--tw-ring-color': subjectColor } as React.CSSProperties} />
-                          )}
+                          {/* Force colors even in minimalist mode as requested */}
+                          <div className="w-3 h-3 rounded-full shadow-sm ring-2 ring-offset-2 ring-offset-transparent" style={{ backgroundColor: subjectColor, '--tw-ring-color': subjectColor } as React.CSSProperties} />
                           <h3 className={`text-xl font-black truncate ${isLight ? 'text-slate-800' : 'text-zinc-100'}`}>{s}</h3>
                           {isPassive && <span className="text-[9px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 uppercase tracking-widest font-bold">Passiva</span>}
                         </div>
@@ -398,9 +391,8 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                         <button onClick={() => onToggleSubjectPassive(s)} className={`p-2 rounded-lg transition-all ${isLight ? 'hover:bg-white text-zinc-400 hover:text-zinc-600' : 'hover:bg-zinc-800 text-zinc-600 hover:text-zinc-400'}`} title={isPassive ? "Ativar" : "Desativar"}>
                           {isPassive ? <Eye size={18} /> : <EyeOff size={18} />}
                         </button>
-                        {!isMin && (
-                          <button onClick={() => setColorPickerOpen(colorPickerOpen === s ? null : s)} className={`p-2 rounded-lg transition-all ${isLight ? 'hover:bg-white text-zinc-400 hover:text-zinc-600' : 'hover:bg-zinc-800 text-zinc-600 hover:text-zinc-400'}`}><Palette size={18} /></button>
-                        )}
+                        {/* Always show color picker as colors should be visible in minimalist mode now */}
+                        <button onClick={() => setColorPickerOpen(colorPickerOpen === s ? null : s)} className={`p-2 rounded-lg transition-all ${isLight ? 'hover:bg-white text-zinc-400 hover:text-zinc-600' : 'hover:bg-zinc-800 text-zinc-600 hover:text-zinc-400'}`}><Palette size={18} /></button>
                         <button onClick={() => { setEditingId(s); setEditValue(s); }} className={`p-2 rounded-lg transition-all ${isLight ? 'hover:bg-white text-zinc-400 hover:text-zinc-600' : 'hover:bg-zinc-800 text-zinc-600 hover:text-zinc-400'}`}><Edit3 size={18} /></button>
                       </div>
                       <button onClick={() => onDeleteSubject(s)} className={`p-3 rounded-xl transition-all ${isLight ? 'hover:bg-red-50 text-red-300 hover:text-red-500' : 'hover:bg-red-900/20 text-zinc-700 hover:text-red-500'}`}><Trash2 size={18} /></button>
@@ -410,7 +402,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
               </div>
 
               {/* Color Picker */}
-              {colorPickerOpen === s && !isMin && (
+              {colorPickerOpen === s && (
                 <div className={`p-6 border-t border-b flex flex-wrap gap-3 justify-center animate-slide-down ${isLight ? 'bg-slate-50 border-zinc-100' : 'bg-zinc-900/50 border-zinc-800'}`}>
                   {COLOR_PALETTE.map(color => (
                     <button key={color} onClick={() => { onSetColor(s, color); setColorPickerOpen(null); }} className={`w-10 h-10 rounded-full border-4 transition-transform hover:scale-110 ${subjectColor === color ? 'border-white scale-110 shadow-lg' : 'border-transparent'}`} style={{ backgroundColor: color }} />

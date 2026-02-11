@@ -1,6 +1,6 @@
 
-import React, { useMemo } from 'react';
-import { Clock, Activity, Flame, Calendar, TrendingUp, CheckCircle2, Sprout, Trees, Flower2, Leaf, ArrowRight, Zap, ListTodo, CheckSquare } from 'lucide-react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { Clock, Activity, Flame, Calendar, TrendingUp, CheckCircle2, Sprout, Trees, Flower2, Leaf, ArrowRight, Zap, ListTodo, CheckSquare, Cloud, Sun, Moon, Star, Trophy } from 'lucide-react';
 import { StudyLog, QuestionData, QuestionLog, ScheduleEvent, WeeklyLesson } from '../types';
 import { formatTimeShort, getTodayISO, toLocalISO, calculateStreak } from '../utils';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
@@ -10,7 +10,7 @@ interface DashboardProps {
   subjects: string[];
   questions?: Record<string, QuestionData>;
   questionLogs?: QuestionLog[];
-  detailedSchedule?: ScheduleEvent[]; // Adicionado para compatibilidade, embora não usado diretamente neste componente mais
+  detailedSchedule?: ScheduleEvent[]; 
   weeklyLessons?: WeeklyLesson[];
   onToggleLesson?: (id: string) => void;
   username?: string;
@@ -20,76 +20,141 @@ interface DashboardProps {
   isMinimalist?: boolean;
 }
 
-// --- FOCUS TREE VISUAL COMPONENT ---
-const FocusTree = ({ hours, primaryColor, isLight, isMinimalist }: { hours: number, primaryColor: string, isLight: boolean, isMinimalist?: boolean }) => {
+// --- FOCUS SCENE COMPONENT ---
+const FocusScene = ({ hours, isLight, isMinimalist, primaryColor, isAllDone }: { hours: number, isLight: boolean, isMinimalist?: boolean, primaryColor: string, isAllDone: boolean }) => {
     // Stages: 0 (Seed), 1 (Sprout), 2 (Sapling), 3 (Tree), 4 (Bloom)
     const stage = hours < 1 ? 0 : hours < 2 ? 1 : hours < 4 ? 2 : hours < 6 ? 3 : 4;
+    const [mounted, setMounted] = useState(false);
     
-    const colorClass = isMinimalist ? (isLight ? 'stroke-black fill-black' : 'stroke-white fill-white') : `stroke-${primaryColor}-500 fill-${primaryColor}-500`;
-    const foliageColor = isMinimalist ? (isLight ? 'fill-zinc-800' : 'fill-zinc-200') : `fill-${primaryColor}-400`;
+    useEffect(() => { setMounted(true); }, []);
+
+    // Colors
+    let skyGradient = isMinimalist 
+        ? (isLight ? 'bg-zinc-50' : 'bg-zinc-900') 
+        : (isLight ? 'bg-gradient-to-b from-sky-300 via-sky-100 to-white' : 'bg-gradient-to-b from-indigo-950 via-purple-900 to-slate-900');
     
+    // Celebration Gradient
+    if (isAllDone && !isMinimalist) {
+        skyGradient = isLight 
+            ? 'bg-gradient-to-b from-amber-200 via-orange-100 to-white' 
+            : 'bg-gradient-to-b from-purple-900 via-amber-900 to-slate-900';
+    }
+    
+    const groundColor = isMinimalist 
+        ? (isLight ? '#e4e4e7' : '#27272a') 
+        : (isLight ? '#dcfce7' : '#0f172a'); // Light: green-ish, Dark: dark-slate
+
+    const sunMoonColor = isMinimalist 
+        ? (isLight ? 'text-zinc-400' : 'text-zinc-600') 
+        : (isAllDone ? 'text-amber-300' : (isLight ? 'text-amber-400' : 'text-indigo-200'));
+
+    // Tree Colors
+    const trunkColor = isMinimalist ? (isLight ? '#52525b' : '#a1a1aa') : '#854d0e';
+    let leafColor = isMinimalist ? (isLight ? '#71717a' : '#52525b') : (stage === 4 ? '#10b981' : '#22c55e');
+    if (isAllDone && !isMinimalist) leafColor = '#fbbf24'; // Gold leaves if done
+
     return (
-        <div className="relative w-full h-[180px] flex items-end justify-center overflow-hidden">
-            {/* Ground Line */}
-            <div className={`absolute bottom-0 w-full h-1 rounded-full ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'}`}></div>
-            
-            {/* SVG Tree Generator */}
-            <svg width="200" height="180" viewBox="0 0 200 180" className="drop-shadow-xl transition-all duration-1000 ease-in-out">
-                {/* Stage 0: Seed */}
-                {stage === 0 && (
-                    <g className="animate-fade-in">
-                        <circle cx="100" cy="175" r="4" className={isMinimalist ? (isLight ? 'fill-black' : 'fill-white') : 'fill-amber-700'} />
-                        <path d="M100 175 Q100 165 105 160" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#10b981'} strokeWidth="2" fill="none" />
-                        <path d="M105 160 Q110 155 115 160 Q105 165 105 160" className={isMinimalist ? (isLight ? 'fill-black' : 'fill-white') : 'fill-emerald-500'} />
-                    </g>
+        <div className={`absolute inset-0 w-full h-full overflow-hidden ${skyGradient} transition-colors duration-1000 -z-10 rounded-[3rem]`}>
+            {/* Celestial Body */}
+            <div className={`absolute top-10 right-10 transition-all duration-1000 ${mounted ? 'translate-y-0 opacity-100' : '-translate-y-10 opacity-0'}`}>
+                {isLight && !isMinimalist ? (
+                    <Sun size={64} className={`${sunMoonColor} animate-pulse-slow`} fill="currentColor" />
+                ) : (
+                    isMinimalist ? <div className={`w-16 h-16 rounded-full border-2 ${isLight ? 'border-zinc-300' : 'border-zinc-700'}`} /> : <Moon size={64} className={`${sunMoonColor} animate-pulse-slow`} fill="currentColor" />
                 )}
+            </div>
 
-                {/* Stage 1: Sprout */}
-                {stage >= 1 && (
-                    <g className="origin-bottom transition-transform duration-700">
-                        <path d="M100 180 Q100 140 100 130" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#10b981'} strokeWidth="4" fill="none" />
-                        <path d="M100 130 Q80 110 70 120 Q90 130 100 130" className={isMinimalist ? (isLight ? 'fill-black' : 'fill-white') : 'fill-emerald-500'} />
-                        <path d="M100 130 Q120 110 130 120 Q110 130 100 130" className={isMinimalist ? (isLight ? 'fill-black' : 'fill-white') : 'fill-emerald-500'} />
-                    </g>
-                )}
+            {/* Clouds / Stars */}
+            {!isMinimalist && (
+                <>
+                    {isLight ? (
+                        <>
+                            <Cloud size={48} className="absolute top-20 left-[10%] text-white/60 animate-float-slow" fill="currentColor" />
+                            <Cloud size={32} className="absolute top-32 left-[60%] text-white/40 animate-float-slower" fill="currentColor" />
+                        </>
+                    ) : (
+                        <>
+                            <Star size={12} className="absolute top-16 left-[20%] text-white/40 animate-twinkle" fill="currentColor" />
+                            <Star size={8} className="absolute top-32 left-[70%] text-white/20 animate-twinkle-delay" fill="currentColor" />
+                            <Star size={10} className="absolute top-10 left-[50%] text-white/30 animate-twinkle" fill="currentColor" />
+                        </>
+                    )}
+                </>
+            )}
 
-                {/* Stage 2: Sapling */}
-                {stage >= 2 && (
-                    <g className="origin-bottom transition-transform duration-700">
-                        <path d="M100 180 Q95 140 100 100" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#8b5a2b'} strokeWidth="6" fill="none" />
-                        <path d="M100 140 Q120 120 130 110" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#8b5a2b'} strokeWidth="4" fill="none" />
-                        <circle cx="100" cy="90" r="25" className={`${foliageColor} opacity-80`} />
-                        <circle cx="130" cy="110" r="15" className={`${foliageColor} opacity-70`} />
-                        <circle cx="70" cy="110" r="15" className={`${foliageColor} opacity-70`} />
-                    </g>
-                )}
+            {/* Fireworks / Particles for Celebration */}
+            {isAllDone && !isMinimalist && (
+                <div className="absolute inset-0 pointer-events-none">
+                    <div className="absolute top-1/4 left-1/4 w-2 h-2 bg-yellow-400 rounded-full animate-ping"></div>
+                    <div className="absolute top-1/3 right-1/4 w-2 h-2 bg-amber-500 rounded-full animate-ping animation-delay-200"></div>
+                    <div className="absolute top-1/2 left-1/2 w-3 h-3 bg-white rounded-full animate-ping animation-delay-500"></div>
+                </div>
+            )}
 
-                {/* Stage 3: Full Tree */}
-                {stage >= 3 && (
-                    <g className="origin-bottom transition-transform duration-700">
-                        <path d="M100 180 Q90 120 100 60" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#5d4037'} strokeWidth="8" fill="none" />
-                        <path d="M100 120 Q130 100 150 90" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#5d4037'} strokeWidth="5" fill="none" />
-                        <path d="M100 100 Q60 90 50 80" stroke={isMinimalist ? (isLight ? 'black' : 'white') : '#5d4037'} strokeWidth="5" fill="none" />
-                        
-                        {/* Foliage */}
-                        <circle cx="100" cy="50" r="40" className={`${foliageColor}`} />
-                        <circle cx="140" cy="80" r="30" className={`${foliageColor} opacity-90`} />
-                        <circle cx="60" cy="70" r="35" className={`${foliageColor} opacity-90`} />
-                        <circle cx="100" cy="80" r="30" className={`${foliageColor} opacity-80`} />
-                    </g>
-                )}
+            {/* Background Hills */}
+            <div className="absolute bottom-0 left-0 right-0 h-32 opacity-100">
+                <svg viewBox="0 0 1440 320" className="absolute bottom-0 w-full h-full preserve-3d" preserveAspectRatio="none">
+                    <path fill={groundColor} fillOpacity="1" d="M0,224L48,213.3C96,203,192,181,288,181.3C384,181,480,203,576,224C672,245,768,267,864,261.3C960,256,1056,224,1152,197.3C1248,171,1344,149,1392,138.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
+                </svg>
+            </div>
 
-                {/* Stage 4: Bloom (Golden) */}
-                {stage >= 4 && (
-                    <g>
-                        {/* Golden Aura/Fruits */}
-                        <circle cx="100" cy="50" r="5" fill="#fbbf24" className="animate-pulse" />
-                        <circle cx="130" cy="70" r="4" fill="#fbbf24" className="animate-pulse animation-delay-200" />
-                        <circle cx="70" cy="60" r="4" fill="#fbbf24" className="animate-pulse animation-delay-500" />
-                        <circle cx="100" cy="20" r="3" fill="#fbbf24" className="animate-pulse animation-delay-700" />
-                    </g>
-                )}
-            </svg>
+            {/* The Tree */}
+            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center">
+                <svg width="240" height="240" viewBox="0 0 200 200" className={`drop-shadow-2xl transition-all duration-1000 ${mounted ? 'scale-100 opacity-100' : 'scale-90 opacity-0'}`}>
+                    {/* Stage 0: Seed */}
+                    {stage === 0 && (
+                        <g>
+                            <circle cx="100" cy="190" r="4" fill={trunkColor} />
+                            <path d="M100 190 Q100 180 105 175" stroke={leafColor} strokeWidth="2" fill="none" />
+                            <path d="M105 175 Q110 170 115 175 Q105 180 105 175" fill={leafColor} />
+                        </g>
+                    )}
+
+                    {/* Stage 1: Sprout */}
+                    {stage >= 1 && (
+                        <g className="origin-bottom transition-transform duration-700">
+                            <path d="M100 200 Q100 160 100 150" stroke={trunkColor} strokeWidth="4" fill="none" />
+                            <path d="M100 150 Q80 130 70 140 Q90 150 100 150" fill={leafColor} />
+                            <path d="M100 150 Q120 130 130 140 Q110 150 100 150" fill={leafColor} />
+                        </g>
+                    )}
+
+                    {/* Stage 2: Sapling */}
+                    {stage >= 2 && (
+                        <g className="origin-bottom transition-transform duration-700">
+                            <path d="M100 200 Q95 160 100 120" stroke={trunkColor} strokeWidth="6" fill="none" />
+                            <path d="M100 160 Q120 140 130 130" stroke={trunkColor} strokeWidth="4" fill="none" />
+                            <circle cx="100" cy="110" r="25" fill={leafColor} fillOpacity="0.8" />
+                            <circle cx="130" cy="130" r="15" fill={leafColor} fillOpacity="0.7" />
+                            <circle cx="70" cy="130" r="15" fill={leafColor} fillOpacity="0.7" />
+                        </g>
+                    )}
+
+                    {/* Stage 3: Full Tree */}
+                    {stage >= 3 && (
+                        <g className="origin-bottom transition-transform duration-700">
+                            <path d="M100 200 Q90 140 100 80" stroke={trunkColor} strokeWidth="8" fill="none" />
+                            <path d="M100 140 Q130 120 150 110" stroke={trunkColor} strokeWidth="5" fill="none" />
+                            <path d="M100 120 Q60 110 50 100" stroke={trunkColor} strokeWidth="5" fill="none" />
+                            
+                            <circle cx="100" cy="70" r="40" fill={leafColor} />
+                            <circle cx="140" cy="100" r="30" fill={leafColor} fillOpacity="0.9" />
+                            <circle cx="60" cy="90" r="35" fill={leafColor} fillOpacity="0.9" />
+                            <circle cx="100" cy="100" r="30" fill={leafColor} fillOpacity="0.8" />
+                        </g>
+                    )}
+
+                    {/* Stage 4: Bloom (Golden) or Celebration */}
+                    {(stage >= 4 || isAllDone) && !isMinimalist && (
+                        <g>
+                            <circle cx="100" cy="70" r="5" fill="#fbbf24" className="animate-pulse" />
+                            <circle cx="130" cy="90" r="4" fill="#fbbf24" className="animate-pulse animation-delay-200" />
+                            <circle cx="70" cy="80" r="4" fill="#fbbf24" className="animate-pulse animation-delay-500" />
+                            <circle cx="100" cy="40" r="3" fill="#fbbf24" className="animate-pulse animation-delay-700" />
+                        </g>
+                    )}
+                </svg>
+            </div>
         </div>
     );
 };
@@ -115,30 +180,35 @@ const Dashboard: React.FC<DashboardProps> = ({
   const totalSecToday = logsToday.reduce((a, b) => a + b.duration, 0);
   const totalHoursToday = totalSecToday / 3600;
 
+  // Quote Logic
+  const randomQuote = useMemo(() => {
+    const quotes = t.motivationQuotes || ["Foco é poder.", "Constância gera resultados."];
+    return quotes[Math.floor(Math.random() * quotes.length)];
+  }, [t.motivationQuotes]);
+
   // --- LÓGICA DO JARDIM DO FOCO ---
   const getGrowthStage = (seconds: number) => {
     const hours = seconds / 3600;
-    if (hours === 0) return { stage: 'Semente', icon: Leaf, color: 'text-zinc-400', message: 'Plante seu foco hoje.' };
-    if (hours < 1) return { stage: 'Broto', icon: Sprout, color: 'text-emerald-400', message: 'O começo do crescimento.' };
-    if (hours < 3) return { stage: 'Muda', icon: Flower2, color: 'text-emerald-500', message: 'Criando raízes fortes.' };
-    if (hours < 5) return { stage: 'Árvore', icon: Trees, color: 'text-green-600', message: 'Sólido e consistente.' };
-    return { stage: 'Floresta', icon: Zap, color: 'text-amber-400', message: 'Performance Lendária!' };
+    if (hours === 0) return { stage: 'Semente', message: 'Plante seu foco hoje.' };
+    if (hours < 1) return { stage: 'Broto', message: 'O começo do crescimento.' };
+    if (hours < 3) return { stage: 'Muda', message: 'Criando raízes fortes.' };
+    if (hours < 5) return { stage: 'Árvore', message: 'Sólido e consistente.' };
+    return { stage: 'Floresta', message: 'Performance Lendária!' };
   };
 
   const growth = getGrowthStage(totalSecToday);
-  const GrowthIcon = growth.icon;
 
   // --- LÓGICA DO PLANEJADOR DE HOJE ---
-  const todayLessons = useMemo(() => {
+  const todayLessonsAll = useMemo(() => {
     const currentDayIndex = new Date().getDay();
-    return weeklyLessons
-      .filter(l => l.dayIndex === currentDayIndex)
-      .sort((a, b) => {
-        // Sort: Incomplete first, then Completed
-        if (a.completed === b.completed) return 0;
-        return a.completed ? 1 : -1;
-      });
+    return weeklyLessons.filter(l => l.dayIndex === currentDayIndex);
   }, [weeklyLessons]);
+
+  const todayLessonsPending = useMemo(() => {
+    return todayLessonsAll.filter(l => !l.completed);
+  }, [todayLessonsAll]);
+
+  const isAllDone = todayLessonsAll.length > 0 && todayLessonsPending.length === 0;
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -235,44 +305,70 @@ const Dashboard: React.FC<DashboardProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         
         {/* Banner Principal com Jardim do Foco */}
-        <div className={`lg:col-span-2 relative p-8 md:p-10 overflow-hidden transition-all duration-500 group flex flex-col justify-between h-full ${
+        <div className={`lg:col-span-2 relative p-8 md:p-10 overflow-hidden transition-all duration-500 group flex flex-col justify-between h-full min-h-[300px] ${
             isMinimalist 
             ? `border ${isLight ? 'bg-white border-zinc-200' : 'bg-black border-zinc-800'}` 
             : `rounded-[3rem] shadow-2xl ${isLight ? 'bg-white' : 'glass-panel'}`
         }`}>
-            {!isMinimalist && (
-                <div className={`absolute top-0 right-0 w-[400px] h-[400px] bg-gradient-to-br from-${primaryColor}-500/30 to-purple-500/30 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/4 pointer-events-none animate-pulse`}></div>
-            )}
+            {/* Background Scene */}
+            <FocusScene 
+                hours={totalHoursToday} 
+                primaryColor={primaryColor} 
+                isLight={isLight} 
+                isMinimalist={isMinimalist} 
+                isAllDone={isAllDone}
+            />
             
             <div className="relative z-10 flex justify-between items-start">
                 <div className="flex flex-col gap-2">
-                    <h1 className={`font-display text-3xl md:text-5xl font-black tracking-tighter ${isLight ? 'text-zinc-900' : 'text-white'}`}>
-                    {t.welcome}, {username.trim().replace(/\.+$/, '')}
+                    <h1 className={`font-display text-3xl md:text-5xl font-black tracking-tighter ${
+                        isMinimalist 
+                            ? (isLight ? 'text-zinc-900' : 'text-white') 
+                            : (isLight ? 'text-slate-800 drop-shadow-sm' : 'text-white drop-shadow-md')
+                    }`}>
+                    {isAllDone && !isMinimalist ? "Dia Conquistado!" : `${t.welcome}, ${username.trim().replace(/\.+$/, '')}`}
                     </h1>
-                    <p className={`text-base md:text-lg font-medium tracking-wide flex items-center gap-2 ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                        {growth.message}
+                    <p className={`text-base md:text-lg font-bold tracking-wide flex items-center gap-2 ${
+                        isMinimalist 
+                            ? (isLight ? 'text-zinc-500' : 'text-zinc-400') 
+                            : (isLight ? 'text-slate-600' : 'text-zinc-300')
+                    }`}>
+                        {isAllDone && !isMinimalist ? "Missão cumprida. Hora de descansar." : growth.message}
                     </p>
                 </div>
                 
-                {/* Minimalist Date Badge */}
-                <div className={`px-5 py-2.5 rounded-xl border text-xs font-bold uppercase tracking-widest flex items-center gap-2 ${isLight ? 'bg-zinc-100 text-zinc-500 border-zinc-200' : 'bg-zinc-900 text-zinc-400 border-zinc-800'}`}>
+                {/* Date Badge */}
+                <div className={`px-4 py-2 rounded-2xl border text-xs font-black uppercase tracking-widest flex items-center gap-2 backdrop-blur-md ${
+                    isMinimalist 
+                        ? (isLight ? 'bg-zinc-100/50 border-zinc-200 text-zinc-500' : 'bg-zinc-900/50 border-zinc-800 text-zinc-400') 
+                        : (isLight ? 'bg-white/40 border-white/50 text-slate-600' : 'bg-black/30 border-white/10 text-white')
+                }`}>
                     <Calendar size={14} />
                     {new Date().toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric' })}
                 </div>
             </div>
 
-            {/* Tree Section (Fills empty space) */}
-            <div className="flex-1 flex flex-col justify-end items-center mt-8 relative z-10 min-h-[150px]">
-                <FocusTree 
-                    hours={totalHoursToday} 
-                    primaryColor={primaryColor} 
-                    isLight={isLight} 
-                    isMinimalist={isMinimalist} 
-                />
+            {/* Floating Quote in the "Sky" - Fills Empty Space */}
+            <div className={`flex-1 flex flex-col ${isAllDone && !isMinimalist ? 'justify-start pt-12' : 'justify-center'} items-start relative z-10 pl-2`}>
+               {!isMinimalist && !isAllDone && (
+                   <div className={`max-w-md p-4 rounded-2xl backdrop-blur-sm border transition-all hover:scale-105 ${
+                       isLight ? 'bg-white/30 border-white/40 text-slate-700' : 'bg-black/20 border-white/10 text-zinc-200'
+                   }`}>
+                       <p className="text-xs md:text-sm font-bold italic leading-relaxed">
+                           "{randomQuote}"
+                       </p>
+                   </div>
+               )}
+               {isAllDone && !isMinimalist && (
+                   <div className="max-w-md p-4 bg-white/20 backdrop-blur-lg border border-white/30 rounded-2xl text-center animate-slide-up">
+                       <Trophy size={32} className="text-yellow-400 mx-auto mb-2 animate-bounce" fill="currentColor" />
+                       <p className="text-sm font-black uppercase tracking-widest text-white drop-shadow-md">Todas as tarefas concluídas!</p>
+                   </div>
+               )}
             </div>
         </div>
 
-        {/* Card "Planejador de Hoje" (Substituindo "A Seguir") */}
+        {/* Card "Planejador de Hoje" */}
         <div className={`p-8 rounded-[2.5rem] border relative overflow-hidden flex flex-col h-full min-h-[400px] ${
             isMinimalist
                 ? (isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800')
@@ -281,16 +377,16 @@ const Dashboard: React.FC<DashboardProps> = ({
             <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2 text-zinc-500">
                     <ListTodo size={18} />
-                    <span className="text-xs font-black uppercase tracking-widest">Planejador de Hoje</span>
+                    <span className="text-xs font-black uppercase tracking-widest">A Fazer Hoje</span>
                 </div>
                 <span className={`text-[10px] font-bold px-2 py-1 rounded ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
-                    {todayLessons.filter(l => l.completed).length}/{todayLessons.length}
+                    {todayLessonsAll.length - todayLessonsPending.length}/{todayLessonsAll.length}
                 </span>
             </div>
 
             <div className="flex-1 overflow-y-auto custom-scrollbar -mr-2 pr-2 space-y-2">
-                {todayLessons.length > 0 ? (
-                    todayLessons.map(lesson => (
+                {todayLessonsPending.length > 0 ? (
+                    todayLessonsPending.map(lesson => (
                         <div 
                             key={lesson.id} 
                             onClick={() => onToggleLesson && onToggleLesson(lesson.id)}
@@ -305,7 +401,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                                     ? (isMinimalist ? (isLight ? 'text-zinc-400' : 'text-zinc-500') : 'text-emerald-500')
                                     : (isLight ? 'text-zinc-300 group-hover:text-zinc-400' : 'text-zinc-600 group-hover:text-zinc-500')
                             }`}>
-                                {lesson.completed ? <CheckSquare size={16} /> : <div className="w-4 h-4 rounded border-2 border-current" />}
+                                <div className="w-4 h-4 rounded border-2 border-current" />
                             </div>
                             <div className="flex-1 min-w-0">
                                 <p className={`text-[10px] font-black uppercase tracking-wider mb-0.5 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
@@ -322,9 +418,18 @@ const Dashboard: React.FC<DashboardProps> = ({
                         </div>
                     ))
                 ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center opacity-40 h-full min-h-[100px]">
-                        <CheckCircle2 size={32} className="mb-2 text-zinc-500" />
-                        <p className="text-xs font-bold uppercase tracking-widest">Nada planejado para hoje.</p>
+                    <div className="flex-1 flex flex-col items-center justify-center text-center h-full min-h-[100px]">
+                        {todayLessonsAll.length > 0 ? (
+                            <>
+                                <CheckCircle2 size={32} className={isMinimalist ? "text-zinc-500" : "text-emerald-500"} />
+                                <p className="text-xs font-bold uppercase tracking-widest mt-2">Tudo Feito!</p>
+                            </>
+                        ) : (
+                            <>
+                                <ListTodo size={32} className="mb-2 text-zinc-500 opacity-20" />
+                                <p className="text-xs font-bold uppercase tracking-widest opacity-40">Nada planejado.</p>
+                            </>
+                        )}
                     </div>
                 )}
             </div>
