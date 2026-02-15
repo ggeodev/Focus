@@ -349,7 +349,7 @@ const Dashboard: React.FC<DashboardProps> = ({
             </div>
 
             {/* Floating Quote in the "Sky" - Fills Empty Space */}
-            <div className={`flex-1 flex flex-col ${isAllDone && !isMinimalist ? 'justify-start pt-12' : 'justify-center'} items-start relative z-10 pl-2`}>
+            <div className={`flex-1 flex flex-col ${isAllDone && !isMinimalist ? 'justify-start pt-4' : 'justify-center'} items-start relative z-10 pl-2`}>
                {!isMinimalist && !isAllDone && (
                    <div className={`max-w-md p-4 rounded-2xl backdrop-blur-sm border transition-all hover:scale-105 ${
                        isLight ? 'bg-white/30 border-white/40 text-slate-700' : 'bg-black/20 border-white/10 text-zinc-200'
@@ -360,7 +360,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                    </div>
                )}
                {isAllDone && !isMinimalist && (
-                   <div className="max-w-md p-4 bg-white/20 backdrop-blur-lg border border-white/30 rounded-2xl text-center animate-slide-up">
+                   <div className="max-w-md p-4 bg-white/20 backdrop-blur-lg border border-white/30 rounded-2xl text-center animate-slide-up mt-2">
                        <Trophy size={32} className="text-yellow-400 mx-auto mb-2 animate-bounce" fill="currentColor" />
                        <p className="text-sm font-black uppercase tracking-widest text-white drop-shadow-md">Todas as tarefas concluídas!</p>
                    </div>
