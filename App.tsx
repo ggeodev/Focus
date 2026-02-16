@@ -216,17 +216,57 @@ const App: React.FC = () => {
     }
   }, [volume, activeSound]);
 
-  // --- SHORTCUT LISTENER (Command Palette) ---
+  // --- SHORTCUT LISTENER (Command Palette & Navigation) ---
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // 1. Command Palette (Ctrl+K)
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         setIsCommandPaletteOpen(prev => !prev);
+        return;
+      }
+
+      // 2. Global Navigation Shortcuts (Shift + Key)
+      // Ignore if user is typing
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName) || (e.target as HTMLElement).isContentEditable) {
+        return;
+      }
+
+      if (e.shiftKey) {
+        const key = e.key.toUpperCase();
+        switch (key) {
+          case 'R':
+            setActiveTab('roteiros');
+            break;
+          case 'M':
+            setActiveTab('subjects_manage');
+            break;
+          case 'T':
+            setActiveTab('focus');
+            break;
+          case 'C':
+            setActiveTab('cronograma');
+            updateState(prev => ({
+              ...prev,
+              scheduleConfig: { ...(prev.scheduleConfig || { viewMode: 'grid', plannerScrollPos: 0 }), viewMode: 'grid' }
+            }));
+            break;
+          case 'P':
+            setActiveTab('cronograma');
+            updateState(prev => ({
+              ...prev,
+              scheduleConfig: { ...(prev.scheduleConfig || { viewMode: 'grid', plannerScrollPos: 0 }), viewMode: 'planner' }
+            }));
+            break;
+          case 'D':
+            setActiveTab('dashboard');
+            break;
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, []); // Remove dependency on updateState to avoid re-attaching, since updateState is stable (useCallback)
 
 
   // --- TIMER STATE ---
@@ -511,43 +551,12 @@ const App: React.FC = () => {
           playAlarm();
           
           if (pomoState === 'work') {
-            const sessionDuration = pomoPreset * 60; 
-            
-            const newLog: StudyLog = {
-                id: Date.now(),
-                date: new Date().toISOString(),
-                subject: selectedSubject || 'Geral',
-                topic: selectedTopic,
-                duration: sessionDuration,
-                type: 'Pomodoro'
-            };
-
-            updateState(prev => ({
-                ...prev,
-                logs: [...prev.logs, newLog],
-                questions: {
-                    ...prev.questions,
-                    [newLog.subject]: {
-                        correct: (prev.questions[newLog.subject]?.correct || 0) + Number(sessionCorrect),
-                        incorrect: (prev.questions[newLog.subject]?.incorrect || 0) + Number(sessionIncorrect)
-                    }
-                }
-            }));
-            
-            if (activeBlockId) {
-                completeActiveBlock();
-            }
-
-            setPomoState('break');
-            const breakSeconds = breakPreset * 60;
-            setPomoTimeLeft(breakSeconds);
-            pomoTargetRef.current = Date.now() + (breakSeconds * 1000);
-            
-            setSessionCorrect(0);
-            setSessionIncorrect(0);
-            setPomoActive(true); 
-            
+            // STOP at 0 and wait for user decision
+            setPomoActive(false);
+            setPomoTimeLeft(0);
+            pomoTargetRef.current = null;
           } else {
+            // BREAK ENDED - Reset to work automatically
             setPomoTimeLeft(0);
             setPomoState('work');
             setPomoTimeLeft(pomoPreset * 60);
@@ -584,6 +593,65 @@ const App: React.FC = () => {
       }
     }
   }, [activeBlockId, appData.studyBlocks]);
+
+  // --- ACTIONS FOR POMODORO FINISH ---
+  const handleFinishPomo = useCallback(() => {
+    const sessionDuration = pomoPreset * 60; 
+    const newLog: StudyLog = {
+        id: Date.now(),
+        date: new Date().toISOString(),
+        subject: selectedSubject || 'Geral',
+        topic: selectedTopic,
+        duration: sessionDuration,
+        type: 'Pomodoro'
+    };
+
+    updateState(prev => ({
+        ...prev,
+        logs: [...prev.logs, newLog],
+        questions: {
+            ...prev.questions,
+            [newLog.subject]: {
+                correct: (prev.questions[newLog.subject]?.correct || 0) + Number(sessionCorrect),
+                incorrect: (prev.questions[newLog.subject]?.incorrect || 0) + Number(sessionIncorrect)
+            }
+        }
+    }));
+    
+    if (activeBlockId) {
+        completeActiveBlock();
+    }
+
+    // Switch to Break
+    setPomoState('break');
+    const breakSeconds = breakPreset * 60;
+    setPomoTimeLeft(breakSeconds);
+    // Don't auto-start break, let user click start if they want? Or auto-start.
+    // Usually auto-start break is convenient after clicking "Finish".
+    pomoTargetRef.current = Date.now() + (breakSeconds * 1000);
+    setPomoActive(true); 
+    
+    setSessionCorrect(0);
+    setSessionIncorrect(0);
+  }, [pomoPreset, breakPreset, selectedSubject, selectedTopic, sessionCorrect, sessionIncorrect, activeBlockId, completeActiveBlock, updateState]);
+
+  const handleContinueFocus = useCallback(() => {
+    // 1. Switch to stopwatch
+    setTimerMode('stopwatch');
+    // 2. Set accumulated time to the pomodoro duration (so it counts UP from there)
+    const durationSoFar = pomoPreset * 60;
+    setStopwatchTime(durationSoFar);
+    // 3. Set start ref so the interval calculates correctly
+    // now - startRef = stopwatchTime  =>  startRef = now - stopwatchTime
+    stopwatchStartRef.current = Date.now() - (durationSoFar * 1000);
+    // 4. Start
+    setStopwatchActive(true);
+    // 5. Reset Pomo state for next time (in background)
+    setPomoState('work');
+    setPomoTimeLeft(pomoPreset * 60);
+    pomoTargetRef.current = null;
+    setPomoActive(false);
+  }, [pomoPreset]);
 
   const onSaveSession = useCallback(() => {
     if (timerMode === 'pomodoro' && pomoState === 'break') {
@@ -935,6 +1003,8 @@ const App: React.FC = () => {
               onSaveSession={onSaveSession}
               onStartBreak={() => { setPomoState('break'); setPomoTimeLeft(breakPreset * 60); setPomoActive(true); }}
               onReset={handleResetTimer}
+              onFinishPomo={handleFinishPomo}
+              onContinueFocus={handleContinueFocus}
               activeBlockId={activeBlockId}
               setActiveBlockId={setActiveBlockId}
               activeSound={activeSound}

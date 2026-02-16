@@ -1,6 +1,5 @@
-
 import React, { useState, useEffect } from 'react';
-import { Save, Check, X, Clock, Coffee, BookOpen, ListTodo, Plus, Play, Pause, RotateCcw, MonitorPlay, Maximize2, Minimize2, CloudRain, VolumeX, SkipForward, Youtube, Search, ChevronDown, MoreVertical, CheckCircle2, Trash2, Volume2 } from 'lucide-react';
+import { Save, Check, X, Clock, Coffee, BookOpen, ListTodo, Plus, Play, Pause, RotateCcw, MonitorPlay, Maximize2, Minimize2, CloudRain, VolumeX, SkipForward, Youtube, Search, ChevronDown, MoreVertical, CheckCircle2, Trash2, Volume2, ArrowRight, Zap } from 'lucide-react';
 import { TimerMode, PomoState, StudyBlock } from '../types';
 import { formatTime } from '../utils';
 
@@ -47,6 +46,8 @@ export interface FocusTimerProps {
   onSaveSession: () => void;
   onStartBreak?: () => void;
   onReset: () => void;
+  onFinishPomo?: () => void; // New
+  onContinueFocus?: () => void; // New
   
   activeBlockId: string | null;
   setActiveBlockId: (id: string | null) => void;
@@ -96,6 +97,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   onSaveSession,
   onStartBreak,
   onReset,
+  onFinishPomo,
+  onContinueFocus,
   activeBlockId,
   setActiveBlockId,
   activeSound,
@@ -242,6 +245,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   const currentTime = isPomo ? pomoTimeLeft : stopwatchTimeLeft;
   const isTimerActive = isPomo ? pomoActive : stopwatchActive;
   const managingBlock = studyBlocks.find(b => b.id === managingTasksBlockId);
+  const isPomoFinished = isPomo && pomoState === 'work' && !pomoActive && pomoTimeLeft === 0;
 
   // --- THEME LOGIC ---
   const getThemeColors = () => {
@@ -305,7 +309,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         {/* TOP STATUS */}
         <div className={`mb-6 text-center transition-all duration-500 ${isZenMode ? 'opacity-80' : 'opacity-100'}`}>
            <div className={`text-xs font-black uppercase tracking-[0.3em] mb-2 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
-             {isTimerActive ? themeColors.label : 'PRONTO'}
+             {isPomoFinished ? 'CONCLUÍDO' : (isTimerActive ? themeColors.label : 'PRONTO')}
            </div>
            
            <button 
@@ -342,7 +346,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
           {/* Back Glow - Disable in Minimalist */}
           {!isMinimalist && (
             <div className={`absolute inset-0 rounded-full blur-[60px] transition-all duration-1000 ${
-              isTimerActive ? `opacity-20 scale-110 ${themeColors.bg}` : 'opacity-0 scale-90'
+              isTimerActive ? `opacity-20 scale-110 ${themeColors.bg}` : (isPomoFinished ? 'opacity-30 scale-110 bg-emerald-500' : 'opacity-0 scale-90')
             }`}></div>
           )}
 
@@ -364,7 +368,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
               <circle cx="180" cy="180" r={radius} fill="none" stroke={isLight ? "#e2e8f0" : "#27272a"} strokeWidth={isMinimalist ? "2" : "4"} />
               
               {/* Progress */}
-              {isPomo && (
+              {isPomo && !isPomoFinished && (
                 <circle 
                   cx="180" cy="180" r={radius} 
                   fill="none" 
@@ -380,33 +384,55 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
           </div>
 
           {/* Inner Circle - Minimalist uses border instead of glass */}
-          <div className={`w-[280px] h-[280px] rounded-full flex flex-col items-center justify-center relative z-10 transition-all duration-500 ${
+          <div className={`w-[280px] h-[280px] rounded-full flex flex-col items-center justify-center relative z-10 transition-all duration-500 overflow-hidden ${
             isMinimalist
               ? (isLight ? 'bg-white border border-zinc-200' : 'bg-black border border-zinc-800')
               : (isLight ? 'bg-white/60 border-white/50 shadow-zinc-200/50 backdrop-blur-2xl border shadow-2xl' : 'bg-black/40 border-white/5 shadow-black/80 backdrop-blur-2xl border shadow-2xl')
           }`}>
              
-             {/* Time Display */}
-             <div className={`text-6xl font-mono font-black tracking-tighter tabular-nums mb-4 select-none ${isLight ? 'text-slate-800' : 'text-white'}`}>
-               {formatTime(currentTime)}
-             </div>
+             {isPomoFinished ? (
+               <div className="flex flex-col items-center gap-3 animate-slide-up w-full px-6">
+                 <p className={`text-xs font-black uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Sessão Concluída</p>
+                 <div className="flex gap-3 w-full">
+                    <button 
+                      onClick={onFinishPomo}
+                      className={`flex-1 flex flex-col items-center justify-center gap-2 p-3 rounded-2xl transition-all ${isLight ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'}`}
+                    >
+                      <Coffee size={20} />
+                      <span className="text-[10px] font-black uppercase">Pausa</span>
+                    </button>
+                    <button 
+                      onClick={onContinueFocus}
+                      className={`flex-1 flex flex-col items-center justify-center gap-2 p-3 rounded-2xl transition-all ${isLight ? `bg-${primaryColor}-50 text-${primaryColor}-700 hover:bg-${primaryColor}-100` : `bg-${primaryColor}-900/30 text-${primaryColor}-400 hover:bg-${primaryColor}-900/50`}`}
+                    >
+                      <Zap size={20} />
+                      <span className="text-[10px] font-black uppercase">Focar +</span>
+                    </button>
+                 </div>
+               </div>
+             ) : (
+               <>
+                 <div className={`text-6xl font-mono font-black tracking-tighter tabular-nums mb-4 select-none ${isLight ? 'text-slate-800' : 'text-white'}`}>
+                   {formatTime(currentTime)}
+                 </div>
 
-             {/* Center Control (Play/Pause) */}
-             <button 
-                onClick={handleStartStop}
-                className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
-                  isTimerActive 
-                    ? (isLight ? 'bg-zinc-100 text-zinc-900 hover:bg-zinc-200' : 'bg-white/10 text-white hover:bg-white/20')
-                    : (isMinimalist 
-                        ? (isLight ? 'bg-black text-white hover:bg-zinc-800' : 'bg-white text-black hover:bg-zinc-200') 
-                        : `bg-${primaryColor}-600 text-white shadow-lg shadow-${primaryColor}-600/40 hover:scale-105`)
-                }`}
-              >
-                {isTimerActive 
-                  ? <Pause size={32} fill="currentColor" /> 
-                  : <Play size={32} fill="currentColor" className="ml-1" />
-                }
-             </button>
+                 <button 
+                    onClick={handleStartStop}
+                    className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
+                      isTimerActive 
+                        ? (isLight ? 'bg-zinc-100 text-zinc-900 hover:bg-zinc-200' : 'bg-white/10 text-white hover:bg-white/20')
+                        : (isMinimalist 
+                            ? (isLight ? 'bg-black text-white hover:bg-zinc-800' : 'bg-white text-black hover:bg-zinc-200') 
+                            : `bg-${primaryColor}-600 text-white shadow-lg shadow-${primaryColor}-600/40 hover:scale-105`)
+                    }`}
+                  >
+                    {isTimerActive 
+                      ? <Pause size={32} fill="currentColor" /> 
+                      : <Play size={32} fill="currentColor" className="ml-1" />
+                    }
+                 </button>
+               </>
+             )}
           </div>
         </div>
 
@@ -421,7 +447,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
             }`}>
                 <button 
                     onClick={onReset}
-                    disabled={!showResetSave}
+                    disabled={!showResetSave || isPomoFinished}
                     className={`p-3 rounded-xl transition-all ${isLight ? 'hover:bg-zinc-100 text-zinc-500' : 'hover:bg-zinc-800 text-zinc-400'} disabled:opacity-30`}
                     title="Resetar"
                 >
@@ -430,7 +456,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                 <div className={`w-px h-6 ${isLight ? 'bg-zinc-200' : 'bg-zinc-700'}`}></div>
                 <button 
                     onClick={onSaveSession}
-                    disabled={!showResetSave}
+                    disabled={!showResetSave || isPomoFinished}
                     className={`p-3 rounded-xl transition-all ${
                         isMinimalist 
                             ? (isLight ? 'text-black hover:bg-zinc-100' : 'text-white hover:bg-zinc-800')
@@ -487,7 +513,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         </div>
 
         {/* CONFIG INPUTS (Hidden in Zen) */}
-        {!isZenMode && !isTimerActive && isPomo && (
+        {!isZenMode && !isTimerActive && !isPomoFinished && isPomo && (
            <div className="flex gap-4 mt-6 opacity-60 hover:opacity-100 transition-opacity">
               <div className="flex items-center gap-2">
                  <span className="text-[10px] font-bold uppercase">Foco</span>
