@@ -296,6 +296,19 @@ const App: React.FC = () => {
       if (saved) {
         setAppDataState(prev => {
           const newState = { ...prev, ...saved };
+          
+          // --- AUTO-REPAIR LOGIC ---
+          // Ensure all subjects have their required data structures
+          if (!newState.topicMetadata) newState.topicMetadata = {};
+          
+          newState.subjects.forEach(s => {
+            if (!newState.subjectColors[s]) newState.subjectColors[s] = '#6366f1';
+            if (!newState.questions[s]) newState.questions[s] = { correct: 0, incorrect: 0 };
+            if (!newState.topics[s]) newState.topics[s] = [];
+            if (newState.goals[s] === undefined) newState.goals[s] = 0;
+            if (!newState.topicMetadata[s]) newState.topicMetadata[s] = {};
+          });
+
           if (newState.settings.defaultPomoDuration) {
              setPomoPreset(newState.settings.defaultPomoDuration);
              if (!pomoActive && pomoState === 'work') setPomoTimeLeft(newState.settings.defaultPomoDuration * 60);
@@ -1099,9 +1112,43 @@ const App: React.FC = () => {
               onRenameSubject={(oldN, newN) => updateState(p => {
                 const newS = p.subjects.map(s => s === oldN ? newN : s);
                 const newHidden = (p.hiddenSubjects || []).map(s => s === oldN ? newN : s);
-                const newQ = { ...p.questions, [newN]: p.questions[oldN] }; delete newQ[oldN];
-                const newT = { ...p.topics, [newN]: p.topics[oldN] }; delete newT[oldN];
-                return { ...p, subjects: newS, hiddenSubjects: newHidden, questions: newQ, topics: newT };
+                
+                const newQ = { ...p.questions };
+                if (newQ[oldN]) { newQ[newN] = newQ[oldN]; delete newQ[oldN]; }
+                
+                const newT = { ...p.topics };
+                if (newT[oldN]) { newT[newN] = newT[oldN]; delete newT[oldN]; }
+
+                const newColors = { ...p.subjectColors };
+                if (newColors[oldN]) { newColors[newN] = newColors[oldN]; delete newColors[oldN]; }
+
+                const newGoals = { ...p.goals };
+                if (newGoals[oldN]) { newGoals[newN] = newGoals[oldN]; delete newGoals[oldN]; }
+
+                const newTopicMeta = { ...p.topicMetadata };
+                if (newTopicMeta[oldN]) { newTopicMeta[newN] = newTopicMeta[oldN]; delete newTopicMeta[oldN]; }
+
+                const newLogs = p.logs.map(l => l.subject === oldN ? { ...l, subject: newN } : l);
+                const newQLogs = (p.questionLogs || []).map(l => l.subject === oldN ? { ...l, subject: newN } : l);
+                const newRevisoes = (p.revisoes || []).map(r => r.materia === oldN ? { ...r, materia: newN } : r);
+                const newSchedule = (p.detailedSchedule || []).map(s => s.subject === oldN ? { ...s, subject: newN } : s);
+                const newBlocks = (p.studyBlocks || []).map(b => b.subject === oldN ? { ...b, subject: newN } : b);
+
+                return { 
+                  ...p, 
+                  subjects: newS, 
+                  hiddenSubjects: newHidden, 
+                  questions: newQ, 
+                  topics: newT,
+                  subjectColors: newColors,
+                  goals: newGoals,
+                  topicMetadata: newTopicMeta,
+                  logs: newLogs,
+                  questionLogs: newQLogs,
+                  revisoes: newRevisoes,
+                  detailedSchedule: newSchedule,
+                  studyBlocks: newBlocks
+                };
               })}
               onSetColor={(s, c) => updateState(p => ({ ...p, subjectColors: { ...p.subjectColors, [s]: c } }))}
               onAddTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: [...(p.topics[s] || []), t] } }))}
