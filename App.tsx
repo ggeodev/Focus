@@ -731,6 +731,19 @@ const App: React.FC = () => {
     updateState(prev => ({ ...prev, logs: prev.logs.filter(l => l.id !== logId) }));
   }, [updateState]);
 
+  const handleResetStudyLogs = useCallback(() => {
+    if (!confirm("Tem certeza que deseja resetar TODAS as horas de estudo? Esta ação não pode ser desfeita.")) return;
+    updateState(prev => ({
+      ...prev,
+      logs: [],
+      questionLogs: [],
+      questions: Object.keys(prev.questions).reduce((acc, subject) => {
+        acc[subject] = { correct: 0, incorrect: 0 };
+        return acc;
+      }, {} as { [key: string]: QuestionData })
+    }));
+  }, [updateState]);
+
   const handleToggleTopicRevision = useCallback((subject: string, topicName: string) => {
     updateState(prev => {
       const exists = prev.revisoes.some(r => r.materia === subject && r.assunto === topicName);
@@ -1144,6 +1157,7 @@ const App: React.FC = () => {
               }} 
               onImport={(d) => updateState(() => d)} 
               onReset={() => { if(confirm('Resetar tudo?')) updateState(() => INITIAL_STATE); }} 
+              onResetStudyLogs={handleResetStudyLogs}
               onAddSuggestion={(text) => updateState(p => ({...p, suggestions: [...(p.suggestions || []), text]}))}
               onDeleteSuggestion={(index) => updateState(p => ({...p, suggestions: (p.suggestions || []).filter((_, i) => i !== index)}))}
             />

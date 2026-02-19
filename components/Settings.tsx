@@ -12,6 +12,7 @@ interface SettingsProps {
   onExport: () => void;
   onImport: (data: AppState) => void;
   onReset: () => void;
+  onResetStudyLogs: () => void;
   onUnlockAll?: () => void;
   onGenerateTestData?: () => void;
   onAddSuggestion?: (text: string) => void;
@@ -26,7 +27,7 @@ const COLOR_PALETTE = [
   'indigo', 'emerald', 'rose', 'amber', 'orange', 'red', 'blue', 'violet', 'cyan'
 ];
 
-const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState, onExport, onImport, onReset, onUnlockAll, onGenerateTestData, onAddSuggestion, onDeleteSuggestion, t }) => {
+const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState, onExport, onImport, onReset, onResetStudyLogs, onUnlockAll, onGenerateTestData, onAddSuggestion, onDeleteSuggestion, t }) => {
   const isLight = theme === 'light';
   const isMinimalist = settings.isMinimalistMode;
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
@@ -458,6 +459,12 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
                 className="flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-sm transition-all shadow-md active:scale-95"
               >
                 <Trash2 size={16} /> {t.resetData}
+              </button>
+              <button 
+                onClick={onResetStudyLogs}
+                className="flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-sm transition-all shadow-md active:scale-95"
+              >
+                <Clock size={16} /> Resetar Horas
               </button>
             </div>
           </div>
