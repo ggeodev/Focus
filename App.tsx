@@ -1154,6 +1154,7 @@ const App: React.FC = () => {
               onAddTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: [...(p.topics[s] || []), t] } }))}
               onDeleteTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].filter(i => i !== t) } }))}
               onRenameTopic={(s, oldT, newT) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].map(i => i === oldT ? newT : i) } }))}
+              onReorderTopics={(s, newT) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: newT } }))}
               onUpdateQuestion={handleUpdateQuestion}
               onUpdateTopicMetadata={(subject, topic, meta) => updateState(p => {
                 const currentSubMeta = p.topicMetadata?.[subject] || {};

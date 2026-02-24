@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
-import { Plus, Trash2, Edit3, Check, BookOpen, ChevronDown, ChevronUp, Palette, Settings, Save, X, RefreshCw, BookCheck, Eye, EyeOff, MoreHorizontal } from 'lucide-react';
+import { Plus, Trash2, Edit3, Check, BookOpen, ChevronDown, ChevronUp, Palette, Settings, Save, X, RefreshCw, BookCheck, Eye, EyeOff, MoreHorizontal, GripVertical } from 'lucide-react';
 import { QuestionData, QuestionLog, TopicMetadata, RevisaoItem } from '../types';
 
 interface ManageSubjectsViewProps {
@@ -19,6 +19,7 @@ interface ManageSubjectsViewProps {
   onAddTopic: (subject: string, topicName: string) => void;
   onDeleteTopic: (subject: string, topicName: string) => void;
   onRenameTopic: (subject: string, oldName: string, newName: string) => void;
+  onReorderTopics: (subject: string, newTopics: string[]) => void;
   onUpdateQuestion: (subject: string, data: QuestionData, logChange: { correct: number, incorrect: number }) => void;
   onUpdateTopicMetadata: (subject: string, topic: string, meta: TopicMetadata) => void;
   onToggleTopicRevision: (subject: string, topicName: string) => void;
@@ -46,7 +47,10 @@ const TopicItem = ({
   isInRevision,
   onToggleRevision,
   primaryColor = 'indigo',
-  isMinimalist
+  isMinimalist,
+  onDragStart,
+  onDragOver,
+  onDrop
 }: any) => {
   const [correctInput, setCorrectInput] = useState('');
   const [incorrectInput, setIncorrectInput] = useState('');
@@ -72,21 +76,32 @@ const TopicItem = ({
   }
 
   return (
-    <div className={`group flex flex-col md:flex-row md:items-center justify-between p-4 rounded-2xl border gap-4 transition-all hover:shadow-lg ${isLight ? 'bg-white border-zinc-200' : 'bg-[#121214] border-zinc-800 hover:border-zinc-700'}`}>
+    <div 
+      draggable
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      className={`group flex flex-col md:flex-row md:items-center justify-between p-4 rounded-2xl border gap-4 transition-all hover:shadow-lg ${isLight ? 'bg-white border-zinc-200' : 'bg-[#121214] border-zinc-800 hover:border-zinc-700'}`}
+    >
       <div className="flex-1 min-h-0 flex items-center gap-4">
-        <button 
-          onClick={(e) => { e.stopPropagation(); onToggleRevision(subject, topic); }}
-          className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 border active:scale-90 ${
-            isInRevision 
-              ? (isMinimalist 
-                  ? (isLight ? 'bg-black text-white border-black shadow-lg' : 'bg-white text-black border-white shadow-lg') 
-                  : 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/20')
-              : (isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-300 hover:bg-zinc-100 hover:text-zinc-400' : 'bg-zinc-900 border-zinc-800 text-zinc-600 hover:text-zinc-400 hover:border-zinc-700')
-          }`}
-          title={isInRevision ? "Remover das Revisões" : "Adicionar às Revisões"}
-        >
-          <BookCheck size={18} strokeWidth={isInRevision ? 3 : 2} />
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="cursor-grab active:cursor-grabbing text-zinc-600 hover:text-zinc-400 transition-colors">
+            <GripVertical size={18} />
+          </div>
+          <button 
+            onClick={(e) => { e.stopPropagation(); onToggleRevision(subject, topic); }}
+            className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 border active:scale-90 ${
+              isInRevision 
+                ? (isMinimalist 
+                    ? (isLight ? 'bg-black text-white border-black shadow-lg' : 'bg-white text-black border-white shadow-lg') 
+                    : 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/20')
+                : (isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-300 hover:bg-zinc-100 hover:text-zinc-400' : 'bg-zinc-900 border-zinc-800 text-zinc-600 hover:text-zinc-400 hover:border-zinc-700')
+            }`}
+            title={isInRevision ? "Remover das Revisões" : "Adicionar às Revisões"}
+          >
+            <BookCheck size={18} strokeWidth={isInRevision ? 3 : 2} />
+          </button>
+        </div>
         
         <div className="flex flex-col min-w-0">
           <div className="flex items-center gap-2">
@@ -170,6 +185,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   onAddTopic,
   onDeleteTopic,
   onRenameTopic,
+  onReorderTopics,
   onUpdateQuestion,
   onUpdateTopicMetadata,
   onToggleTopicRevision,
@@ -192,6 +208,8 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
   
   const [colorPickerOpen, setColorPickerOpen] = useState<string | null>(null);
   const [showPassive, setShowPassive] = useState(false);
+
+  const [draggedTopic, setDraggedTopic] = useState<{subject: string, index: number} | null>(null);
 
   const isLight = theme === 'light';
   const isMin = isMinimalist;
@@ -268,6 +286,25 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
     
     const logChange = { correct: cDelta, incorrect: iDelta, topic: topicName };
     onUpdateQuestion(subject, { correct: newCorrect, incorrect: newIncorrect }, logChange);
+  };
+
+  const handleDragStart = (subject: string, index: number) => {
+    setDraggedTopic({ subject, index });
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
+  const handleDrop = (subject: string, targetIndex: number) => {
+    if (!draggedTopic || draggedTopic.subject !== subject) return;
+    
+    const newTopics = [...topics[subject]];
+    const [movedItem] = newTopics.splice(draggedTopic.index, 1);
+    newTopics.splice(targetIndex, 0, movedItem);
+    
+    onReorderTopics(subject, newTopics);
+    setDraggedTopic(null);
   };
 
   return (
@@ -432,7 +469,7 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 gap-3">
-                    {subTopics.length > 0 ? subTopics.map(topic => (
+                    {subTopics.length > 0 ? subTopics.map((topic, idx) => (
                        <TopicItem 
                          key={topic}
                          topic={topic}
@@ -447,6 +484,9 @@ const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({
                          onToggleRevision={onToggleTopicRevision}
                          primaryColor={primaryColor}
                          isMinimalist={isMinimalist}
+                         onDragStart={() => handleDragStart(s, idx)}
+                         onDragOver={handleDragOver}
+                         onDrop={() => handleDrop(s, idx)}
                        />
                     )) : (
                       <div className="text-center py-10 opacity-40 border-2 border-dashed rounded-2xl">
