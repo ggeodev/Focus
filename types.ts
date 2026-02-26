@@ -50,6 +50,7 @@ export interface WeeklyLesson {
   subject: string;
   title: string;
   completed: boolean;
+  type?: 'study' | 'custom';
 }
 
 export interface CronogramaDia {

@@ -45,6 +45,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
   // Planner State
   const [newLessonText, setNewLessonText] = useState('');
   const [newLessonSubject, setNewLessonSubject] = useState('');
+  const [newLessonType, setNewLessonType] = useState<'study' | 'custom'>('study');
   const [showPlannerInput, setShowPlannerInput] = useState<number | null>(null); // Index do dia sendo editado
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -346,14 +347,15 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
   const addLesson = (dayIndex: number) => {
     if (!newLessonText.trim()) return;
     
-    const subjectToUse = newLessonSubject || (state.subjects[0] || 'Geral');
+    const subjectToUse = newLessonType === 'study' ? (newLessonSubject || (state.subjects[0] || 'Geral')) : 'Livre';
 
     const newLesson: WeeklyLesson = {
       id: Date.now().toString(),
       dayIndex,
       subject: subjectToUse,
       title: newLessonText,
-      completed: false
+      completed: false,
+      type: newLessonType
     };
 
     updateState(prev => ({
@@ -574,7 +576,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                         </div>
 
                         {/* Subject Line Indicator - Always visible even in minimalist */}
-                        <div className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full`} style={{ backgroundColor: state.subjectColors[lesson.subject] || (isLight ? '#e4e4e7' : '#27272a') }}></div>
+                        <div className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full`} style={{ backgroundColor: lesson.type === 'custom' ? (isLight ? '#d4d4d8' : '#52525b') : (state.subjectColors[lesson.subject] || (isLight ? '#e4e4e7' : '#27272a')) }}></div>
 
                         <div className="flex items-start gap-3 pl-2">
                             <button 
@@ -590,7 +592,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                             
                             <div className="flex-1 min-w-0 flex flex-col gap-1">
                                 <span className={`text-[9px] font-black uppercase tracking-wider opacity-60 ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                                    {lesson.subject}
+                                    {lesson.type === 'custom' ? 'Livre' : lesson.subject}
                                 </span>
                                 <p className={`text-xs font-bold leading-relaxed transition-all ${
                                     lesson.completed ? 'line-through text-zinc-400 decoration-zinc-300' : (isLight ? 'text-zinc-800' : 'text-zinc-200')
@@ -621,14 +623,31 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                 {/* Input Area */}
                 {isInputOpen ? (
                     <div className={`p-4 rounded-2xl border shadow-lg animate-slide-up ${isLight ? 'bg-white border-zinc-200' : 'bg-[#18181b] border-zinc-700'}`}>
-                        <select 
-                            value={newLessonSubject}
-                            onChange={(e) => setNewLessonSubject(e.target.value)}
-                            className={`w-full text-xs font-bold uppercase mb-3 bg-transparent outline-none cursor-pointer ${isLight ? 'text-zinc-600' : 'text-zinc-300'}`}
-                        >
-                            <option value="">Selecionar Matéria...</option>
-                            {state.subjects.map(s => <option key={s} value={s}>{s}</option>)}
-                        </select>
+                        <div className={`flex p-1 rounded-xl border mb-3 ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
+                            <button 
+                                onClick={() => setNewLessonType('study')} 
+                                className={`flex-1 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${newLessonType === 'study' ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-md`) : 'text-zinc-500'}`}
+                            >
+                                Estudo
+                            </button>
+                            <button 
+                                onClick={() => setNewLessonType('custom')} 
+                                className={`flex-1 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${newLessonType === 'custom' ? `bg-zinc-600 text-white shadow-md` : 'text-zinc-500'}`}
+                            >
+                                Livre
+                            </button>
+                        </div>
+
+                        {newLessonType === 'study' && (
+                            <select 
+                                value={newLessonSubject}
+                                onChange={(e) => setNewLessonSubject(e.target.value)}
+                                className={`w-full text-xs font-bold uppercase mb-3 bg-transparent outline-none cursor-pointer ${isLight ? 'text-zinc-600' : 'text-zinc-300'}`}
+                            >
+                                <option value="">Selecionar Matéria...</option>
+                                {state.subjects.map(s => <option key={s} value={s}>{s}</option>)}
+                            </select>
+                        )}
                         
                         <textarea 
                             autoFocus
@@ -640,7 +659,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                                     addLesson(dayIndex);
                                 }
                             }}
-                            placeholder="O que estudar?"
+                            placeholder={newLessonType === 'study' ? "O que estudar?" : "Ex: Academia, Dormir..."}
                             className={`w-full text-sm font-medium bg-transparent outline-none mb-3 resize-none h-20 ${isLight ? 'text-zinc-900 placeholder-zinc-400' : 'text-white placeholder-zinc-600'}`}
                         />
                         
@@ -655,7 +674,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                     </div>
                 ) : (
                     <button 
-                        onClick={() => { setShowPlannerInput(dayIndex); setNewLessonText(''); setNewLessonSubject(state.subjects[0] || ''); }}
+                        onClick={() => { setShowPlannerInput(dayIndex); setNewLessonText(''); setNewLessonSubject(state.subjects[0] || ''); setNewLessonType('study'); }}
                         className={`w-full py-3 rounded-xl border-2 border-dashed flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest transition-all group ${
                             isLight 
                                 ? 'border-zinc-200 text-zinc-400 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-600' 
@@ -852,7 +871,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                 <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Tipo de Bloco</label>
                 <div className={`flex p-1 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
                   <button onClick={() => setEditingEvent({...editingEvent, type: 'study'})} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${editingEvent.type === 'study' ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-md`) : 'text-zinc-500'}`}>Estudo (Foco)</button>
-                  <button onClick={() => setEditingEvent({...editingEvent, type: 'custom'})} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${editingEvent.type === 'custom' ? `bg-zinc-600 text-white shadow-md` : 'text-zinc-500'}`}>Manual</button>
+                  <button onClick={() => setEditingEvent({...editingEvent, type: 'custom'})} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${editingEvent.type === 'custom' ? `bg-zinc-600 text-white shadow-md` : 'text-zinc-500'}`}>Livre / Outros</button>
                 </div>
               </div>
 
