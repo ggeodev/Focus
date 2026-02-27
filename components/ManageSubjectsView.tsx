@@ -31,8 +31,21 @@ interface ManageSubjectsViewProps {
 }
 
 const COLOR_PALETTE = [
+  // Linha 1: Cores Originais + Variações
   '#6366f1', '#10b981', '#f43f5e', '#f59e0b', '#0ea5e9', 
-  '#8b5cf6', '#f97316', '#84cc16', '#ec4899', '#64748b'
+  '#8b5cf6', '#f97316', '#84cc16', '#ec4899', '#64748b',
+  // Linha 2: Tons Profundos
+  '#4338ca', '#047857', '#be123c', '#b45309', '#0369a1',
+  '#6d28d9', '#c2410c', '#4d7c0f', '#be185d', '#334155',
+  // Linha 3: Tons Vibrantes
+  '#4f46e5', '#059669', '#e11d48', '#d97706', '#0284c7',
+  '#7c3aed', '#ea580c', '#65a30d', '#db2777', '#475569',
+  // Linha 4: Tons Pastéis/Suaves
+  '#a5b4fc', '#6ee7b7', '#fda4af', '#fcd34d', '#7dd3fc',
+  '#c4b5fd', '#fdba74', '#bef264', '#f9a8d4', '#94a3b8',
+  // Linha 5: Terrosos e Outros
+  '#78350f', '#451a03', '#3f6212', '#1e3a8a', '#581c87',
+  '#71717a', '#57534e', '#134e4a', '#701a75', '#064e3b'
 ];
 
 // --- Helper Component for Topic Item ---
