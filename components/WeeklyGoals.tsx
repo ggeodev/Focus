@@ -21,6 +21,7 @@ interface WeeklyGoalsProps {
   t: any;
   primaryColor?: string;
   isMinimalist?: boolean;
+  subjectColors?: Record<string, string>;
 }
 
 const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({ 
@@ -28,7 +29,8 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
   metas = [], metasMensais = [], 
   onAddMeta, onToggleMeta, onDeleteMeta,
   onAddMetaMensal, onToggleMetaMensal, onDeleteMetaMensal,
-  theme = 'dark', t, primaryColor = 'indigo', isMinimalist
+  theme = 'dark', t, primaryColor = 'indigo', isMinimalist,
+  subjectColors = {}
 }) => {
   const isLight = theme === 'light';
   const isMin = isMinimalist; 
@@ -69,12 +71,13 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
 
   // Helper to render the minimalist pill
   const SubjectPill = ({ subject, onDelete }: { subject: string, onDelete?: () => void }) => {
+    const color = subjectColors[subject] || (isLight ? '#e4e4e7' : '#27272a');
+    
     return (
-      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
-        isMinimalist 
-          ? (isLight ? 'bg-black text-white' : 'bg-white text-black')
-          : `bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300`
-      }`}>
+      <span 
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider text-white shadow-sm`}
+        style={{ backgroundColor: color }}
+      >
         {subject}
         {onDelete && <button onClick={(e) => { e.stopPropagation(); onDelete(); }} className="ml-1 opacity-60 hover:opacity-100"><X size={10}/></button>}
       </span>
@@ -204,21 +207,23 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
                     >
                         Geral
                     </button>
-                    {subjects.map(sub => (
-                        <button 
-                            key={sub}
-                            onClick={() => { setCurrentSubject(sub === currentSubject ? null : sub); setShowSelector(false); }}
-                            className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase whitespace-nowrap transition-all border ${
-                                currentSubject === sub 
-                                    ? (isMinimalist 
-                                        ? (isLight ? 'bg-black text-white border-black' : 'bg-white text-black border-white') 
-                                        : 'bg-indigo-600 text-white border-indigo-600')
-                                    : (isLight ? 'bg-zinc-50 text-zinc-500 border-zinc-100 hover:border-zinc-300' : 'bg-zinc-800 text-zinc-400 border-zinc-700 hover:border-zinc-500')
-                            }`}
-                        >
-                            {sub}
-                        </button>
-                    ))}
+                    {subjects.map(sub => {
+                        const subColor = subjectColors[sub] || (isLight ? '#6366f1' : '#4f46e5');
+                        return (
+                            <button 
+                                key={sub}
+                                onClick={() => { setCurrentSubject(sub === currentSubject ? null : sub); setShowSelector(false); }}
+                                className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase whitespace-nowrap transition-all border ${
+                                    currentSubject === sub 
+                                        ? 'text-white border-transparent shadow-sm' 
+                                        : (isLight ? 'bg-zinc-50 text-zinc-500 border-zinc-100 hover:border-zinc-300' : 'bg-zinc-800 text-zinc-400 border-zinc-700 hover:border-zinc-500')
+                                }`}
+                                style={currentSubject === sub ? { backgroundColor: subColor } : {}}
+                            >
+                                {sub}
+                            </button>
+                        );
+                    })}
                 </div>
             )}
 
@@ -228,11 +233,10 @@ const WeeklyGoals: React.FC<WeeklyGoalsProps> = React.memo(({
                     onClick={() => setShowSelector(!showSelector)}
                     className={`p-3 rounded-xl transition-all border ${
                         currentSubject 
-                            ? (isMinimalist 
-                                ? (isLight ? 'bg-black text-white border-black' : 'bg-white text-black border-white') 
-                                : 'bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:border-indigo-800 dark:text-indigo-400')
+                            ? 'text-white border-transparent shadow-sm' 
                             : (isLight ? 'bg-white border-zinc-200 text-zinc-400 hover:text-zinc-600' : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-zinc-300')
                     }`}
+                    style={currentSubject && currentSubject !== 'Geral' ? { backgroundColor: subjectColors[currentSubject] || '#6366f1' } : (currentSubject === 'Geral' ? { backgroundColor: '#52525b' } : {})}
                     title="Adicionar Tag de Disciplina"
                 >
                     <Tag size={16} />

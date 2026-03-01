@@ -1092,6 +1092,7 @@ const App: React.FC = () => {
               t={t} 
               primaryColor={primaryColor}
               isMinimalist={isMinimalist}
+              subjectColors={appData.subjectColors}
             />
           )}
 
