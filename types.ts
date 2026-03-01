@@ -227,6 +227,7 @@ export interface AppState {
   studyBlocks?: StudyBlock[]; // Blocos do dia atual
   lastLoginDate?: string; // Para resetar os blocos
   lastWeeklyReset?: string; // Para resetar metas no domingo
+  lastMonthlyReset?: string; // Para resetar metas no dia 1
   revisoes: RevisaoItem[];
   projetos: Projeto[];
   roteiros: Roteiro[];

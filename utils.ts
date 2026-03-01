@@ -33,6 +33,12 @@ export const getStartOfWeekISO = () => {
   return toLocalISO(d);
 };
 
+export const getStartOfMonthISO = () => {
+  const d = new Date();
+  d.setDate(1);
+  return toLocalISO(d);
+};
+
 /**
  * Calcula a sequência de dias seguidos (streak atual).
  */

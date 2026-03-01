@@ -28,7 +28,7 @@ import QuestionsView from './components/QuestionsView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
-import { getTodayISO, toLocalISO, getStartOfWeekISO } from './utils';
+import { getTodayISO, toLocalISO, getStartOfWeekISO, getStartOfMonthISO } from './utils';
 
 const INITIAL_STATE: AppState = {
   subjects: ['Português', 'Matemática', 'Direito Constitucional', 'Direito Administrativo', 'Inglês', 'Programação', 'Banco de Dados'],
@@ -442,15 +442,23 @@ const App: React.FC = () => {
     if (!isDataLoaded) return;
     const today = getTodayISO();
     const startOfWeek = getStartOfWeekISO();
+    const startOfMonth = getStartOfMonthISO();
     
     let shouldUpdate = false;
-    let newLastLoginDate = appData.lastLoginDate;
     let newLastWeeklyReset = appData.lastWeeklyReset;
+    let newLastMonthlyReset = appData.lastMonthlyReset;
     let newMetas = appData.metasSemanais;
+    let newMetasMensais = appData.metasMensais;
 
     if (!newLastWeeklyReset || newLastWeeklyReset < startOfWeek) {
       newMetas = [];
       newLastWeeklyReset = startOfWeek;
+      shouldUpdate = true;
+    }
+
+    if (!newLastMonthlyReset || newLastMonthlyReset < startOfMonth) {
+      newMetasMensais = [];
+      newLastMonthlyReset = startOfMonth;
       shouldUpdate = true;
     }
 
@@ -461,7 +469,9 @@ const App: React.FC = () => {
            ...prev,
            lastLoginDate: today,
            lastWeeklyReset: newLastWeeklyReset,
+           lastMonthlyReset: newLastMonthlyReset,
            metasSemanais: newMetas,
+           metasMensais: newMetasMensais,
            studyBlocks: [] // Clear first, then sync will populate
          };
       });
@@ -471,12 +481,14 @@ const App: React.FC = () => {
         updateState(prev => ({
           ...prev,
           lastWeeklyReset: newLastWeeklyReset,
-          metasSemanais: newMetas
+          lastMonthlyReset: newLastMonthlyReset,
+          metasSemanais: newMetas,
+          metasMensais: newMetasMensais
         }));
       }
       syncScheduleToFocus();
     }
-  }, [isDataLoaded, appData.lastLoginDate, appData.lastWeeklyReset]);
+  }, [isDataLoaded, appData.lastLoginDate, appData.lastWeeklyReset, appData.lastMonthlyReset]);
 
   // --- TIMER LOGIC (GLOBAL) ---
   useEffect(() => {
