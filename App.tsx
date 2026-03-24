@@ -8,6 +8,7 @@ import {
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import FocusTimer from './components/FocusTimer';
+import CustomStatsView from './components/CustomStatsView';
 import WeeklyGoals from './components/WeeklyGoals';
 import Stats from './components/Stats';
 import CalendarView from './components/CalendarView';
@@ -131,6 +132,7 @@ const HUB_MAPPING: Record<string, { label: string, tabs: { id: Tab, label: strin
       { id: 'resumo', label: 'Resumo Geral' },
       { id: 'calendario', label: 'Calendário' },
       { id: 'stats', label: 'Estatísticas' },
+      { id: 'custom_stats', label: 'Histórico' },
       { id: 'conquistas', label: 'Conquistas' },
       { id: 'share', label: 'Compartilhar' },
       { id: 'settings', label: 'Configurações' }
@@ -678,6 +680,42 @@ const App: React.FC = () => {
     setPomoActive(false);
   }, [pomoPreset]);
 
+  const handleGenerateStudySchedule = useCallback((startTime: string, blockCount: number) => {
+    updateState(prev => {
+      const newBlocks: StudyBlock[] = [];
+      const [startH, startM] = startTime.split(':').map(Number);
+      let currentMinutes = startH * 60 + startM;
+      
+      const pomoDuration = prev.settings.defaultPomoDuration || 50;
+      const breakDuration = prev.settings.defaultBreakDuration || 10;
+      
+      for (let i = 0; i < blockCount; i++) {
+        const h = Math.floor(currentMinutes / 60) % 24;
+        const m = currentMinutes % 60;
+        const timeStr = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+        
+        newBlocks.push({
+          id: (Date.now() + i).toString() + Math.random(),
+          subject: 'Geral',
+          startTime: timeStr,
+          status: 'open',
+          tasks: []
+        });
+        
+        currentMinutes += pomoDuration + breakDuration;
+      }
+      
+      const updatedBlocks = [...(prev.studyBlocks || []), ...newBlocks].sort((a,b) => (a.startTime || '').localeCompare(b.startTime || ''));
+      
+      // Auto-select the first new block if none is active
+      if (!activeBlockId && newBlocks.length > 0) {
+        setTimeout(() => setActiveBlockId(newBlocks[0].id), 0);
+      }
+
+      return { ...prev, studyBlocks: updatedBlocks };
+    });
+  }, [updateState, activeBlockId]);
+
   const onSaveSession = useCallback(() => {
     if (timerMode === 'pomodoro' && pomoState === 'break') {
       setPomoActive(false);
@@ -689,7 +727,7 @@ const App: React.FC = () => {
 
     const duration = timerMode === 'pomodoro' ? (pomoPreset * 60 - pomoTimeLeft) : stopwatchTime;
     
-    if (duration < 10) return;
+    if (duration < 10 && !activeBlockId) return; // Allow saving small duration if it's a block completion
 
     const newLog: StudyLog = {
       id: Date.now(),
@@ -712,19 +750,33 @@ const App: React.FC = () => {
       }
     }));
 
-    if (timerMode === 'stopwatch') {
-      setStopwatchActive(false);
-      setStopwatchTime(0);
+    if (activeBlockId) {
+      completeActiveBlock();
+      // Switch to Break automatically as requested
+      if (timerMode === 'pomodoro') {
+        setPomoState('break');
+        setPomoTimeLeft(breakPreset * 60);
+        pomoTargetRef.current = Date.now() + (breakPreset * 60 * 1000);
+        setPomoActive(true);
+      } else {
+        setStopwatchActive(false);
+        setStopwatchTime(0);
+      }
     } else {
-        setPomoActive(false);
-        setPomoState('work'); 
-        setPomoTimeLeft(pomoPreset * 60);
-        pomoTargetRef.current = null;
+      if (timerMode === 'stopwatch') {
+        setStopwatchActive(false);
+        setStopwatchTime(0);
+      } else {
+          setPomoActive(false);
+          setPomoState('work'); 
+          setPomoTimeLeft(pomoPreset * 60);
+          pomoTargetRef.current = null;
+      }
     }
     
     setSessionCorrect(0);
     setSessionIncorrect(0);
-  }, [timerMode, pomoState, pomoPreset, pomoTimeLeft, stopwatchTime, selectedSubject, selectedTopic, sessionCorrect, sessionIncorrect, updateState]);
+  }, [timerMode, pomoState, pomoPreset, pomoTimeLeft, stopwatchTime, selectedSubject, selectedTopic, sessionCorrect, sessionIncorrect, updateState, activeBlockId, completeActiveBlock, breakPreset]);
 
   const handleResetTimer = useCallback(() => {
     setPomoActive(false);
@@ -1053,6 +1105,7 @@ const App: React.FC = () => {
               setYoutubeId={setYoutubeId}
               primaryColor={primaryColor}
               isMinimalist={isMinimalist}
+              onGenerateSchedule={handleGenerateStudySchedule}
             />
           )}
 
@@ -1104,6 +1157,15 @@ const App: React.FC = () => {
               theme={appData.settings.theme} 
               t={t} 
               onAddSession={handleAddManualSession}
+              primaryColor={primaryColor}
+              isMinimalist={isMinimalist}
+            />
+          )}
+          {activeTab === 'custom_stats' && (
+            <CustomStatsView 
+              state={appData} 
+              theme={appData.settings.theme} 
+              t={t} 
               primaryColor={primaryColor}
               isMinimalist={isMinimalist}
             />

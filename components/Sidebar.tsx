@@ -23,7 +23,7 @@ const getActiveHub = (tab: Tab) => {
     'focus': ['focus', 'weekly', 'cronograma'],
     'academic': ['subjects_manage', 'caderno', 'questoes', 'revisoes'],
     'ti': ['biblioteca', 'roteiros', 'projetos'],
-    'config_stats': ['resumo', 'calendario', 'stats', 'conquistas', 'share', 'settings']
+    'config_stats': ['resumo', 'calendario', 'stats', 'custom_stats', 'conquistas', 'share', 'settings']
   };
 
   for (const [hub, tabs] of Object.entries(mapping)) {

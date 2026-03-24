@@ -46,8 +46,9 @@ export interface FocusTimerProps {
   onSaveSession: () => void;
   onStartBreak?: () => void;
   onReset: () => void;
-  onFinishPomo?: () => void; // New
-  onContinueFocus?: () => void; // New
+  onFinishPomo?: () => void;
+  onContinueFocus?: () => void;
+  onGenerateSchedule?: (startTime: string, blockCount: number) => void;
   
   activeBlockId: string | null;
   setActiveBlockId: (id: string | null) => void;
@@ -99,6 +100,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   onReset,
   onFinishPomo,
   onContinueFocus,
+  onGenerateSchedule,
   activeBlockId,
   setActiveBlockId,
   activeSound,
@@ -118,6 +120,8 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   const [quickInputText, setQuickInputText] = useState('');
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [managingTasksBlockId, setManagingTasksBlockId] = useState<string | null>(null);
+  const [genStartTime, setGenStartTime] = useState('08:00');
+  const [genBlockCount, setGenBlockCount] = useState(4);
   const [modalNewTask, setModalNewTask] = useState('');
   const [isZenMode, setIsZenMode] = useState(false);
   const [showSubjectSelector, setShowSubjectSelector] = useState(false);
@@ -218,6 +222,17 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
     }));
     setMenuOpenId(null);
     if (activeBlockId === blockId) setActiveBlockId(null);
+  };
+
+  const addBlock = () => {
+    const newBlock: StudyBlock = {
+      id: Date.now().toString(),
+      subject: selectedSubject || 'Geral',
+      startTime: '08:00',
+      status: 'open',
+      tasks: []
+    };
+    onUpdateBlocks([...studyBlocks, newBlock].sort((a,b) => (a.startTime || '').localeCompare(b.startTime || '')));
   };
 
   const handleStartStop = () => {
@@ -556,6 +571,57 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
       {!isZenMode && (
         <div className="lg:col-span-7 flex flex-col gap-6 w-full pt-4 relative">
           
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
+            <h2 className={`text-2xl font-black tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>Horário de Estudo</h2>
+            <div className="flex items-center gap-3">
+              <div className={`flex items-center gap-1 p-1 rounded-2xl border transition-all ${isLight ? 'bg-zinc-100/50 border-zinc-200' : 'bg-zinc-900/30 border-zinc-800'}`}>
+                <div className="flex items-center gap-2 px-2">
+                  <div className="flex flex-col">
+                    <span className="text-[8px] font-black text-zinc-500 uppercase leading-none mb-0.5">Início</span>
+                    <input 
+                      type="time" 
+                      value={genStartTime}
+                      onChange={(e) => setGenStartTime(e.target.value)}
+                      className={`bg-transparent text-xs font-black outline-none w-16 ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}
+                    />
+                  </div>
+                </div>
+                <div className={`w-px h-6 ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'}`} />
+                <div className="flex items-center gap-2 px-2">
+                  <div className="flex flex-col">
+                    <span className="text-[8px] font-black text-zinc-500 uppercase leading-none mb-0.5">Blocos</span>
+                    <input 
+                      type="number" 
+                      min="1"
+                      max="12"
+                      value={genBlockCount}
+                      onChange={(e) => setGenBlockCount(Number(e.target.value))}
+                      className={`bg-transparent text-xs font-black outline-none w-6 text-center ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}
+                    />
+                  </div>
+                </div>
+                <button 
+                  onClick={() => onGenerateSchedule?.(genStartTime, genBlockCount)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all font-black text-[10px] uppercase tracking-wider ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white hover:bg-${primaryColor}-500 shadow-lg shadow-${primaryColor}-600/20`}`}
+                  title="Gerar Blocos"
+                >
+                  <Zap size={12} fill="currentColor" />
+                  <span className="hidden sm:inline">Gerar</span>
+                </button>
+              </div>
+              <button 
+                onClick={() => addBlock()}
+                className={`p-3 rounded-2xl transition-all hover:scale-105 active:scale-95 shadow-lg ${
+                  isMinimalist 
+                    ? (isLight ? 'bg-black text-white' : 'bg-white text-black')
+                    : `bg-${primaryColor}-600 text-white hover:bg-${primaryColor}-500 shadow-lg shadow-${primaryColor}-600/20`
+                }`}
+              >
+                <Plus size={20} />
+              </button>
+            </div>
+          </div>
+
           {/* SUBJECT SELECTOR OVERLAY */}
           {showSubjectSelector && (
             <div className={`absolute inset-0 z-50 rounded-[2.5rem] backdrop-blur-xl border flex flex-col p-8 animate-fade-in ${
@@ -703,8 +769,14 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                           }`}>
                             {block.subject}
                           </span>
-                          <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                             <Clock size={12} className={
+                          <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-lg border transition-all w-fit ${
+                            isCompleted 
+                              ? (isLight ? 'bg-emerald-100/30 border-emerald-200/50' : 'bg-emerald-900/10 border-emerald-800/20')
+                              : (isActive
+                                  ? (isLight ? 'bg-white border-zinc-200 shadow-sm' : 'bg-zinc-800 border-zinc-700 shadow-sm')
+                                  : (isLight ? 'bg-zinc-100/50 border-zinc-200 hover:border-zinc-300' : 'bg-zinc-800/30 border-zinc-800 hover:border-zinc-700'))
+                          }`} onClick={e => e.stopPropagation()}>
+                             <Clock size={10} className={
                                isMinimalist
                                  ? (isCompleted ? (isLight ? 'text-zinc-400' : 'text-zinc-500') : "text-zinc-500")
                                  : (isCompleted ? (isLight ? 'text-emerald-500' : 'text-emerald-500/60') : "text-zinc-500")
@@ -713,7 +785,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                                type="time" 
                                value={block.startTime || ''} 
                                onChange={(e) => handleBlockTimeChange(block.id, e.target.value)}
-                               className={`bg-transparent text-xs font-bold outline-none w-auto min-w-[5rem] p-1 rounded hover:bg-zinc-100/10 cursor-pointer 
+                               className={`bg-transparent text-[10px] font-black outline-none w-auto min-w-[3.5rem] cursor-pointer 
                                  ${isMinimalist 
                                     ? (isLight ? 'text-zinc-800 hover:text-zinc-900' : 'text-zinc-200 hover:text-white') 
                                     : (isCompleted 

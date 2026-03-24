@@ -1,6 +1,6 @@
 
 export type Tab = 
-  | 'dashboard' | 'focus' | 'resumo' | 'weekly' | 'stats' 
+  | 'dashboard' | 'focus' | 'resumo' | 'weekly' | 'stats' | 'custom_stats'
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
   | 'share' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
