@@ -286,6 +286,10 @@ const App: React.FC = () => {
   const [sessionIncorrect, setSessionIncorrect] = useState<number | string>(0);
   
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
+  const [isFocusMode, setIsFocusMode] = useState(false);
+  const [focusStartTime, setFocusStartTime] = useState<string | null>(null);
+  const [focusBlockCount, setFocusBlockCount] = useState(4);
+  const [blocksStudiedInFocus, setBlocksStudiedInFocus] = useState(0);
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pomoTargetRef = useRef<number | null>(null);
@@ -543,6 +547,10 @@ const App: React.FC = () => {
           if (anyOpen) nextBlockId = anyOpen.id;
         }
         
+        if (!nextBlockId) {
+          setIsFocusMode(false);
+        }
+        
         setTimeout(() => setActiveBlockId(nextBlockId), 0);
 
         const newBlocks = (prev.studyBlocks || []).map(b => 
@@ -559,6 +567,13 @@ const App: React.FC = () => {
       const audio = new Audio(ALARM_SOUND_URL);
       audio.volume = 1.0; 
       audio.play().catch(e => console.log("Audio play blocked", e));
+      
+      // Play a second time after 1.5 seconds for "louder" effect
+      setTimeout(() => {
+        const audio2 = new Audio(ALARM_SOUND_URL);
+        audio2.volume = 1.0;
+        audio2.play().catch(e => console.log("Audio play blocked", e));
+      }, 1500);
     } catch (e) { console.error(e); }
   };
 
@@ -572,28 +587,74 @@ const App: React.FC = () => {
       const now = Date.now();
 
       if (pomoActive && pomoTargetRef.current) {
+        // Check if we are in focus mode and if it's time to start
+        if (isFocusMode && focusStartTime) {
+          const [h, m] = focusStartTime.split(':').map(Number);
+          const nowTime = new Date();
+          const startAt = new Date();
+          startAt.setHours(h, m, 0, 0);
+          
+          if (nowTime < startAt) {
+             // Not yet time to start focus mode
+             return;
+          }
+        }
+
         const diff = Math.ceil((pomoTargetRef.current - now) / 1000);
         
         if (diff <= 0) {
           playAlarm();
           
           if (pomoState === 'work') {
-            // STOP at 0 and wait for user decision
-            setPomoActive(false);
-            setPomoTimeLeft(0);
-            pomoTargetRef.current = null;
-          } else {
-            // BREAK ENDED - Reset to work automatically
-            setPomoTimeLeft(0);
-            setPomoState('work');
-            setPomoTimeLeft(pomoPreset * 60);
-            
-            if (activeBlockId) {
-               pomoTargetRef.current = Date.now() + (pomoPreset * 60 * 1000);
-               setPomoActive(true);
+            if (isFocusMode) {
+              // Increment blocks studied
+              setBlocksStudiedInFocus(prev => prev + 1);
+              
+              // Auto-start break
+              setPomoState('break');
+              const breakSeconds = breakPreset * 60;
+              setPomoTimeLeft(breakSeconds);
+              pomoTargetRef.current = Date.now() + (breakSeconds * 1000);
+              setPomoActive(true);
+              
+              // Also complete the block
+              completeActiveBlock();
             } else {
-               setPomoActive(false); 
-               pomoTargetRef.current = null;
+              // STOP at 0 and wait for user decision
+              setPomoActive(false);
+              setPomoTimeLeft(0);
+              pomoTargetRef.current = null;
+            }
+          } else {
+            // BREAK ENDED
+            if (isFocusMode) {
+              if (blocksStudiedInFocus < focusBlockCount) {
+                // Reset to work automatically for next block
+                setPomoState('work');
+                const workSeconds = pomoPreset * 60;
+                setPomoTimeLeft(workSeconds);
+                pomoTargetRef.current = Date.now() + (workSeconds * 1000);
+                setPomoActive(true);
+              } else {
+                // Focus mode finished
+                setIsFocusMode(false);
+                setPomoActive(false);
+                setPomoTimeLeft(0);
+                pomoTargetRef.current = null;
+              }
+            } else {
+              // Normal break end
+              setPomoTimeLeft(0);
+              setPomoState('work');
+              setPomoTimeLeft(pomoPreset * 60);
+              
+              if (activeBlockId) {
+                 pomoTargetRef.current = Date.now() + (pomoPreset * 60 * 1000);
+                 setPomoActive(true);
+              } else {
+                 setPomoActive(false); 
+                 pomoTargetRef.current = null;
+              }
             }
           }
         } else {
@@ -610,7 +671,7 @@ const App: React.FC = () => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [pomoActive, stopwatchActive, pomoState, activeBlockId, pomoPreset, breakPreset, selectedSubject, selectedTopic, sessionCorrect, sessionIncorrect, completeActiveBlock, updateState]);
+  }, [pomoActive, stopwatchActive, pomoState, activeBlockId, pomoPreset, breakPreset, selectedSubject, selectedTopic, sessionCorrect, sessionIncorrect, completeActiveBlock, updateState, isFocusMode, focusStartTime, focusBlockCount, blocksStudiedInFocus]);
 
   useEffect(() => {
     if (activeBlockId) {
@@ -680,41 +741,18 @@ const App: React.FC = () => {
     setPomoActive(false);
   }, [pomoPreset]);
 
-  const handleGenerateStudySchedule = useCallback((startTime: string, blockCount: number) => {
-    updateState(prev => {
-      const newBlocks: StudyBlock[] = [];
-      const [startH, startM] = startTime.split(':').map(Number);
-      let currentMinutes = startH * 60 + startM;
-      
-      const pomoDuration = prev.settings.defaultPomoDuration || 50;
-      const breakDuration = prev.settings.defaultBreakDuration || 10;
-      
-      for (let i = 0; i < blockCount; i++) {
-        const h = Math.floor(currentMinutes / 60) % 24;
-        const m = currentMinutes % 60;
-        const timeStr = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
-        
-        newBlocks.push({
-          id: (Date.now() + i).toString() + Math.random(),
-          subject: 'Geral',
-          startTime: timeStr,
-          status: 'open',
-          tasks: []
-        });
-        
-        currentMinutes += pomoDuration + breakDuration;
-      }
-      
-      const updatedBlocks = [...(prev.studyBlocks || []), ...newBlocks].sort((a,b) => (a.startTime || '').localeCompare(b.startTime || ''));
-      
-      // Auto-select the first new block if none is active
-      if (!activeBlockId && newBlocks.length > 0) {
-        setTimeout(() => setActiveBlockId(newBlocks[0].id), 0);
-      }
-
-      return { ...prev, studyBlocks: updatedBlocks };
-    });
-  }, [updateState, activeBlockId]);
+  const handleStartFocusMode = useCallback((startTime: string, blockCount: number) => {
+    setIsFocusMode(true);
+    setFocusStartTime(startTime);
+    setFocusBlockCount(blockCount);
+    setBlocksStudiedInFocus(0);
+    
+    // Auto-select the first incomplete block
+    const firstIncomplete = appData.studyBlocks?.find(b => b.status === 'open');
+    if (firstIncomplete) {
+      setActiveBlockId(firstIncomplete.id);
+    }
+  }, [appData.studyBlocks]);
 
   const onSaveSession = useCallback(() => {
     if (timerMode === 'pomodoro' && pomoState === 'break') {
@@ -1095,6 +1133,12 @@ const App: React.FC = () => {
               onReset={handleResetTimer}
               onFinishPomo={handleFinishPomo}
               onContinueFocus={handleContinueFocus}
+              onStartFocusMode={handleStartFocusMode}
+              isFocusMode={isFocusMode}
+              setIsFocusMode={setIsFocusMode}
+              focusStartTime={focusStartTime}
+              focusBlockCount={focusBlockCount}
+              setFocusBlockCount={setFocusBlockCount}
               activeBlockId={activeBlockId}
               setActiveBlockId={setActiveBlockId}
               activeSound={activeSound}
@@ -1105,7 +1149,6 @@ const App: React.FC = () => {
               setYoutubeId={setYoutubeId}
               primaryColor={primaryColor}
               isMinimalist={isMinimalist}
-              onGenerateSchedule={handleGenerateStudySchedule}
             />
           )}
 

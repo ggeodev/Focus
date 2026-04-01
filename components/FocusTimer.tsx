@@ -48,7 +48,12 @@ export interface FocusTimerProps {
   onReset: () => void;
   onFinishPomo?: () => void;
   onContinueFocus?: () => void;
-  onGenerateSchedule?: (startTime: string, blockCount: number) => void;
+  onStartFocusMode?: (startTime: string, blockCount: number) => void;
+  isFocusMode?: boolean;
+  setIsFocusMode?: (val: boolean) => void;
+  focusStartTime?: string | null;
+  focusBlockCount?: number;
+  setFocusBlockCount?: (val: number) => void;
   
   activeBlockId: string | null;
   setActiveBlockId: (id: string | null) => void;
@@ -100,7 +105,12 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   onReset,
   onFinishPomo,
   onContinueFocus,
-  onGenerateSchedule,
+  onStartFocusMode,
+  isFocusMode,
+  setIsFocusMode,
+  focusStartTime,
+  focusBlockCount,
+  setFocusBlockCount,
   activeBlockId,
   setActiveBlockId,
   activeSound,
@@ -262,8 +272,23 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   const managingBlock = studyBlocks.find(b => b.id === managingTasksBlockId);
   const isPomoFinished = isPomo && pomoState === 'work' && !pomoActive && pomoTimeLeft === 0;
 
+  const isWaitingFocus = isFocusMode && focusStartTime && !isBreak && (() => {
+    const [h, m] = focusStartTime.split(':').map(Number);
+    const now = new Date();
+    const startAt = new Date();
+    startAt.setHours(h, m, 0, 0);
+    return now < startAt;
+  })();
+
   // --- THEME LOGIC ---
   const getThemeColors = () => {
+    if (isFocusMode && !isBreak) return {
+      primary: 'text-rose-500',
+      stroke: 'url(#focusGradient)',
+      glow: 'shadow-rose-500/50',
+      bg: 'bg-rose-600',
+      label: 'MODO FOCO'
+    };
     if (isBreak) return {
       primary: 'text-emerald-500',
       stroke: 'url(#breakGradient)',
@@ -377,6 +402,10 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                   <stop offset="0%" stopColor="#10b981" />
                   <stop offset="100%" stopColor="#34d399" />
                 </linearGradient>
+                <linearGradient id="focusGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#f43f5e" />
+                  <stop offset="100%" stopColor="#e11d48" />
+                </linearGradient>
               </defs>
 
               {/* Track */}
@@ -423,6 +452,16 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                       <Zap size={20} />
                       <span className="text-[10px] font-black uppercase">Focar +</span>
                     </button>
+                 </div>
+               </div>
+             ) : isWaitingFocus ? (
+               <div className="flex flex-col items-center gap-2 animate-pulse">
+                 <Clock size={40} className={isLight ? 'text-zinc-400' : 'text-zinc-500'} />
+                 <div className={`text-2xl font-black tracking-tight ${isLight ? 'text-zinc-800' : 'text-white'}`}>
+                   Aguardando...
+                 </div>
+                 <div className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                   Início às {focusStartTime}
                  </div>
                </div>
              ) : (
@@ -586,27 +625,26 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                     />
                   </div>
                 </div>
-                <div className={`w-px h-6 ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'}`} />
-                <div className="flex items-center gap-2 px-2">
+                <div className="flex items-center gap-2 px-2 border-l border-zinc-200/20">
                   <div className="flex flex-col">
                     <span className="text-[8px] font-black text-zinc-500 uppercase leading-none mb-0.5">Blocos</span>
                     <input 
                       type="number" 
                       min="1"
-                      max="12"
-                      value={genBlockCount}
-                      onChange={(e) => setGenBlockCount(Number(e.target.value))}
-                      className={`bg-transparent text-xs font-black outline-none w-6 text-center ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}
+                      max="20"
+                      value={focusBlockCount}
+                      onChange={(e) => setFocusBlockCount(Number(e.target.value))}
+                      className={`bg-transparent text-xs font-black outline-none w-8 ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}
                     />
                   </div>
                 </div>
                 <button 
-                  onClick={() => onGenerateSchedule?.(genStartTime, genBlockCount)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all font-black text-[10px] uppercase tracking-wider ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white hover:bg-${primaryColor}-500 shadow-lg shadow-${primaryColor}-600/20`}`}
-                  title="Gerar Blocos"
+                  onClick={() => isFocusMode ? setIsFocusMode?.(false) : onStartFocusMode?.(genStartTime, focusBlockCount)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all font-black text-[10px] uppercase tracking-wider ${isFocusMode ? 'bg-rose-600 text-white hover:bg-rose-500' : (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white hover:bg-${primaryColor}-500 shadow-lg shadow-${primaryColor}-600/20`)}`}
+                  title={isFocusMode ? "Sair do Modo Foco" : "Iniciar Foco"}
                 >
-                  <Zap size={12} fill="currentColor" />
-                  <span className="hidden sm:inline">Gerar</span>
+                  {isFocusMode ? <X size={12} /> : <Zap size={12} fill="currentColor" />}
+                  <span className="hidden sm:inline">{isFocusMode ? 'Sair do Foco' : 'Iniciar'}</span>
                 </button>
               </div>
               <button 
