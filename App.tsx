@@ -586,7 +586,7 @@ const App: React.FC = () => {
     timerRef.current = setInterval(() => {
       const now = Date.now();
 
-      if (pomoActive && pomoTargetRef.current) {
+      if (pomoActive) {
         // Check if we are in focus mode and if it's time to start
         if (isFocusMode && focusStartTime) {
           const [h, m] = focusStartTime.split(':').map(Number);
@@ -598,11 +598,17 @@ const App: React.FC = () => {
              // Not yet time to start focus mode
              return;
           }
+
+          // If we reached start time but target is not set, set it
+          if (!pomoTargetRef.current) {
+            pomoTargetRef.current = now + (pomoTimeLeft * 1000);
+          }
         }
 
-        const diff = Math.ceil((pomoTargetRef.current - now) / 1000);
-        
-        if (diff <= 0) {
+        if (pomoTargetRef.current) {
+          const diff = Math.ceil((pomoTargetRef.current - now) / 1000);
+          
+          if (diff <= 0) {
           playAlarm();
           
           if (pomoState === 'work') {
@@ -661,6 +667,7 @@ const App: React.FC = () => {
           setPomoTimeLeft(diff);
         }
       }
+    }
 
       if (stopwatchActive && stopwatchStartRef.current) {
         const diff = Math.floor((now - stopwatchStartRef.current) / 1000);
@@ -747,12 +754,19 @@ const App: React.FC = () => {
     setFocusBlockCount(blockCount);
     setBlocksStudiedInFocus(0);
     
+    // Ensure timer is ready
+    setTimerMode('pomodoro');
+    setPomoState('work');
+    setPomoTimeLeft(pomoPreset * 60);
+    setPomoActive(true);
+    pomoTargetRef.current = null; // Will be set by interval when start time is reached
+    
     // Auto-select the first incomplete block
     const firstIncomplete = appData.studyBlocks?.find(b => b.status === 'open');
     if (firstIncomplete) {
       setActiveBlockId(firstIncomplete.id);
     }
-  }, [appData.studyBlocks]);
+  }, [appData.studyBlocks, pomoPreset]);
 
   const onSaveSession = useCallback(() => {
     if (timerMode === 'pomodoro' && pomoState === 'break') {
