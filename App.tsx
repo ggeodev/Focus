@@ -616,6 +616,37 @@ const App: React.FC = () => {
               // Increment blocks studied
               setBlocksStudiedInFocus(prev => prev + 1);
               
+              // Save study log automatically
+              updateState(prev => {
+                const currentBlock = prev.studyBlocks.find(b => b.id === activeBlockId);
+                const logSubject = currentBlock?.subject || selectedSubject || 'Geral';
+                const logTopic = selectedTopic || '';
+                
+                const newLog: StudyLog = {
+                  id: Date.now(),
+                  date: new Date().toISOString(),
+                  subject: logSubject,
+                  topic: logTopic,
+                  duration: pomoPreset * 60,
+                  type: 'Pomodoro'
+                };
+                
+                return {
+                  ...prev,
+                  logs: [...prev.logs, newLog],
+                  questions: {
+                    ...prev.questions,
+                    [newLog.subject]: {
+                      correct: (prev.questions[newLog.subject]?.correct || 0) + Number(sessionCorrect),
+                      incorrect: (prev.questions[newLog.subject]?.incorrect || 0) + Number(sessionIncorrect)
+                    }
+                  }
+                };
+              });
+
+              setSessionCorrect(0);
+              setSessionIncorrect(0);
+              
               // Auto-start break
               setPomoState('break');
               const breakSeconds = breakPreset * 60;
@@ -803,6 +834,9 @@ const App: React.FC = () => {
     }));
 
     if (activeBlockId) {
+      if (isFocusMode) {
+        setBlocksStudiedInFocus(prev => prev + 1);
+      }
       completeActiveBlock();
       // Switch to Break automatically as requested
       if (timerMode === 'pomodoro') {
@@ -828,7 +862,7 @@ const App: React.FC = () => {
     
     setSessionCorrect(0);
     setSessionIncorrect(0);
-  }, [timerMode, pomoState, pomoPreset, pomoTimeLeft, stopwatchTime, selectedSubject, selectedTopic, sessionCorrect, sessionIncorrect, updateState, activeBlockId, completeActiveBlock, breakPreset]);
+  }, [timerMode, pomoState, pomoPreset, pomoTimeLeft, stopwatchTime, selectedSubject, selectedTopic, sessionCorrect, sessionIncorrect, updateState, activeBlockId, completeActiveBlock, breakPreset, isFocusMode]);
 
   const handleResetTimer = useCallback(() => {
     setPomoActive(false);
