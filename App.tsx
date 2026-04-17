@@ -498,14 +498,14 @@ const App: React.FC = () => {
 
   // --- TIMER LOGIC (GLOBAL) ---
   useEffect(() => {
-    if (pomoActive) {
+    if (pomoActive && !isFocusMode) {
       if (!pomoTargetRef.current) {
          pomoTargetRef.current = Date.now() + (pomoTimeLeft * 1000);
       }
-    } else {
+    } else if (!pomoActive) {
       pomoTargetRef.current = null;
     }
-  }, [pomoActive]);
+  }, [pomoActive, isFocusMode]);
 
   useEffect(() => {
       if (!pomoActive) {
@@ -522,14 +522,14 @@ const App: React.FC = () => {
   }, [stopwatchActive]);
 
   useEffect(() => {
-    if (activeBlockId && timerMode === 'pomodoro' && !pomoActive) {
+    if (activeBlockId && timerMode === 'pomodoro' && !pomoActive && !isFocusMode) {
        if (pomoState === 'work') {
            setPomoTimeLeft(pomoPreset * 60);
            pomoTargetRef.current = Date.now() + (pomoPreset * 60 * 1000);
            setPomoActive(true);
        }
     }
-  }, [activeBlockId]);
+  }, [activeBlockId, isFocusMode]);
 
   const completeActiveBlock = useCallback(() => {
     if (!activeBlockId) return;
