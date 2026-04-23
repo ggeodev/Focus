@@ -51,6 +51,7 @@ export interface WeeklyLesson {
   title: string;
   completed: boolean;
   type?: 'study' | 'custom';
+  tasks?: StudyBlockTask[];
 }
 
 export interface CronogramaDia {
@@ -66,6 +67,7 @@ export interface ScheduleEvent {
   subject?: string; // Se type == study
   title?: string;   // Se type == custom (ou override)
   color?: string;
+  tasks?: StudyBlockTask[];
 }
 
 export interface StudyBlockTask {

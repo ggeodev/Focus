@@ -48,6 +48,10 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
   const [newLessonType, setNewLessonType] = useState<'study' | 'custom'>('study');
   const [showPlannerInput, setShowPlannerInput] = useState<number | null>(null); // Index do dia sendo editado
 
+  // Task Manager Local State
+  const [taskManagerSource, setTaskManagerSource] = useState<{ id: string, type: 'lesson' | 'event' } | null>(null);
+  const [newTaskText, setNewTaskText] = useState('');
+
   const containerRef = useRef<HTMLDivElement>(null);
   const plannerContainerRef = useRef<HTMLDivElement>(null);
   const scrollPosRef = useRef(plannerScrollPos); // To track without re-rendering
@@ -267,10 +271,97 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         newLessons.push(draggedLesson);
       }
 
+      onSync?.();
+
       return { ...prev, weeklyLessons: newLessons };
     });
 
     handleDragEnd();
+  };
+
+  const handleUpdateTask = (sourceId: string, sourceType: 'lesson' | 'event', taskId: string, text: string, done: boolean, isDelete = false) => {
+    updateState(prev => {
+        if (sourceType === 'lesson') {
+            const lessons = [...(prev.weeklyLessons || [])];
+            const idx = lessons.findIndex(l => l.id === sourceId);
+            if (idx === -1) return prev;
+            
+            const lesson = { ...lessons[idx] };
+            let tasks = [...(lesson.tasks || [])];
+            
+            if (isDelete) {
+                tasks = tasks.filter(t => t.id !== taskId);
+            } else {
+                tasks = tasks.map(t => t.id === taskId ? { ...t, text, done } : t);
+            }
+            
+            lesson.tasks = tasks;
+            lessons[idx] = lesson;
+            return { ...prev, weeklyLessons: lessons };
+        } else {
+            const events = [...(prev.detailedSchedule || [])];
+            const idx = events.findIndex(e => e.id === sourceId);
+            if (idx === -1) return prev;
+            
+            const evt = { ...events[idx] };
+            let tasks = [...(evt.tasks || [])];
+            
+            if (isDelete) {
+                tasks = tasks.filter(t => t.id !== taskId);
+            } else {
+                tasks = tasks.map(t => t.id === taskId ? { ...t, text, done } : t);
+            }
+            
+            evt.tasks = tasks;
+            events[idx] = evt;
+            return { ...prev, detailedSchedule: events };
+        }
+    });
+  };
+
+  const handleAddTask = (sourceId: string, sourceType: 'lesson' | 'event', text: string) => {
+    if (!text.trim()) return;
+    updateState(prev => {
+        const newTask = { id: Date.now().toString(), text: text.trim(), done: false };
+        if (sourceType === 'lesson') {
+            const lessons = [...(prev.weeklyLessons || [])];
+            const idx = lessons.findIndex(l => l.id === sourceId);
+            if (idx === -1) return prev;
+            const lesson = { ...lessons[idx] };
+            lesson.tasks = [...(lesson.tasks || []), newTask];
+            lessons[idx] = lesson;
+            return { ...prev, weeklyLessons: lessons };
+        } else {
+            const events = [...(prev.detailedSchedule || [])];
+            const idx = events.findIndex(e => e.id === sourceId);
+            if (idx === -1) return prev;
+            const evt = { ...events[idx] };
+            evt.tasks = [...(evt.tasks || []), newTask];
+            events[idx] = evt;
+            return { ...prev, detailedSchedule: events };
+        }
+    });
+    setNewTaskText('');
+  };
+
+  const getSourceTasks = () => {
+    if (!taskManagerSource) return [];
+    if (taskManagerSource.type === 'lesson') {
+        return lessons.find(l => l.id === taskManagerSource.id)?.tasks || [];
+    } else {
+        return events.find(e => e.id === taskManagerSource.id)?.tasks || [];
+    }
+  };
+
+  const getSourceTitle = () => {
+    if (!taskManagerSource) return '';
+    if (taskManagerSource.type === 'lesson') {
+        const l = lessons.find(l => l.id === taskManagerSource.id);
+        return l ? `${l.subject}: ${l.title}` : '';
+    } else {
+        const e = events.find(e => e.id === taskManagerSource.id);
+        return e ? `${e.type === 'study' ? e.subject : e.title}` : '';
+    }
   };
 
   // --- CRUD (GRID) ---
@@ -590,10 +681,20 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                                 {lesson.completed ? <CheckSquare size={18} /> : <div className="w-[18px] h-[18px] rounded border-2 border-current" />}
                             </button>
                             
-                            <div className="flex-1 min-w-0 flex flex-col gap-1">
-                                <span className={`text-[9px] font-black uppercase tracking-wider opacity-60 ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
-                                    {lesson.type === 'custom' ? 'Livre' : lesson.subject}
-                                </span>
+                            <div 
+                                className="flex-1 min-w-0 flex flex-col gap-1 cursor-pointer"
+                                onClick={() => setTaskManagerSource({ id: lesson.id, type: 'lesson' })}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span className={`text-[9px] font-black uppercase tracking-wider opacity-60 ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                                        {lesson.type === 'custom' ? 'Livre' : lesson.subject}
+                                    </span>
+                                    {(lesson.tasks?.length || 0) > 0 && (
+                                        <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded ${isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-800 text-zinc-500'}`}>
+                                            {lesson.tasks?.filter(t => t.done).length}/{lesson.tasks?.length}
+                                        </span>
+                                    )}
+                                </div>
                                 <p className={`text-xs font-bold leading-relaxed transition-all ${
                                     lesson.completed ? 'line-through text-zinc-400 decoration-zinc-300' : (isLight ? 'text-zinc-800' : 'text-zinc-200')
                                 }`}>
@@ -856,6 +957,23 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
             </div>
 
             <div className="space-y-4">
+              {/* Added checklist access button in grid modal */}
+              <button 
+                onClick={() => { setShowModal(false); setTaskManagerSource({ id: editingEvent.id!, type: 'event' }); }}
+                className={`w-full p-4 rounded-xl border flex items-center justify-between group transition-all ${isLight ? 'bg-zinc-50 border-zinc-200 hover:border-zinc-300' : 'bg-zinc-900 border-zinc-800 hover:border-zinc-700'}`}
+              >
+                  <div className="flex items-center gap-3">
+                      <div className={`p-2 rounded-lg ${isLight ? 'bg-white' : 'bg-zinc-800'}`}>
+                        <CheckSquare size={18} className={isLight ? 'text-zinc-500' : 'text-zinc-400'} />
+                      </div>
+                      <div className="text-left">
+                        <span className={`block text-sm font-bold ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}>Checklist / Tarefas</span>
+                        <span className="text-[10px] font-medium text-zinc-500 uppercase">{(editingEvent.tasks?.length || 0)} itens definidos</span>
+                      </div>
+                  </div>
+                  <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-1 transition-transform" />
+              </button>
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Início</label>
@@ -911,6 +1029,83 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* TASK MANAGER MODAL */}
+      {taskManagerSource && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+             <div className={`w-full max-w-lg rounded-[2.5rem] p-8 shadow-2xl border flex flex-col gap-6 animate-slide-up relative ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+                <button onClick={() => setTaskManagerSource(null)} className={`absolute top-8 right-8 p-2 rounded-full ${isLight ? 'hover:bg-zinc-100' : 'hover:bg-zinc-800'}`}><X size={20}/></button>
+                
+                <div>
+                   <div className="flex items-center gap-3 mb-2">
+                        <div className={`p-2 rounded-xl ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white`}`}>
+                            <CheckSquare size={20} />
+                        </div>
+                        <h3 className={`text-xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Checklist do Bloco</h3>
+                   </div>
+                   <p className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                        {getSourceTitle()}
+                   </p>
+                </div>
+
+                <div className="flex flex-col gap-4">
+                    <div className="flex gap-2">
+                        <input 
+                            autoFocus
+                            value={newTaskText}
+                            onChange={e => setNewTaskText(e.target.value)}
+                            onKeyDown={e => e.key === 'Enter' && handleAddTask(taskManagerSource.id, taskManagerSource.type, newTaskText)}
+                            placeholder="Adicionar tarefa..."
+                            className={`flex-1 p-4 rounded-2xl border outline-none font-bold text-sm ${isLight ? 'bg-white border-zinc-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`}
+                        />
+                        <button 
+                            onClick={() => handleAddTask(taskManagerSource.id, taskManagerSource.type, newTaskText)}
+                            className={`p-4 rounded-2xl flex items-center justify-center transition-all ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white`}`}
+                        >
+                            <Plus size={20} />
+                        </button>
+                    </div>
+
+                    <div className="max-h-[300px] overflow-y-auto custom-scrollbar space-y-2 pr-2">
+                        {getSourceTasks().length > 0 ? getSourceTasks().map(task => (
+                            <div key={task.id} className={`flex items-center gap-3 p-4 rounded-2xl border transition-all ${isLight ? 'bg-white border-zinc-100 hover:border-zinc-200' : 'bg-zinc-900/40 border-zinc-800 hover:border-zinc-700'}`}>
+                                <button 
+                                    onClick={() => handleUpdateTask(taskManagerSource.id, taskManagerSource.type, task.id, task.text, !task.done)}
+                                    className={`shrink-0 transition-colors ${task.done ? 'text-emerald-500' : (isLight ? 'text-zinc-300' : 'text-zinc-600')}`}
+                                >
+                                    {task.done ? <CheckSquare size={20} /> : <div className="w-5 h-5 rounded border-2 border-current" />}
+                                </button>
+                                <input 
+                                    value={task.text}
+                                    onChange={e => handleUpdateTask(taskManagerSource.id, taskManagerSource.type, task.id, e.target.value, task.done)}
+                                    className={`flex-1 bg-transparent outline-none text-xs font-bold ${task.done ? 'line-through text-zinc-400' : (isLight ? 'text-zinc-800' : 'text-zinc-200')}`}
+                                />
+                                <button 
+                                    onClick={() => handleUpdateTask(taskManagerSource.id, taskManagerSource.type, task.id, task.text, task.done, true)}
+                                    className="p-2 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-red-50 hover:text-red-500 text-zinc-400 transition-all"
+                                >
+                                    <Trash2 size={14} />
+                                </button>
+                            </div>
+                        )) : (
+                            <div className="py-10 text-center opacity-30">
+                                <ListTodo size={40} className="mx-auto mb-2" />
+                                <p className="text-[10px] font-black uppercase tracking-widest">Nenhuma tarefa adicionada</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                <div className="pt-2">
+                    <button 
+                        onClick={() => { setTaskManagerSource(null); onSync?.(); }}
+                        className={`w-full py-4 rounded-2xl font-black uppercase tracking-widest text-xs transition-all ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-lg`}`}
+                    >
+                        Concluir e Sincronizar
+                    </button>
+                </div>
+             </div>
         </div>
       )}
     </div>

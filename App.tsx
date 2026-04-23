@@ -365,43 +365,55 @@ const App: React.FC = () => {
   const syncScheduleToFocus = useCallback(() => {
     setAppDataState(prev => {
       const dayOfWeek = new Date().getDay();
+      
+      // Items from Grid
       const todayEvents = (prev.detailedSchedule || []).filter(ev => ev.dayIndex === dayOfWeek && ev.type === 'study');
+      // Items from Planner
+      const todayLessons = (prev.weeklyLessons || []).filter(ev => ev.dayIndex === dayOfWeek && ev.type === 'study');
+      
+      const allTodaySources = [
+        ...todayEvents.map(e => ({ id: e.id, subject: e.subject!, startTime: e.startTime, tasks: e.tasks || [] })),
+        ...todayLessons.map(l => ({ id: l.id, subject: l.subject, startTime: undefined, tasks: l.tasks || [] }))
+      ];
       
       const currentBlocks = [...(prev.studyBlocks || [])];
       let hasChanges = false;
 
-      // 1. Add missing blocks from schedule
-      todayEvents.forEach(evt => {
-        const existingBlock = currentBlocks.find(b => b.scheduleId === evt.id);
+      // 1. Add missing blocks from schedule sources
+      allTodaySources.forEach(src => {
+        const existingBlock = currentBlocks.find(b => b.scheduleId === src.id);
         if (!existingBlock) {
-          // Create new block linked to schedule event
-          if (evt.subject) {
+          // Create new block linked to source
+          if (src.subject) {
             currentBlocks.push({
               id: Date.now().toString() + Math.random(), // Unique instance ID
-              scheduleId: evt.id, // Link to schedule
-              subject: evt.subject,
-              startTime: evt.startTime,
+              scheduleId: src.id, // Link to source
+              subject: src.subject,
+              startTime: src.startTime,
               status: 'open',
-              tasks: []
+              tasks: src.tasks
             });
             hasChanges = true;
           }
         } else {
-          // Update existing block details if changed in schedule
-          if (existingBlock.subject !== evt.subject || existingBlock.startTime !== evt.startTime) {
-            existingBlock.subject = evt.subject || existingBlock.subject;
-            existingBlock.startTime = evt.startTime || existingBlock.startTime;
+          // Update existing block details if changed in source (and sync tasks from source if they were changed there)
+          if (existingBlock.subject !== src.subject || existingBlock.startTime !== src.startTime || JSON.stringify(existingBlock.tasks) !== JSON.stringify(src.tasks)) {
+            existingBlock.subject = src.subject || existingBlock.subject;
+            existingBlock.startTime = src.startTime || existingBlock.startTime;
+            // Only update tasks if they were changed at source and instance is still open
+            if (existingBlock.status === 'open') {
+                existingBlock.tasks = src.tasks;
+            }
             hasChanges = true;
           }
         }
       });
 
       // 2. Remove blocks that were deleted from schedule (only if they are open)
-      // We keep manual blocks (those without scheduleId)
-      const validScheduleIds = new Set(todayEvents.map(e => e.id));
+      const validSourceIds = new Set(allTodaySources.map(s => s.id));
       const filteredBlocks = currentBlocks.filter(b => {
         if (b.scheduleId) {
-          if (!validScheduleIds.has(b.scheduleId) && b.status === 'open' && b.id !== activeBlockId) {
+          if (!validSourceIds.has(b.scheduleId) && b.status === 'open' && b.id !== activeBlockId) {
             hasChanges = true;
             return false; 
           }
@@ -410,7 +422,7 @@ const App: React.FC = () => {
       });
 
       // Sort by time
-      filteredBlocks.sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+      filteredBlocks.sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
 
       if (!hasChanges) return prev; 
 
@@ -960,6 +972,7 @@ const App: React.FC = () => {
   const handleUpdateBlocks = useCallback((newBlocks: StudyBlock[]) => {
     updateState(prev => {
         let newSchedule = prev.detailedSchedule || [];
+        let newLessons = prev.weeklyLessons || [];
         const prevBlocks = prev.studyBlocks || [];
 
         // 1. Check for DELETED blocks that had a scheduleId
@@ -970,44 +983,50 @@ const App: React.FC = () => {
         if (deletedBlocks.length > 0) {
             const deletedScheduleIds = new Set(deletedBlocks.map(b => b.scheduleId));
             newSchedule = newSchedule.filter(ev => !deletedScheduleIds.has(ev.id));
+            newLessons = newLessons.filter(lsn => !deletedScheduleIds.has(lsn.id));
         }
 
-        // 2. Sync time changes from Focus back to Schedule
+        // 2. Sync changes from Focus back to Schedule/Planner
         newBlocks.forEach(block => {
             if (block.scheduleId) {
+                // Check Grid
                 const evtIndex = newSchedule.findIndex(e => e.id === block.scheduleId);
                 if (evtIndex >= 0) {
                     const evt = newSchedule[evtIndex];
+                    let updatedEvt = { ...evt, tasks: block.tasks };
+
                     // If block start time changed
                     if (evt.startTime !== block.startTime && block.startTime) {
-                        // Calculate old duration to preserve it
                         const oldStartH = parseInt(evt.startTime.split(':')[0]);
                         const oldStartM = parseInt(evt.startTime.split(':')[1]);
                         const oldEndH = parseInt(evt.endTime.split(':')[0]);
                         const oldEndM = parseInt(evt.endTime.split(':')[1]);
                         
                         let durationM = (oldEndH * 60 + oldEndM) - (oldStartH * 60 + oldStartM);
-                        if (durationM < 0) durationM += 24 * 60; // Handle overnight
+                        if (durationM < 0) durationM += 24 * 60;
 
-                        // New End Time based on new Start Time + Duration
                         const newStartH = parseInt(block.startTime.split(':')[0]);
                         const newStartM = parseInt(block.startTime.split(':')[1]);
-                        
                         const newEndTotal = (newStartH * 60 + newStartM) + durationM;
                         const newEndH = Math.floor(newEndTotal / 60) % 24;
                         const newEndM = newEndTotal % 60;
 
-                        newSchedule = newSchedule.map((e, idx) => idx === evtIndex ? {
-                            ...e,
-                            startTime: block.startTime!,
-                            endTime: `${newEndH.toString().padStart(2, '0')}:${newEndM.toString().padStart(2, '0')}`
-                        } : e);
+                        updatedEvt.startTime = block.startTime;
+                        updatedEvt.endTime = `${newEndH.toString().padStart(2, '0')}:${newEndM.toString().padStart(2, '0')}`;
                     }
+                    
+                    newSchedule = newSchedule.map((e, idx) => idx === evtIndex ? updatedEvt : e);
+                }
+
+                // Check Planner
+                const lsnIndex = newLessons.findIndex(l => l.id === block.scheduleId);
+                if (lsnIndex >= 0) {
+                    newLessons = newLessons.map((l, idx) => idx === lsnIndex ? { ...l, tasks: block.tasks } : l);
                 }
             }
         });
         
-        return { ...prev, studyBlocks: newBlocks, detailedSchedule: newSchedule };
+        return { ...prev, studyBlocks: newBlocks, detailedSchedule: newSchedule, weeklyLessons: newLessons };
     });
   }, [updateState]);
 

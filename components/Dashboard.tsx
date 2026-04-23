@@ -404,9 +404,16 @@ const Dashboard: React.FC<DashboardProps> = ({
                                 <div className="w-4 h-4 rounded border-2 border-current" />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <p className={`text-[10px] font-black uppercase tracking-wider mb-0.5 ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
-                                    {lesson.subject}
-                                </p>
+                                <div className="flex items-center justify-between mb-0.5">
+                                    <p className={`text-[9px] font-black uppercase tracking-wider ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                                        {lesson.subject}
+                                    </p>
+                                    {(lesson.tasks?.length || 0) > 0 && (
+                                        <div className={`text-[8px] font-bold px-1.5 py-0.5 rounded ${isLight ? 'bg-zinc-100 text-zinc-500' : 'bg-zinc-800 text-zinc-500'}`}>
+                                            {lesson.tasks?.filter(t => t.done).length}/{lesson.tasks?.length}
+                                        </div>
+                                    )}
+                                </div>
                                 <p className={`text-xs font-bold leading-tight ${
                                     lesson.completed 
                                         ? 'line-through text-zinc-400' 
