@@ -14,6 +14,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
   const isLight = theme === 'light';
   const isMinimalist = state.settings.isMinimalistMode;
   const [activeTab, setActiveTab] = useState<'priorities' | 'tomorrow' | 'agenda'>('priorities');
+  const [subjectFilter, setSubjectFilter] = useState<string>('');
   
   // Modal States
   const [reviewingItem, setReviewingItem] = useState<RevisaoItem | null>(null);
@@ -35,7 +36,14 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
   const tomorrowStr = tomorrow.toISOString().split('T')[0];
 
   const filteredRevisions = useMemo(() => {
-    const list = state.revisoes || [];
+    if (!subjectFilter) return [];
+    
+    let list = state.revisoes || [];
+    
+    if (subjectFilter !== 'all') {
+      list = list.filter(r => r.materia === subjectFilter);
+    }
+
     if (activeTab === 'priorities') {
       return list.filter(r => r.dataProxima <= todayStr).sort((a, b) => a.dataProxima.localeCompare(b.dataProxima));
     }
@@ -43,7 +51,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
       return list.filter(r => r.dataProxima === tomorrowStr);
     }
     return list.sort((a, b) => a.dataProxima.localeCompare(b.dataProxima));
-  }, [state.revisoes, activeTab, todayStr, tomorrowStr]);
+  }, [state.revisoes, activeTab, todayStr, tomorrowStr, subjectFilter]);
 
   /**
    * Refactored SRS Logic (SM-2 Adapted) & Global Stats Update
@@ -261,6 +269,35 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
         ))}
       </div>
 
+      <div className="space-y-4">
+        <label className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Filtrar por Matéria</label>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setSubjectFilter('all')}
+            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${
+              subjectFilter === 'all'
+                ? accentClass
+                : (isLight ? 'bg-white border-zinc-200 text-zinc-500 hover:border-zinc-300' : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700')
+            }`}
+          >
+            Geral
+          </button>
+          {state.subjects.map(sub => (
+            <button
+              key={sub}
+              onClick={() => setSubjectFilter(sub)}
+              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${
+                subjectFilter === sub
+                  ? accentClass
+                  : (isLight ? 'bg-white border-zinc-200 text-zinc-500 hover:border-zinc-300' : 'bg-zinc-900 border-zinc-800 text-zinc-500 hover:border-zinc-700')
+              }`}
+            >
+              {sub}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredRevisions.length > 0 ? filteredRevisions.map(rev => {
           const isOverdue = rev.dataProxima < todayStr;
@@ -369,9 +406,16 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
         }) : (
           <div className={`col-span-full py-24 flex flex-col items-center justify-center gap-6 rounded-[3rem] border border-dashed ${isLight ? 'border-zinc-200 bg-zinc-50/50' : 'border-zinc-800 bg-zinc-900/20'}`}>
             <div className={`p-6 rounded-full ${isLight ? 'bg-white shadow-sm' : 'bg-zinc-800'}`}>
-               <CheckCircle2 size={48} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`} />
+               <Layers size={48} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`} />
             </div>
-            <p className="font-black uppercase tracking-widest text-xs opacity-50">Nenhuma revisão pendente para este filtro.</p>
+            <div className="text-center space-y-2">
+               <p className="font-black uppercase tracking-widest text-xs opacity-50">
+                {!subjectFilter ? 'Selecione uma matéria para ver as revisões' : 'Nenhuma revisão pendente para este filtro.'}
+               </p>
+               {!subjectFilter && (
+                 <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-tight">Utilize os filtros acima para começar</p>
+               )}
+            </div>
           </div>
         )}
       </div>
