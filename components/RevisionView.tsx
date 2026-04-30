@@ -73,13 +73,19 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     let newEase: number;
 
     // Lógica SRS Adaptada
-    if (performance < 0.60) {
-        // Cenário de Falha
-        newInterval = 1; // Reset forçado
-        newEase = Math.max(1.3, currentEase - 0.2); // Penaliza fator
+    if (performance < 0.30) {
+        // Cenário de Falha Crítica: Reset Total
+        newInterval = 1;
+        newEase = Math.max(1.3, currentEase - 0.25);
+    } else if (performance < 0.60) {
+        // Cenário de Lapso Parcial: Redução Significativa, mas não reset
+        // Diminui o intervalo em 50% para aumentar a frequência de contato
+        newInterval = Math.max(1, currentInterval * 0.5);
+        newEase = Math.max(1.3, currentEase - 0.15);
     } else {
         // Cenário de Sucesso
-        const easeDelta = 0.1 - (1.0 - performance) * 2.0;
+        // Ajuste suave do Ease Factor
+        const easeDelta = 0.1 - (1.0 - performance) * 0.8;
         newEase = Math.max(1.3, currentEase + easeDelta);
 
         // Cálculo do novo intervalo
@@ -219,9 +225,12 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     let color = "";
 
     // Visual feedback based on new SRS rules
-    if (pct < 60) {
-        action = "Resetar (1 dia)";
-        color = isMinimalist ? (isLight ? "text-zinc-400" : "text-zinc-500") : "text-rose-500";
+    if (pct < 30) {
+        action = "Crítico (Reset 1 dia)";
+        color = isMinimalist ? (isLight ? "text-zinc-500" : "text-zinc-600") : "text-rose-600";
+    } else if (pct < 60) {
+        action = "Reduzir Intervalo (Reforço)";
+        color = isMinimalist ? (isLight ? "text-zinc-400" : "text-zinc-500") : "text-amber-500";
     } else {
         action = "Aumentar Intervalo";
         if (pct === 100) {
@@ -526,9 +535,10 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
         <div className={`p-8 rounded-[2.5rem] bg-${primaryColor}-600/10 border border-${primaryColor}-500/20 flex gap-6 items-center`}>
           <Info className={`text-${primaryColor}-500 shrink-0`} size={32} />
           <div className="text-sm">
-            <p className={`font-bold text-${primaryColor}-100 mb-1`}>Algoritmo SRS (SM-2)</p>
+            <p className={`font-bold text-${primaryColor}-100 mb-1`}>Algoritmo SRS (Ciência das Revisões)</p>
             <ul className={`text-${primaryColor}-400 space-y-1 text-xs leading-relaxed list-disc pl-4`}>
-              <li><span className="font-black text-rose-500">&lt; 60%</span>: Reset para 1 dia (Falha)</li>
+              <li><span className="font-black text-rose-500">&lt; 30%</span>: Reset para 1 dia (Esquecimento Total)</li>
+              <li><span className="font-black text-amber-500">30% - 59%</span>: Reduz intervalo em 50% (Dificuldade/Reforço)</li>
               <li><span className="font-black text-blue-500">60% - 99%</span>: Avança conforme o Fator de Facilidade</li>
               <li><span className="font-black text-emerald-500">100%</span>: Bônus de 10% no intervalo final</li>
             </ul>
