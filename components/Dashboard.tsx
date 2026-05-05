@@ -1,18 +1,20 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
 import { Clock, Activity, Flame, Calendar, TrendingUp, CheckCircle2, Sprout, Trees, Flower2, Leaf, ArrowRight, Zap, ListTodo, CheckSquare, Cloud, Sun, Moon, Star, Trophy } from 'lucide-react';
-import { StudyLog, QuestionData, QuestionLog, ScheduleEvent, WeeklyLesson } from '../types';
+import { StudyLog, QuestionData, QuestionLog, ScheduleEvent, WeeklyLesson, RevisaoItem, Tab } from '../types';
 import { formatTimeShort, getTodayISO, toLocalISO, calculateStreak } from '../utils';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface DashboardProps {
   logs: StudyLog[];
   subjects: string[];
+  revisoes?: RevisaoItem[];
   questions?: Record<string, QuestionData>;
   questionLogs?: QuestionLog[];
   detailedSchedule?: ScheduleEvent[]; 
   weeklyLessons?: WeeklyLesson[];
   onToggleLesson?: (id: string) => void;
+  onNavigate?: (tab: Tab) => void;
   username?: string;
   theme?: 'dark' | 'light';
   t: any;
@@ -162,11 +164,13 @@ const FocusScene = ({ hours, isLight, isMinimalist, primaryColor, isAllDone }: {
 const Dashboard: React.FC<DashboardProps> = ({ 
   logs, 
   subjects, 
+  revisoes = [],
   questions = {}, 
   questionLogs = [], 
   detailedSchedule = [],
   weeklyLessons = [],
   onToggleLesson,
+  onNavigate,
   username = 'Usuário', 
   theme = 'dark', 
   t, 
@@ -209,6 +213,11 @@ const Dashboard: React.FC<DashboardProps> = ({
   }, [todayLessonsAll]);
 
   const isAllDone = todayLessonsAll.length > 0 && todayLessonsPending.length === 0;
+
+  const revisionsToday = useMemo(() => {
+    const todayStr = getTodayISO();
+    return revisoes.filter(r => r.dataProxima <= todayStr);
+  }, [revisoes]);
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -468,6 +477,53 @@ const Dashboard: React.FC<DashboardProps> = ({
           </div>
         ))}
       </div>
+
+      {/* Revisions Today Section */}
+      {revisionsToday.length > 0 && (
+        <div className={largeCardClass}>
+            <div className="flex items-center justify-between mb-8">
+                <h3 className={`font-black text-xl flex items-center gap-3 uppercase tracking-tighter ${isLight ? 'text-zinc-900' : 'text-white'}`}>
+                    <Star className="text-amber-500" fill="currentColor" size={24} /> Revisões Pendentes
+                </h3>
+                <button 
+                  onClick={() => onNavigate?.('revisoes')}
+                  className={`text-[10px] font-black uppercase tracking-widest px-4 py-2 rounded-xl border transition-all ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-500 hover:bg-zinc-100' : 'bg-white/5 border-white/5 text-zinc-400 hover:bg-white/10'}`}
+                >
+                    Ver Tudo
+                </button>
+            </div>
+
+            <div className="flex flex-wrap gap-4">
+                {revisionsToday.map(rev => (
+                    <div 
+                      key={rev.id} 
+                      onClick={() => onNavigate?.('revisoes')}
+                      className={`flex-1 min-w-[200px] p-4 rounded-2xl border transition-all cursor-pointer group ${isLight ? 'bg-zinc-50 border-zinc-100 hover:border-zinc-200 shadow-sm' : 'bg-white/5 border-white/5 hover:bg-white/10'}`}
+                    >
+                        <div className="flex justify-between items-start mb-2">
+                             <span className={`text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded ${isLight ? 'bg-white text-zinc-400' : 'bg-black/30 text-zinc-500'}`}>
+                                {rev.materia}
+                             </span>
+                             {rev.dataProxima < getTodayISO() && (
+                                <span className="text-[8px] font-bold text-rose-500 uppercase flex items-center gap-1">
+                                    <Clock size={8} /> Atrasado
+                                </span>
+                             )}
+                        </div>
+                        <p className={`text-sm font-bold truncate ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}>
+                            {rev.assunto}
+                        </p>
+                        <div className="mt-3 h-1 w-full bg-zinc-200/20 rounded-full overflow-hidden">
+                             <div 
+                                className={`h-full transition-all duration-1000 ${rev.dataProxima < getTodayISO() ? 'bg-rose-500' : `bg-${primaryColor}-500`}`}
+                                style={{ width: '100%' }}
+                             />
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {/* Weekly Questions Card */}

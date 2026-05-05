@@ -1151,11 +1151,13 @@ const App: React.FC = () => {
             <Dashboard 
               logs={appData.logs} 
               subjects={appData.subjects} 
+              revisoes={appData.revisoes || []}
               questions={appData.questions}
               questionLogs={appData.questionLogs}
               detailedSchedule={appData.detailedSchedule || []} 
               weeklyLessons={appData.weeklyLessons || []}
               onToggleLesson={handleTogglePlannerLesson}
+              onNavigate={setActiveTab}
               username={appData.settings.username} 
               t={t} 
               theme={appData.settings.theme} 
