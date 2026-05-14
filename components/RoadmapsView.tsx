@@ -1,6 +1,6 @@
 
 import React, { useState, useRef } from 'react';
-import { Route, CheckCircle2, Circle, ChevronDown, ChevronRight, Upload, Trash2, FileText, ArrowLeft, Layout } from 'lucide-react';
+import { Route, CheckCircle2, Circle, ChevronDown, ChevronRight, Upload, Trash2, FileText, ArrowLeft, Layout, Plus } from 'lucide-react';
 import { AppState, Roteiro, RoteiroModulo } from '../types';
 
 interface RoadmapsViewProps {
@@ -20,6 +20,8 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
 
   const [selectedRoadmapId, setSelectedRoadmapId] = useState<string | null>(null);
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
+  const [isCreatingManual, setIsCreatingManual] = useState(false);
+  const [manualTitle, setManualTitle] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const toggleModule = (id: string) => {
@@ -28,6 +30,86 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
 
   const handleImportClick = () => {
     fileInputRef.current?.click();
+  };
+
+  const handleCreateManual = () => {
+    if (!manualTitle.trim()) return;
+    
+    const newRoadmap: Roteiro = {
+      id: Date.now().toString(),
+      titulo: manualTitle.trim(),
+      modulos: []
+    };
+    
+    updateState(prev => ({
+      ...prev,
+      roteiros: [...prev.roteiros, newRoadmap]
+    }));
+    
+    setManualTitle('');
+    setIsCreatingManual(false);
+    setSelectedRoadmapId(newRoadmap.id);
+  };
+
+  const addModuleToRoadmap = (roadmapId: string) => {
+    const title = prompt("Título do Módulo:");
+    if (!title) return;
+
+    updateState(prev => ({
+      ...prev,
+      roteiros: prev.roteiros.map(r => r.id === roadmapId ? {
+        ...r,
+        modulos: [...r.modulos, {
+          id: Date.now().toString(),
+          titulo: title,
+          tarefas: []
+        }]
+      } : r)
+    }));
+  };
+
+  const addTaskToModule = (roadmapId: string, moduleId: string) => {
+    const title = prompt("Título da Tarefa:");
+    if (!title) return;
+
+    updateState(prev => ({
+      ...prev,
+      roteiros: prev.roteiros.map(r => r.id === roadmapId ? {
+        ...r,
+        modulos: r.modulos.map(m => m.id === moduleId ? {
+          ...m,
+          tarefas: [...m.tarefas, {
+            id: Date.now().toString(),
+            titulo: title,
+            concluido: false
+          }]
+        } : m)
+      } : r)
+    }));
+  };
+
+  const deleteModule = (roadmapId: string, moduleId: string) => {
+    if (!confirm("Excluir este módulo e todas as suas tarefas?")) return;
+    updateState(prev => ({
+      ...prev,
+      roteiros: prev.roteiros.map(r => r.id === roadmapId ? {
+        ...r,
+        modulos: r.modulos.filter(m => m.id !== moduleId)
+      } : r)
+    }));
+  };
+
+  const deleteTask = (roadmapId: string, moduleId: string, taskId: string) => {
+    updateState(prev => ({
+      ...prev,
+      roteiros: prev.roteiros.map(r => r.id === roadmapId ? {
+        ...r,
+        modulos: r.modulos.map(m => m.id === moduleId ? {
+          ...m,
+          tarefas: m.tarefas.filter(t => t.id !== taskId)
+        } : m)
+      } : r)
+    }));
   };
 
   const parseAndAddRoadmap = (text: string) => {
@@ -132,19 +214,26 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                 >
                   <ArrowLeft size={24} />
                 </button>
+            ) : isCreatingManual ? (
+                <button 
+                  onClick={() => setIsCreatingManual(false)}
+                  className={`p-3 rounded-2xl shadow-lg hover:scale-105 transition-all ${isMinimalist ? (isLight ? 'bg-zinc-100 text-black' : 'bg-zinc-800 text-white') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}
+                >
+                  <ArrowLeft size={24} />
+                </button>
             ) : (
                 <div className={`p-3 rounded-2xl shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
                   <Route size={24} />
                 </div>
             )}
             <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                {selectedRoadmap ? selectedRoadmap.titulo : 'Roteiros'}
+                {selectedRoadmap ? selectedRoadmap.titulo : (isCreatingManual ? 'Novo Roteiro' : 'Roteiros')}
             </h1>
           </div>
-          {!selectedRoadmap && <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Trilhas de aprendizado estruturadas.</p>}
+          {!selectedRoadmap && !isCreatingManual && <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Trilhas de aprendizado estruturadas.</p>}
         </div>
         
-        {!selectedRoadmap && (
+        {!selectedRoadmap && !isCreatingManual && (
             <div className="flex gap-2">
             <input 
                 type="file" 
@@ -154,8 +243,14 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                 className="hidden" 
             />
             <button 
+                onClick={() => setIsCreatingManual(true)}
+                className={`px-6 py-4 rounded-2xl shadow-lg transition-all hover:scale-105 active:scale-95 flex items-center gap-2 text-xs font-black uppercase tracking-widest ${isLight ? 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200' : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'}`}
+            >
+                <Plus size={18} /> Criar Manual
+            </button>
+            <button 
                 onClick={handleImportClick}
-                className={`p-4 rounded-2xl shadow-xl transition-all hover:scale-105 active:scale-95 flex items-center gap-2 text-xs font-black uppercase tracking-widest ${accentClass}`}
+                className={`p-4 px-6 rounded-2xl shadow-xl transition-all hover:scale-105 active:scale-95 flex items-center gap-2 text-xs font-black uppercase tracking-widest ${accentClass}`}
             >
                 <Upload size={18} /> Importar
             </button>
@@ -163,8 +258,38 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
         )}
       </div>
 
+      {/* VIEW: MANUAL CREATION FORM */}
+      {isCreatingManual && (
+          <div className={`p-10 rounded-[3rem] border shadow-2xl animate-slide-in ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+              <div className="flex flex-col gap-6 max-w-xl mx-auto">
+                  <div className="flex items-center gap-4 text-emerald-500 mb-2">
+                      <Layout size={32} />
+                      <h2 className="text-2xl font-black uppercase tracking-tight">Começar do Zero</h2>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-2">Título do Roteiro</label>
+                      <input 
+                        autoFocus
+                        value={manualTitle}
+                        onChange={(e) => setManualTitle(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleCreateManual()}
+                        placeholder="Ex: Domínio Completo de React"
+                        className={`w-full p-6 rounded-[1.5rem] border outline-none font-bold text-xl transition-all ${isLight ? 'bg-zinc-50 border-zinc-200 focus:border-zinc-400' : 'bg-zinc-900/50 border-zinc-800 focus:border-zinc-600'}`}
+                      />
+                  </div>
+                  <button 
+                    onClick={handleCreateManual}
+                    disabled={!manualTitle.trim()}
+                    className={`w-full py-6 rounded-[1.5rem] shadow-xl font-black uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:hover:scale-100 ${accentClass}`}
+                  >
+                      Criar e Adicionar Módulos
+                  </button>
+              </div>
+          </div>
+      )}
+
       {/* VIEW: GRID (Roadmaps List) */}
-      {!selectedRoadmap && (
+      {!selectedRoadmap && !isCreatingManual && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {state.roteiros.map(roadmap => {
                 const totalTasks = roadmap.modulos.reduce((acc, m) => acc + m.tarefas.length, 0);
@@ -235,29 +360,37 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
       {/* VIEW: DETAIL (Selected Roadmap) */}
       {selectedRoadmap && (
         <div className="animate-slide-in space-y-6">
-            <div className={`p-6 rounded-[2rem] border ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
-                <div className="flex items-center justify-between mb-4">
-                    <span className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>
-                        Progresso Total
-                    </span>
-                    <span className={`text-xl font-black ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`}`}>
-                        {(() => {
-                            const t = selectedRoadmap.modulos.reduce((acc, m) => acc + m.tarefas.length, 0);
-                            const c = selectedRoadmap.modulos.reduce((acc, m) => acc + m.tarefas.filter(x => x.concluido).length, 0);
-                            return t > 0 ? ((c/t)*100).toFixed(0) : 0;
-                        })()}%
-                    </span>
+            <div className={`p-6 rounded-[2rem] border flex items-center justify-between gap-6 ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+                <div className="flex-1">
+                    <div className="flex items-center justify-between mb-4">
+                        <span className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>
+                            Progresso Total
+                        </span>
+                        <span className={`text-xl font-black ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`}`}>
+                            {(() => {
+                                const t = selectedRoadmap.modulos.reduce((acc, m) => acc + m.tarefas.length, 0);
+                                const c = selectedRoadmap.modulos.reduce((acc, m) => acc + m.tarefas.filter(x => x.concluido).length, 0);
+                                return t > 0 ? ((c/t)*100).toFixed(0) : 0;
+                            })()}%
+                        </span>
+                    </div>
+                    <div className={`h-3 w-full rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
+                        <div 
+                            className={`h-full transition-all duration-1000 ${isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : `bg-${primaryColor}-600`}`} 
+                            style={{ width: `${(() => {
+                                const t = selectedRoadmap.modulos.reduce((acc, m) => acc + m.tarefas.length, 0);
+                                const c = selectedRoadmap.modulos.reduce((acc, m) => acc + m.tarefas.filter(x => x.concluido).length, 0);
+                                return t > 0 ? (c/t)*100 : 0;
+                            })()}%` }} 
+                        />
+                    </div>
                 </div>
-                <div className={`h-3 w-full rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
-                    <div 
-                        className={`h-full transition-all duration-1000 ${isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : `bg-${primaryColor}-600`}`} 
-                        style={{ width: `${(() => {
-                            const t = selectedRoadmap.modulos.reduce((acc, m) => acc + m.tarefas.length, 0);
-                            const c = selectedRoadmap.modulos.reduce((acc, m) => acc + m.tarefas.filter(x => x.concluido).length, 0);
-                            return t > 0 ? (c/t)*100 : 0;
-                        })()}%` }} 
-                    />
-                </div>
+                <button 
+                  onClick={() => addModuleToRoadmap(selectedRoadmap.id)}
+                  className={`p-4 rounded-2xl shadow-xl transition-all hover:scale-105 active:scale-95 flex items-center gap-2 text-xs font-black uppercase tracking-widest shrink-0 ${accentClass}`}
+                >
+                  <Plus size={18} /> Módulo
+                </button>
             </div>
 
             <div className="space-y-4">
@@ -267,63 +400,102 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                   const modDone = modulo.tarefas.filter(t => t.concluido).length;
 
                   return (
-                    <div key={modulo.id} className={`rounded-2xl border overflow-hidden transition-all ${isLight ? 'bg-white border-zinc-200 shadow-sm' : 'bg-[#0c0c0e] border-zinc-800'}`}>
-                      <button 
-                        onClick={() => toggleModule(modulo.id)}
-                        className={`w-full flex items-center justify-between p-5 ${isLight ? 'hover:bg-zinc-50' : 'hover:bg-zinc-900/50'} transition-colors`}
-                      >
-                        <div className="flex items-center gap-4">
+                    <div key={modulo.id} className={`rounded-2xl border overflow-hidden transition-all group/mod ${isLight ? 'bg-white border-zinc-200 shadow-sm' : 'bg-[#0c0c0e] border-zinc-800'}`}>
+                      <div className={`flex items-center justify-between p-5 ${isLight ? 'hover:bg-zinc-50' : 'hover:bg-zinc-900/50'} transition-colors`}>
+                        <div className="flex items-center gap-4 flex-1 cursor-pointer" onClick={() => toggleModule(modulo.id)}>
                           <div className={`p-1 rounded-lg ${isExpanded ? (isLight ? 'bg-zinc-200' : 'bg-zinc-800') : ''}`}>
                              {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
                           </div>
                           <span className={`font-bold text-lg ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}>{modulo.titulo}</span>
                         </div>
-                        <div className="flex items-center gap-3">
-                            <div className={`h-1.5 w-16 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
-                                <div 
-                                    className={`h-full ${
-                                      modDone === modTotal 
-                                        ? (isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : 'bg-emerald-500') 
-                                        : (isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : `bg-${primaryColor}-500`)
-                                    }`}
-                                    style={{ width: `${modTotal > 0 ? (modDone/modTotal)*100 : 0}%` }}
-                                />
+                        <div className="flex items-center gap-6">
+                            <div className="flex items-center gap-3">
+                                <div className={`h-1.5 w-16 rounded-full overflow-hidden ${isLight ? 'bg-zinc-100' : 'bg-zinc-800'}`}>
+                                    <div 
+                                        className={`h-full ${
+                                          modDone === modTotal 
+                                            ? (isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : 'bg-emerald-500') 
+                                            : (isMinimalist ? (isLight ? 'bg-black' : 'bg-white') : `bg-${primaryColor}-500`)
+                                        }`}
+                                        style={{ width: `${modTotal > 0 ? (modDone/modTotal)*100 : 0}%` }}
+                                    />
+                                </div>
+                                <span className={`text-xs font-black ${
+                                modDone === modTotal 
+                                    ? (isMinimalist ? (isLight ? 'text-black' : 'text-white') : 'text-emerald-500')
+                                    : 'text-zinc-500'
+                                }`}>
+                                {modDone}/{modTotal}
+                                </span>
                             </div>
-                            <span className={`text-xs font-black ${
-                            modDone === modTotal 
-                                ? (isMinimalist ? (isLight ? 'text-black' : 'text-white') : 'text-emerald-500')
-                                : 'text-zinc-500'
-                            }`}>
-                            {modDone}/{modTotal}
-                            </span>
+                            <div className="flex items-center gap-1">
+                                <button 
+                                  onClick={() => addTaskToModule(selectedRoadmap.id, modulo.id)}
+                                  className={`p-2 rounded-lg text-zinc-400 hover:text-emerald-500 hover:bg-emerald-500/10 transition-all`}
+                                  title="Adicionar Tarefa"
+                                >
+                                  <Plus size={16} />
+                                </button>
+                                <button 
+                                  onClick={() => deleteModule(selectedRoadmap.id, modulo.id)}
+                                  className={`p-2 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-500/10 transition-all opacity-0 group-hover/mod:opacity-100`}
+                                  title="Excluir Módulo"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                            </div>
                         </div>
-                      </button>
+                      </div>
                       
                       {isExpanded && (
                         <div className={`p-2 pb-4 px-4 space-y-1`}>
                           {modulo.tarefas.map(tarefa => (
-                            <button 
+                            <div 
                               key={tarefa.id}
-                              onClick={() => toggleTask(selectedRoadmap.id, modulo.id, tarefa.id)}
-                              className={`w-full flex items-start gap-4 p-3 rounded-xl transition-all text-left group ${isLight ? 'hover:bg-zinc-50' : 'hover:bg-zinc-900/40'}`}
+                              className={`w-full flex items-center justify-between p-3 rounded-xl transition-all group/task ${isLight ? 'hover:bg-zinc-50' : 'hover:bg-zinc-900/40'}`}
                             >
-                              <div className={`mt-0.5 transition-colors ${
-                                tarefa.concluido 
-                                  ? (isMinimalist ? (isLight ? 'text-black' : 'text-white') : 'text-emerald-500')
-                                  : 'text-zinc-300 group-hover:text-zinc-400'
-                              }`}>
-                                {tarefa.concluido ? <CheckCircle2 size={20} /> : <Circle size={20} />}
-                              </div>
-                              <span className={`text-sm font-medium leading-relaxed ${tarefa.concluido ? 'line-through text-zinc-400 decoration-zinc-300' : (isLight ? 'text-slate-600' : 'text-zinc-300')}`}>
-                                {tarefa.titulo}
-                              </span>
-                            </button>
+                              <button 
+                                onClick={() => toggleTask(selectedRoadmap.id, modulo.id, tarefa.id)}
+                                className="flex items-start gap-4 text-left flex-1"
+                              >
+                                <div className={`mt-0.5 transition-colors ${
+                                  tarefa.concluido 
+                                    ? (isMinimalist ? (isLight ? 'text-black' : 'text-white') : 'text-emerald-500')
+                                    : 'text-zinc-300 group-hover/task:text-zinc-400'
+                                }`}>
+                                  {tarefa.concluido ? <CheckCircle2 size={20} /> : <Circle size={20} />}
+                                </div>
+                                <span className={`text-sm font-medium leading-relaxed ${tarefa.concluido ? 'line-through text-zinc-400 decoration-zinc-300' : (isLight ? 'text-slate-600' : 'text-zinc-300')}`}>
+                                  {tarefa.titulo}
+                                </span>
+                              </button>
+                              <button 
+                                onClick={() => deleteTask(selectedRoadmap.id, modulo.id, tarefa.id)}
+                                className="p-2 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-500/10 opacity-0 group-hover/task:opacity-100 transition-all"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
                           ))}
+                          {modulo.tarefas.length === 0 && (
+                            <div className="py-4 text-center opacity-30 text-[10px] font-black uppercase tracking-widest">Nenhuma tarefa</div>
+                          )}
                         </div>
                       )}
                     </div>
                   );
                 })}
+                {selectedRoadmap.modulos.length === 0 && (
+                    <div className="py-20 text-center opacity-30 border-2 border-dashed rounded-[2.5rem]">
+                        <p className="text-xs font-black uppercase tracking-widest">Este roteiro não possui módulos</p>
+                        <button 
+                            onClick={() => addModuleToRoadmap(selectedRoadmap.id)}
+                            className="mt-4 text-xs font-black text-emerald-500 uppercase flex items-center gap-1 mx-auto"
+                        >
+                            <Plus size={14} /> Adicionar Primeiro Módulo
+                        </button>
+                    </div>
+                )}
             </div>
         </div>
       )}

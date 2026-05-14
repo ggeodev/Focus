@@ -485,6 +485,38 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                       : <Play size={32} fill="currentColor" className="ml-1" />
                     }
                  </button>
+
+                 {(isFocusMode || isTimerActive) && (
+                    <div className="absolute bottom-6 flex flex-col items-center animate-fade-in pointer-events-none">
+                       <div className={`flex items-center gap-4 px-3 py-1 rounded-full border ${isLight ? 'bg-zinc-50/50 border-zinc-100' : 'bg-white/5 border-white/5'}`}>
+                          <div className="flex flex-col items-center">
+                             <span className="text-[7px] font-black uppercase text-zinc-500 leading-none mb-0.5">Início</span>
+                             <span className={`text-[10px] font-black font-mono ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`}>
+                                {focusStartTime || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                             </span>
+                          </div>
+                          
+                          {isFocusMode && focusBlockCount && focusBlockCount > 0 && isPomo && (
+                            <>
+                              <div className={`w-px h-4 ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'}`}></div>
+                              <div className="flex flex-col items-center">
+                                <span className="text-[7px] font-black uppercase text-zinc-500 leading-none mb-0.5">Fim</span>
+                                <span className={`text-[10px] font-black font-mono ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`}>
+                                   {(() => {
+                                      const startStr = focusStartTime || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                                      const [h, m] = startStr.split(':').map(Number);
+                                      const totalMinutes = (focusBlockCount * pomoPreset) + ((focusBlockCount - 1) * breakPreset);
+                                      const endAt = new Date();
+                                      endAt.setHours(h, m + totalMinutes, 0, 0);
+                                      return endAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                                   })()}
+                                </span>
+                              </div>
+                            </>
+                          )}
+                       </div>
+                    </div>
+                  )}
                </>
              )}
           </div>
