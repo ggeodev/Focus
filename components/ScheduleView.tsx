@@ -551,6 +551,34 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
               <span className="uppercase tracking-wider opacity-60 text-[8px] mt-0.5 font-bold pointer-events-none">
                 {ev.startTime} - {ev.endTime}
               </span>
+              {ev.tasks && ev.tasks.length > 0 && (
+                <div 
+                  onClick={(e) => e.stopPropagation()}
+                  className="mt-1.5 pt-1 border-t border-dashed border-current/10 flex items-center gap-1 text-[9px] w-full min-w-0"
+                >
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleUpdateTask(ev.id, 'event', ev.tasks![0].id, ev.tasks![0].text, !ev.tasks![0].done);
+                    }}
+                    className="shrink-0 transition-all hover:scale-110 active:scale-95 text-current/75 hover:text-current focus:outline-none"
+                  >
+                    {ev.tasks[0].done ? (
+                      <CheckSquare size={11} className="text-emerald-500 fill-emerald-500/10" />
+                    ) : (
+                      <div className="w-[11px] h-[11px] rounded-sm border border-current/50 hover:border-current" />
+                    )}
+                  </button>
+                  <span className={`truncate flex-1 font-bold leading-none ${ev.tasks[0].done ? 'line-through opacity-50' : 'opacity-80'}`}>
+                    {ev.tasks[0].text}
+                  </span>
+                  {ev.tasks.length > 1 && (
+                    <span className="text-[7px] font-black px-1 py-0.5 rounded bg-current/5 font-mono scale-90 shrink-0 select-none opacity-60">
+                      +{ev.tasks.length - 1}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}

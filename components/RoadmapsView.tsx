@@ -118,6 +118,8 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
     let currentModules: RoteiroModulo[] = [];
     let currentModule: RoteiroModulo | null = null;
 
+    const generateId = () => Math.random().toString(36).substring(2, 11) + Date.now();
+
     lines.forEach(line => {
       const trimmed = line.trim();
       if (!trimmed) return;
@@ -129,13 +131,22 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
           currentModules.push(currentModule);
         }
         currentModule = {
-          id: Date.now().toString() + Math.random(),
+          id: generateId(),
           titulo: trimmed.substring(3).trim(),
           tarefas: []
         };
-      } else if (trimmed.startsWith('- ') && currentModule) {
+      } else if ((trimmed.startsWith('- ') || trimmed.startsWith('* ')) && trimmed.length > 2) {
+        // Se encontrar uma tarefa sem ter um módulo ainda, cria um módulo padrão
+        if (!currentModule) {
+          currentModule = {
+            id: generateId(),
+            titulo: "Módulo Principal",
+            tarefas: []
+          };
+        }
+        
         currentModule.tarefas.push({
-          id: Date.now().toString() + Math.random(),
+          id: generateId(),
           titulo: trimmed.substring(2).trim(),
           concluido: false
         });
@@ -148,7 +159,7 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
 
     if (currentModules.length > 0) {
       const newRoadmap: Roteiro = {
-        id: Date.now().toString(),
+        id: generateId(),
         titulo: currentRoadmapTitle,
         modulos: currentModules
       };
@@ -157,6 +168,11 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
         ...prev,
         roteiros: [...prev.roteiros, newRoadmap]
       }));
+
+      // Seleciona automaticamente o novo roteiro
+      setSelectedRoadmapId(newRoadmap.id);
+    } else {
+      alert("Não foi possível identificar módulos ou tarefas no arquivo. Certifique-se de que ele segue a estrutura: \n## Título do Módulo\n- Nome da Tarefa");
     }
   };
 
