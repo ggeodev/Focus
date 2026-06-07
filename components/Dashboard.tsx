@@ -1,6 +1,6 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
-import { Clock, Activity, Flame, Calendar, TrendingUp, CheckCircle2, Sprout, Trees, Flower2, Leaf, ArrowRight, Zap, ListTodo, CheckSquare, Cloud, Sun, Moon, Star, Trophy } from 'lucide-react';
+import { Clock, Activity, Flame, Calendar, TrendingUp, CheckCircle2, Sprout, Trees, Flower2, Leaf, ArrowRight, Zap, ListTodo, CheckSquare, Cloud, Sun, Moon, Star, Trophy, Trash2 } from 'lucide-react';
 import { StudyLog, QuestionData, QuestionLog, ScheduleEvent, WeeklyLesson, RevisaoItem, Tab } from '../types';
 import { formatTimeShort, getTodayISO, toLocalISO, calculateStreak } from '../utils';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
@@ -15,6 +15,7 @@ interface DashboardProps {
   weeklyLessons?: WeeklyLesson[];
   onToggleLesson?: (id: string) => void;
   onNavigate?: (tab: Tab) => void;
+  onDeleteRevision?: (id: string) => void;
   username?: string;
   theme?: 'dark' | 'light';
   t: any;
@@ -171,6 +172,7 @@ const Dashboard: React.FC<DashboardProps> = ({
   weeklyLessons = [],
   onToggleLesson,
   onNavigate,
+  onDeleteRevision,
   username = 'Usuário', 
   theme = 'dark', 
   t, 
@@ -504,11 +506,27 @@ const Dashboard: React.FC<DashboardProps> = ({
                              <span className={`text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded ${isLight ? 'bg-white text-zinc-400' : 'bg-black/30 text-zinc-500'}`}>
                                 {rev.materia}
                              </span>
-                             {rev.dataProxima < getTodayISO() && (
-                                <span className="text-[8px] font-bold text-rose-500 uppercase flex items-center gap-1">
-                                    <Clock size={8} /> Atrasado
-                                </span>
-                             )}
+                             <div className="flex items-center gap-1.5">
+                               {rev.dataProxima < getTodayISO() && (
+                                  <span className="text-[8px] font-bold text-rose-500 uppercase flex items-center gap-1">
+                                      <Clock size={8} /> Atrasado
+                                  </span>
+                               )}
+                               {onDeleteRevision && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (confirm("Remover esta revisão permanentemente?")) {
+                                        onDeleteRevision(rev.id);
+                                      }
+                                    }}
+                                    className={`p-1 rounded-lg transition-all opacity-0 group-hover:opacity-100 ${isLight ? 'hover:bg-rose-100 text-zinc-400 hover:text-rose-500' : 'hover:bg-rose-900/40 text-zinc-500 hover:text-rose-500'}`}
+                                    title="Excluir Revisão"
+                                  >
+                                    <Trash2 size={12} />
+                                  </button>
+                               )}
+                             </div>
                         </div>
                         <p className={`text-sm font-bold truncate ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}>
                             {rev.assunto}
@@ -517,7 +535,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                              <div 
                                 className={`h-full transition-all duration-1000 ${rev.dataProxima < getTodayISO() ? 'bg-rose-500' : `bg-${primaryColor}-500`}`}
                                 style={{ width: '100%' }}
-                             />
+                              />
                         </div>
                     </div>
                 ))}

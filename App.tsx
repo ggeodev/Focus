@@ -944,6 +944,13 @@ const App: React.FC = () => {
     });
   }, [updateState]);
 
+  const handleDeleteRevision = useCallback((id: string) => {
+    updateState(prev => ({
+      ...prev,
+      revisoes: prev.revisoes.filter(r => r.id !== id)
+    }));
+  }, [updateState]);
+
   const handleUpdateQuestion = useCallback((subject: string, data: QuestionData, logChange: { correct: number, incorrect: number, topic?: string }) => {
     updateState(prev => ({
       ...prev, 
@@ -1158,6 +1165,7 @@ const App: React.FC = () => {
               weeklyLessons={appData.weeklyLessons || []}
               onToggleLesson={handleTogglePlannerLesson}
               onNavigate={setActiveTab}
+              onDeleteRevision={handleDeleteRevision}
               username={appData.settings.username} 
               t={t} 
               theme={appData.settings.theme} 
@@ -1339,8 +1347,16 @@ const App: React.FC = () => {
               })}
               onSetColor={(s, c) => updateState(p => ({ ...p, subjectColors: { ...p.subjectColors, [s]: c } }))}
               onAddTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: [...(p.topics[s] || []), t] } }))}
-              onDeleteTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].filter(i => i !== t) } }))}
-              onRenameTopic={(s, oldT, newT) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: p.topics[s].map(i => i === oldT ? newT : i) } }))}
+               onDeleteTopic={(s, t) => updateState(p => ({
+                 ...p,
+                 topics: { ...p.topics, [s]: p.topics[s].filter(i => i !== t) },
+                 revisoes: (p.revisoes || []).filter(r => !(r.materia === s && r.assunto === t))
+               }))}
+               onRenameTopic={(s, oldT, newT) => updateState(p => ({
+                 ...p,
+                 topics: { ...p.topics, [s]: p.topics[s].map(i => i === oldT ? newT : i) },
+                 revisoes: (p.revisoes || []).map(r => (r.materia === s && r.assunto === oldT) ? { ...r, assunto: newT } : r)
+               }))}
               onReorderTopics={(s, newT) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: newT } }))}
               onUpdateQuestion={handleUpdateQuestion}
               onUpdateTopicMetadata={(subject, topic, meta) => updateState(p => {

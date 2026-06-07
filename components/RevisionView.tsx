@@ -14,7 +14,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
   const isLight = theme === 'light';
   const isMinimalist = state.settings.isMinimalistMode;
   const [activeTab, setActiveTab] = useState<'priorities' | 'tomorrow' | 'agenda'>('priorities');
-  const [subjectFilter, setSubjectFilter] = useState<string>('');
+  const [subjectFilter, setSubjectFilter] = useState<string>('all');
   
   // Modal States
   const [reviewingItem, setReviewingItem] = useState<RevisaoItem | null>(null);
