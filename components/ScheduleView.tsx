@@ -131,6 +131,21 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     }
   };
 
+  const handleClearGridWeek = () => {
+    if (confirm("Tem certeza que deseja apagar TODOS os blocos da grade horária?")) {
+        updateState(prev => ({ ...prev, detailedSchedule: [] }));
+    }
+  };
+
+  const handleClearGridDay = (dayIndex: number) => {
+    if (confirm(`Limpar todos os blocos de ${DAYS[dayIndex]} na grade horária?`)) {
+        updateState(prev => ({
+            ...prev,
+            detailedSchedule: (prev.detailedSchedule || []).filter(e => e.dayIndex !== dayIndex)
+        }));
+    }
+  };
+
   const handleUpdateDailyNote = (dayIndex: number, text: string) => {
     updateState(prev => {
         const currentPlannerMeta = prev.topicMetadata?.['planner'] || {};
@@ -280,66 +295,134 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
   };
 
   const handleUpdateTask = (sourceId: string, sourceType: 'lesson' | 'event', taskId: string, text: string, done: boolean, isDelete = false) => {
-    updateState(prev => {
-        if (sourceType === 'lesson') {
-            const lessons = [...(prev.weeklyLessons || [])];
-            const idx = lessons.findIndex(l => l.id === sourceId);
-            if (idx === -1) return prev;
-            
-            const lesson = { ...lessons[idx] };
-            let tasks = [...(lesson.tasks || [])];
-            
-            if (isDelete) {
-                tasks = tasks.filter(t => t.id !== taskId);
-            } else {
-                tasks = tasks.map(t => t.id === taskId ? { ...t, text, done } : t);
-            }
-            
-            lesson.tasks = tasks;
-            lessons[idx] = lesson;
-            return { ...prev, weeklyLessons: lessons };
+    // If the event being edited is currently open in the modal, update it there too
+    if (editingEvent && editingEvent.id === sourceId) {
+        let tasks = [...(editingEvent.tasks || [])];
+        if (isDelete) {
+            tasks = tasks.filter(t => t.id !== taskId);
         } else {
-            const events = [...(prev.detailedSchedule || [])];
-            const idx = events.findIndex(e => e.id === sourceId);
-            if (idx === -1) return prev;
-            
-            const evt = { ...events[idx] };
-            let tasks = [...(evt.tasks || [])];
-            
-            if (isDelete) {
-                tasks = tasks.filter(t => t.id !== taskId);
-            } else {
-                tasks = tasks.map(t => t.id === taskId ? { ...t, text, done } : t);
-            }
-            
-            evt.tasks = tasks;
-            events[idx] = evt;
-            return { ...prev, detailedSchedule: events };
+            tasks = tasks.map(t => t.id === taskId ? { ...t, text, done } : t);
         }
+        setEditingEvent(prev => prev ? { ...prev, tasks } : null);
+    }
+
+    updateState(prev => {
+        let nextWeeklyLessons = prev.weeklyLessons ? [...prev.weeklyLessons] : [];
+        let nextDetailedSchedule = prev.detailedSchedule ? [...prev.detailedSchedule] : [];
+
+        if (sourceType === 'lesson') {
+            const idx = nextWeeklyLessons.findIndex(l => l.id === sourceId);
+            if (idx >= 0) {
+                const lesson = { ...nextWeeklyLessons[idx] };
+                let tasks = [...(lesson.tasks || [])];
+                if (isDelete) {
+                    tasks = tasks.filter(t => t.id !== taskId);
+                } else {
+                    tasks = tasks.map(t => t.id === taskId ? { ...t, text, done } : t);
+                }
+                lesson.tasks = tasks;
+                nextWeeklyLessons[idx] = lesson;
+                
+                // Bidirectional sync: update any events linked to this lesson
+                nextDetailedSchedule = nextDetailedSchedule.map(e => {
+                    if (e.linkedLessonId === sourceId) {
+                        return { ...e, tasks };
+                    }
+                    return e;
+                });
+            }
+        } else {
+            const idx = nextDetailedSchedule.findIndex(e => e.id === sourceId);
+            const event = idx >= 0 ? { ...nextDetailedSchedule[idx] } : (editingEvent && editingEvent.id === sourceId ? { ...editingEvent } as ScheduleEvent : null);
+            
+            if (event) {
+                let tasks = [...(event.tasks || [])];
+                if (isDelete) {
+                    tasks = tasks.filter(t => t.id !== taskId);
+                } else {
+                    tasks = tasks.map(t => t.id === taskId ? { ...t, text, done } : t);
+                }
+                event.tasks = tasks;
+                if (idx >= 0) {
+                    nextDetailedSchedule[idx] = event;
+                }
+
+                // Bidirectional sync: update linked lesson's tasks
+                if (event.linkedLessonId) {
+                    const lIdx = nextWeeklyLessons.findIndex(l => l.id === event.linkedLessonId);
+                    if (lIdx >= 0) {
+                        const lesson = { ...nextWeeklyLessons[lIdx] };
+                        lesson.tasks = tasks;
+                        nextWeeklyLessons[lIdx] = lesson;
+                    }
+                }
+            }
+        }
+
+        return {
+            ...prev,
+            weeklyLessons: nextWeeklyLessons,
+            detailedSchedule: nextDetailedSchedule
+        };
     });
   };
 
   const handleAddTask = (sourceId: string, sourceType: 'lesson' | 'event', text: string) => {
     if (!text.trim()) return;
+    const newTask = { id: Date.now().toString(), text: text.trim(), done: false };
+
+    if (editingEvent && editingEvent.id === sourceId) {
+        setEditingEvent(prev => prev ? { ...prev, tasks: [...(prev.tasks || []), newTask] } : null);
+    }
+
     updateState(prev => {
-        const newTask = { id: Date.now().toString(), text: text.trim(), done: false };
+        let nextWeeklyLessons = prev.weeklyLessons ? [...prev.weeklyLessons] : [];
+        let nextDetailedSchedule = prev.detailedSchedule ? [...prev.detailedSchedule] : [];
+
         if (sourceType === 'lesson') {
-            const lessons = [...(prev.weeklyLessons || [])];
-            const idx = lessons.findIndex(l => l.id === sourceId);
-            if (idx === -1) return prev;
-            const lesson = { ...lessons[idx] };
-            lesson.tasks = [...(lesson.tasks || []), newTask];
-            lessons[idx] = lesson;
-            return { ...prev, weeklyLessons: lessons };
+            const idx = nextWeeklyLessons.findIndex(l => l.id === sourceId);
+            if (idx >= 0) {
+                const lesson = { ...nextWeeklyLessons[idx] };
+                const tasks = [...(lesson.tasks || []), newTask];
+                lesson.tasks = tasks;
+                nextWeeklyLessons[idx] = lesson;
+
+                // Bidirectional sync: update any events linked to this lesson
+                nextDetailedSchedule = nextDetailedSchedule.map(e => {
+                    if (e.linkedLessonId === sourceId) {
+                        return { ...e, tasks };
+                    }
+                    return e;
+                });
+            }
         } else {
-            const events = [...(prev.detailedSchedule || [])];
-            const idx = events.findIndex(e => e.id === sourceId);
-            if (idx === -1) return prev;
-            const evt = { ...events[idx] };
-            evt.tasks = [...(evt.tasks || []), newTask];
-            events[idx] = evt;
-            return { ...prev, detailedSchedule: events };
+            const idx = nextDetailedSchedule.findIndex(e => e.id === sourceId);
+            const event = idx >= 0 ? { ...nextDetailedSchedule[idx] } : (editingEvent && editingEvent.id === sourceId ? { ...editingEvent } as ScheduleEvent : null);
+            
+            if (event) {
+                const tasks = [...(event.tasks || []), newTask];
+                event.tasks = tasks;
+                if (idx >= 0) {
+                    nextDetailedSchedule[idx] = event;
+                }
+
+                // Bidirectional sync: update linked lesson's tasks
+                if (event.linkedLessonId) {
+                    const lIdx = nextWeeklyLessons.findIndex(l => l.id === event.linkedLessonId);
+                    if (lIdx >= 0) {
+                        const lesson = { ...nextWeeklyLessons[lIdx] };
+                        lesson.tasks = tasks;
+                        nextWeeklyLessons[lIdx] = lesson;
+                    }
+                }
+            }
         }
+
+        return {
+            ...prev,
+            weeklyLessons: nextWeeklyLessons,
+            detailedSchedule: nextDetailedSchedule
+        };
     });
     setNewTaskText('');
   };
@@ -349,7 +432,11 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     if (taskManagerSource.type === 'lesson') {
         return lessons.find(l => l.id === taskManagerSource.id)?.tasks || [];
     } else {
-        return events.find(e => e.id === taskManagerSource.id)?.tasks || [];
+        const e = events.find(e => e.id === taskManagerSource.id) || (editingEvent && editingEvent.id === taskManagerSource.id ? editingEvent : null);
+        if (e && e.linkedLessonId) {
+            return state.weeklyLessons?.find(l => l.id === e.linkedLessonId)?.tasks || [];
+        }
+        return e?.tasks || [];
     }
   };
 
@@ -359,7 +446,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         const l = lessons.find(l => l.id === taskManagerSource.id);
         return l ? `${l.subject}: ${l.title}` : '';
     } else {
-        const e = events.find(e => e.id === taskManagerSource.id);
+        const e = events.find(e => e.id === taskManagerSource.id) || (editingEvent && editingEvent.id === taskManagerSource.id ? editingEvent : null);
         return e ? `${e.type === 'study' ? e.subject : e.title}` : '';
     }
   };
@@ -378,6 +465,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
 
     updateState(prev => {
       const newEvents = prev.detailedSchedule ? [...prev.detailedSchedule] : [];
+      let nextWeeklyLessons = prev.weeklyLessons ? [...prev.weeklyLessons] : [];
       
       const eventToSave: ScheduleEvent = {
         id: editingEvent.id || Date.now().toString() + Math.random(),
@@ -387,17 +475,34 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
         type: editingEvent.type || 'study',
         subject: editingEvent.subject,
         title: editingEvent.title,
-        color: editingEvent.color
+        color: editingEvent.color,
+        tasks: editingEvent.tasks || [],
+        linkedLessonId: editingEvent.linkedLessonId
       };
 
       if (editingEvent.id) {
         const idx = newEvents.findIndex(e => e.id === editingEvent.id);
         if (idx >= 0) newEvents[idx] = eventToSave;
+        else newEvents.push(eventToSave);
       } else {
         newEvents.push(eventToSave);
       }
 
-      return { ...prev, detailedSchedule: newEvents };
+      // Sync tasks to linked lesson if set
+      if (editingEvent.linkedLessonId) {
+        const lIdx = nextWeeklyLessons.findIndex(l => l.id === editingEvent.linkedLessonId);
+        if (lIdx >= 0) {
+          const lesson = { ...nextWeeklyLessons[lIdx] };
+          lesson.tasks = editingEvent.tasks || [];
+          nextWeeklyLessons[lIdx] = lesson;
+        }
+      }
+
+      return { 
+        ...prev, 
+        detailedSchedule: newEvents,
+        weeklyLessons: nextWeeklyLessons
+      };
     });
     
     setTimeout(onSync, 50); 
@@ -420,11 +525,14 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     const end = `${((currentHour+1)%24).toString().padStart(2, '0')}:00`;
     
     setEditingEvent({
+      id: 'event_' + Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7),
       dayIndex,
       startTime: start,
       endTime: end,
       type: 'study',
-      subject: state.subjects[0] || ''
+      subject: state.subjects[0] || '',
+      tasks: [],
+      linkedLessonId: undefined
     });
     setShowModal(true);
   };
@@ -867,6 +975,18 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                 </button>
             )}
 
+            {viewMode === 'grid' && events.length > 0 && (
+                <button 
+                    onClick={handleClearGridWeek}
+                    className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest flex items-center gap-2 border transition-all ${
+                        isLight ? 'border-zinc-200 text-zinc-500 hover:bg-red-50 hover:text-red-500 hover:border-red-200' : 'border-zinc-800 text-zinc-400 hover:bg-red-900/20 hover:text-red-500 hover:border-red-900/50'
+                    }`}
+                    title="Limpar todos os blocos"
+                >
+                    <Eraser size={14} /> Limpar Semana
+                </button>
+            )}
+
             <div className="flex gap-2 bg-zinc-900/5 p-1 rounded-xl border border-white/5">
                 <button 
                     onClick={() => setViewMode('grid')}
@@ -936,14 +1056,26 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                 {DAYS.map((dayName, idx) => (
                   <div 
                     key={dayName} 
-                    className={`flex-1 min-w-[100px] flex flex-col ${selectedDayMobile !== idx ? 'hidden md:flex' : 'flex'}`}
+                    className={`flex-1 min-w-[100px] flex flex-col group/header ${selectedDayMobile !== idx ? 'hidden md:flex' : 'flex'}`}
                   >
-                    <div className={`${HEADER_HEIGHT_CLASS} flex items-center justify-center font-black uppercase text-[10px] tracking-widest sticky top-0 z-20 border-b backdrop-blur-md ${
+                    <div className={`${HEADER_HEIGHT_CLASS} flex items-center justify-between px-3 font-black uppercase text-[10px] tracking-widest sticky top-0 z-20 border-b backdrop-blur-md ${
                       isLight 
                         ? 'bg-white/90 border-zinc-100 text-zinc-600' 
                         : 'bg-[#0c0c0e]/90 border-zinc-800 text-zinc-400'
                     } ${idx === new Date().getDay() ? (isMinimalist ? (isLight ? 'text-black bg-zinc-200' : 'text-white bg-zinc-800') : (isLight ? 'text-indigo-600 bg-indigo-50/50' : 'text-indigo-400 bg-indigo-900/20')) : ''}`}>
-                      {dayName}
+                      <span>{dayName}</span>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleClearGridDay(idx);
+                        }}
+                        className={`opacity-60 md:opacity-0 md:group-hover/header:opacity-100 transition-opacity p-1 rounded-lg ${
+                          isLight ? 'hover:bg-red-50 text-red-500' : 'hover:bg-red-950/20 text-red-400'
+                        }`}
+                        title={`Limpar ${dayName}`}
+                      >
+                        <Eraser size={11} />
+                      </button>
                     </div>
                     {renderDayColumn(idx)}
                   </div>
@@ -1019,6 +1151,59 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                   <button onClick={() => setEditingEvent({...editingEvent, type: 'study'})} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${editingEvent.type === 'study' ? (isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-md`) : 'text-zinc-500'}`}>Estudo (Foco)</button>
                   <button onClick={() => setEditingEvent({...editingEvent, type: 'custom'})} className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${editingEvent.type === 'custom' ? `bg-zinc-600 text-white shadow-md` : 'text-zinc-500'}`}>Livre / Outros</button>
                 </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Vincular ao Planejador</label>
+                <select
+                  value={editingEvent.linkedLessonId || ''}
+                  onChange={e => {
+                    const val = e.target.value;
+                    const linkedId = val ? val : undefined;
+                    let tasks = editingEvent.tasks || [];
+                    if (linkedId) {
+                        const linkedLesson = state.weeklyLessons?.find(l => l.id === linkedId);
+                        if (linkedLesson) {
+                            tasks = linkedLesson.tasks || [];
+                            if (linkedLesson.type === 'study') {
+                                setEditingEvent({
+                                    ...editingEvent,
+                                    linkedLessonId: linkedId,
+                                    tasks: tasks,
+                                    type: 'study',
+                                    subject: linkedLesson.subject
+                                });
+                            } else {
+                                setEditingEvent({
+                                    ...editingEvent,
+                                    linkedLessonId: linkedId,
+                                    tasks: tasks,
+                                    type: 'custom',
+                                    title: linkedLesson.title
+                                });
+                            }
+                        }
+                    } else {
+                        setEditingEvent({
+                            ...editingEvent,
+                            linkedLessonId: undefined
+                        });
+                    }
+                  }}
+                  className={`w-full p-4 rounded-xl font-bold border outline-none text-xs ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`}
+                >
+                  <option value="">Não vinculado (Checklist customizado)</option>
+                  {state.weeklyLessons?.filter(l => l.dayIndex === editingEvent.dayIndex).map(l => (
+                    <option key={l.id} value={l.id}>
+                      {DAYS[l.dayIndex]}: {l.type === 'custom' ? 'Livre' : l.subject} - {l.title}
+                    </option>
+                  ))}
+                  {state.weeklyLessons?.filter(l => l.dayIndex !== editingEvent.dayIndex).map(l => (
+                    <option key={l.id} value={l.id}>
+                      {DAYS[l.dayIndex]}: {l.type === 'custom' ? 'Livre' : l.subject} - {l.title}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {editingEvent.type === 'study' ? (
