@@ -68,13 +68,13 @@ export interface ScheduleEvent {
   title?: string;   // Se type == custom (ou override)
   color?: string;
   tasks?: StudyBlockTask[];
-  linkedLessonId?: string;
 }
 
 export interface StudyBlockTask {
   id: string;
   text: string;
   done: boolean;
+  linkedLessonId?: string;
 }
 
 export interface StudyBlock {
