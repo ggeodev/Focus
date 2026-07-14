@@ -278,6 +278,24 @@ const App: React.FC = () => {
   const [pomoTimeLeft, setPomoTimeLeft] = useState(50 * 60);
   const [pomoActive, setPomoActive] = useState(false);
   const [pomoState, setPomoState] = useState<PomoState>('work');
+
+  const handleSetTimerMode = useCallback((mode: TimerMode) => {
+    setTimerMode(mode);
+    if (mode === 'animedoro') {
+       setPomoPreset(40);
+       setBreakPreset(20);
+       if (!pomoActive && pomoState === 'work') {
+           setPomoTimeLeft(40 * 60);
+       }
+    } else if (mode === 'pomodoro') {
+       setPomoPreset(appData.settings.defaultPomoDuration || 50);
+       setBreakPreset(appData.settings.defaultBreakDuration || 10);
+       if (!pomoActive && pomoState === 'work') {
+           setPomoTimeLeft((appData.settings.defaultPomoDuration || 50) * 60);
+       }
+    }
+  }, [pomoActive, pomoState, appData.settings]);
+
   const [stopwatchActive, setStopwatchActive] = useState(false);
   const [stopwatchTime, setStopwatchTime] = useState(0);
   const [selectedSubject, setSelectedSubject] = useState('');
@@ -368,12 +386,9 @@ const App: React.FC = () => {
       
       // Items from Grid
       const todayEvents = (prev.detailedSchedule || []).filter(ev => ev.dayIndex === dayOfWeek && ev.type === 'study');
-      // Items from Planner
-      const todayLessons = (prev.weeklyLessons || []).filter(ev => ev.dayIndex === dayOfWeek && ev.type === 'study');
       
       const allTodaySources = [
-        ...todayEvents.map(e => ({ id: e.id, subject: e.subject!, startTime: e.startTime, tasks: e.tasks || [] })),
-        ...todayLessons.map(l => ({ id: l.id, subject: l.subject, startTime: undefined, tasks: l.tasks || [] }))
+        ...todayEvents.map(e => ({ id: e.id, subject: e.subject!, startTime: e.startTime, tasks: e.tasks || [] }))
       ];
       
       const currentBlocks = [...(prev.studyBlocks || [])];
@@ -534,7 +549,7 @@ const App: React.FC = () => {
   }, [stopwatchActive]);
 
   useEffect(() => {
-    if (activeBlockId && timerMode === 'pomodoro' && !pomoActive && !isFocusMode) {
+    if (activeBlockId && (timerMode === 'pomodoro' || timerMode === 'animedoro') && !pomoActive && !isFocusMode) {
        if (pomoState === 'work') {
            setPomoTimeLeft(pomoPreset * 60);
            pomoTargetRef.current = Date.now() + (pomoPreset * 60 * 1000);
@@ -812,7 +827,7 @@ const App: React.FC = () => {
   }, [appData.studyBlocks, pomoPreset]);
 
   const onSaveSession = useCallback(() => {
-    if (timerMode === 'pomodoro' && pomoState === 'break') {
+    if ((timerMode === 'pomodoro' || timerMode === 'animedoro') && pomoState === 'break') {
       setPomoActive(false);
       setPomoState('work');
       setPomoTimeLeft(pomoPreset * 60);
@@ -820,7 +835,7 @@ const App: React.FC = () => {
       return; 
     }
 
-    const duration = timerMode === 'pomodoro' ? (pomoPreset * 60 - pomoTimeLeft) : stopwatchTime;
+    const duration = (timerMode === 'pomodoro' || timerMode === 'animedoro') ? (pomoPreset * 60 - pomoTimeLeft) : stopwatchTime;
     
     if (duration < 10 && !activeBlockId) return; // Allow saving small duration if it's a block completion
 
@@ -830,7 +845,7 @@ const App: React.FC = () => {
       subject: selectedSubject || 'Geral',
       topic: selectedTopic,
       duration: duration,
-      type: timerMode === 'pomodoro' ? 'Pomodoro' : 'Cronômetro'
+      type: (timerMode === 'pomodoro' || timerMode === 'animedoro') ? 'Pomodoro' : 'Cronômetro'
     };
 
     updateState(prev => ({
@@ -851,7 +866,7 @@ const App: React.FC = () => {
       }
       completeActiveBlock();
       // Switch to Break automatically as requested
-      if (timerMode === 'pomodoro') {
+      if ((timerMode === 'pomodoro' || timerMode === 'animedoro')) {
         setPomoState('break');
         setPomoTimeLeft(breakPreset * 60);
         pomoTargetRef.current = Date.now() + (breakPreset * 60 * 1000);
@@ -1074,7 +1089,7 @@ const App: React.FC = () => {
   }, [updateState]);
 
   // Mini Timer Display Logic
-  const showMiniTimer = activeTab !== 'focus' && (pomoActive || stopwatchActive || (timerMode === 'pomodoro' && pomoTimeLeft !== pomoPreset * 60 && pomoTimeLeft !== 0));
+  const showMiniTimer = activeTab !== 'focus' && (pomoActive || stopwatchActive || ((timerMode === 'pomodoro' || timerMode === 'animedoro') && pomoTimeLeft !== pomoPreset * 60 && pomoTimeLeft !== 0));
 
   const isMinimalist = appData.settings.isMinimalistMode;
   const primaryColor = appData.settings.primaryColor || 'indigo';
@@ -1183,7 +1198,7 @@ const App: React.FC = () => {
               theme={appData.settings.theme} 
               t={t} 
               mode={timerMode}
-              setMode={setTimerMode}
+              setMode={handleSetTimerMode}
               pomoTimeLeft={pomoTimeLeft}
               setPomoTimeLeft={setPomoTimeLeft}
               pomoActive={pomoActive}
@@ -1418,14 +1433,14 @@ const App: React.FC = () => {
         {/* Global Mini Timer Overlay */}
         {showMiniTimer && (
           <MiniTimer 
-            time={timerMode === 'pomodoro' ? pomoTimeLeft : stopwatchTime}
+            time={(timerMode === 'pomodoro' || timerMode === 'animedoro') ? pomoTimeLeft : stopwatchTime}
             mode={timerMode}
             pomoState={pomoState}
-            isActive={timerMode === 'pomodoro' ? pomoActive : stopwatchActive}
-            onToggle={() => timerMode === 'pomodoro' ? setPomoActive(!pomoActive) : setStopwatchActive(!stopwatchActive)}
+            isActive={(timerMode === 'pomodoro' || timerMode === 'animedoro') ? pomoActive : stopwatchActive}
+            onToggle={() => (timerMode === 'pomodoro' || timerMode === 'animedoro') ? setPomoActive(!pomoActive) : setStopwatchActive(!stopwatchActive)}
             onMaximize={() => setActiveTab('focus')}
             onClose={() => {
-              if (timerMode === 'pomodoro') setPomoActive(false);
+              if ((timerMode === 'pomodoro' || timerMode === 'animedoro')) setPomoActive(false);
               else setStopwatchActive(false);
             }}
             theme={appData.settings.theme}

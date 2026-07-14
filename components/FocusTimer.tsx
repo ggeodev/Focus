@@ -123,7 +123,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
   isMinimalist
 }) => {
   const isLight = theme === 'light';
-  const isPomo = mode === 'pomodoro';
+  const isPomo = mode === 'pomodoro' || mode === 'animedoro';
   const isBreak = pomoState === 'break';
   
   // UI States
@@ -746,7 +746,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
              </div>
           )}
 
-          <div className="flex items-center justify-between mb-2">
+           <div className="flex items-center justify-between mb-2">
             <h2 className={`text-xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Fluxo de Trabalho</h2>
             <div className="flex gap-2">
                <button 
@@ -760,6 +760,18 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
                  }`}
                >
                  Pomodoro
+               </button>
+               <button 
+                 onClick={() => setMode('animedoro')} 
+                 className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider ${
+                   mode === 'animedoro' 
+                     ? (isMinimalist 
+                         ? (isLight ? 'bg-black text-white' : 'bg-white text-black') 
+                         : `bg-${primaryColor}-600 text-white`)
+                     : 'opacity-50'
+                 }`}
+               >
+                 Animedoro
                </button>
                <button 
                  onClick={() => setMode('stopwatch')} 

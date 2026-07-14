@@ -255,5 +255,5 @@ export interface UserSettings {
   defaultBreakDuration?: number;
 }
 
-export type TimerMode = 'pomodoro' | 'stopwatch';
+export type TimerMode = 'pomodoro' | 'stopwatch' | 'animedoro';
 export type PomoState = 'work' | 'break';
