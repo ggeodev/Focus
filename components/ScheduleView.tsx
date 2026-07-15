@@ -1085,7 +1085,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
             <div className="space-y-4">
               {/* Added checklist access button in grid modal */}
               <button 
-                onClick={() => { setShowModal(false); setTaskManagerSource({ id: editingEvent.id!, type: 'event' }); }}
+                onClick={() => { setTaskManagerSource({ id: editingEvent.id!, type: 'event' }); }}
                 className={`w-full p-4 rounded-xl border flex items-center justify-between group transition-all ${isLight ? 'bg-zinc-50 border-zinc-200 hover:border-zinc-300' : 'bg-zinc-900 border-zinc-800 hover:border-zinc-700'}`}
               >
                   <div className="flex items-center gap-3">
@@ -1205,7 +1205,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                                 if (t.linkedLessonId) linkedLessonIds.add(t.linkedLessonId);
                             });
                         }
-                        const availableLessons = lessons.filter(l => !linkedLessonIds.has(l.id));
+                        const availableLessons = lessons.filter(l => !linkedLessonIds.has(l.id) && !l.completed);
                         
                         if (availableLessons.length > 0) {
                             return (
