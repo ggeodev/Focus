@@ -1205,7 +1205,18 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                                 if (t.linkedLessonId) linkedLessonIds.add(t.linkedLessonId);
                             });
                         }
-                        const availableLessons = lessons.filter(l => !linkedLessonIds.has(l.id) && !l.completed);
+                        const targetEvent = events.find(ev => ev.id === taskManagerSource.id) || (editingEvent && editingEvent.id === taskManagerSource.id ? editingEvent : null);
+                        const availableLessons = lessons.filter(l => {
+                            if (linkedLessonIds.has(l.id) || l.completed) return false;
+                            if (targetEvent) {
+                                if (targetEvent.type === 'study') {
+                                    return l.type !== 'custom' && l.subject === targetEvent.subject;
+                                } else {
+                                    return l.type === 'custom';
+                                }
+                            }
+                            return true;
+                        });
                         
                         if (availableLessons.length > 0) {
                             return (
