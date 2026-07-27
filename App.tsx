@@ -30,6 +30,7 @@ import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
 import { getTodayISO, toLocalISO, getStartOfWeekISO, getStartOfMonthISO } from './utils';
+import { initAuth, triggerAutoBackup, googleSignIn, logout, restoreFromDrive } from './services/driveBackup';
 
 const INITIAL_STATE: AppState = {
   subjects: ['Português', 'Matemática', 'Direito Constitucional', 'Direito Administrativo', 'Inglês', 'Programação', 'Banco de Dados'],
@@ -152,6 +153,21 @@ const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [appData, setAppDataState] = useState<AppState>(INITIAL_STATE);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [driveUser, setDriveUser] = useState<any>(null);
+
+  useEffect(() => {
+    const unsubscribe = initAuth(
+      (user) => setDriveUser(user),
+      () => setDriveUser(null)
+    );
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (isDataLoaded && driveUser) {
+      triggerAutoBackup(appData);
+    }
+  }, [appData, isDataLoaded, driveUser]);
   
   // Command Palette State
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -1398,6 +1414,19 @@ const App: React.FC = () => {
 
           {activeTab === 'settings' && (
             <Settings 
+              driveUser={driveUser}
+              onDriveLogin={async () => { await googleSignIn(); }}
+              onDriveLogout={async () => { await logout(); }}
+              onDriveRestore={async () => {
+                const data = await restoreFromDrive();
+                if (data) {
+                  setAppDataState(data);
+                  saveData('focus-app-data', data);
+                  alert(TRANSLATIONS[appData.settings.language].importSuccess || "Backup importado com sucesso do Google Drive!");
+                } else {
+                  alert("Nenhum backup encontrado no Google Drive ou erro ao restaurar.");
+                }
+              }}
               settings={appData.settings} 
               onUpdate={(s) => {
                 updateState(p => ({...p, settings: {...p.settings, ...s}}));

@@ -18,6 +18,10 @@ interface SettingsProps {
   onAddSuggestion?: (text: string) => void;
   onDeleteSuggestion?: (index: number) => void;
   t: any;
+  driveUser?: any;
+  onDriveLogin?: () => void;
+  onDriveLogout?: () => void;
+  onDriveRestore?: () => void;
 }
 
 const TEST_MODE_PASSWORD = '705011FocusL';
@@ -27,7 +31,7 @@ const COLOR_PALETTE = [
   'indigo', 'emerald', 'rose', 'amber', 'orange', 'red', 'blue', 'violet', 'cyan'
 ];
 
-const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState, onExport, onImport, onReset, onResetStudyLogs, onUnlockAll, onGenerateTestData, onAddSuggestion, onDeleteSuggestion, t }) => {
+const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState, onExport, onImport, onReset, onResetStudyLogs, onUnlockAll, onGenerateTestData, onAddSuggestion, onDeleteSuggestion, t, driveUser, onDriveLogin, onDriveLogout, onDriveRestore }) => {
   const isLight = theme === 'light';
   const isMinimalist = settings.isMinimalistMode;
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
@@ -468,6 +472,45 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
               </button>
             </div>
           </div>
+          
+          {/* Google Drive Backup Section */}
+          <div className={`mb-8 p-5 rounded-2xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-white rounded-lg border border-zinc-200 shadow-sm">
+                    <svg className="w-6 h-6" viewBox="0 0 24 24">
+                      <path fill="#4285F4" d="M23.49 12.275c0-.85-.075-1.67-.215-2.47H12v4.675h6.438c-.282 1.5-1.127 2.77-2.395 3.615v3.003h3.876c2.268-2.083 3.571-5.15 3.571-8.823z" />
+                      <path fill="#34A853" d="M12 24c3.232 0 5.945-1.07 7.925-2.9l-3.876-3.004c-1.074.72-2.449 1.15-4.049 1.15-3.111 0-5.744-2.1-6.685-4.928H1.32v3.1A11.996 11.996 0 0 0 12 24z" />
+                      <path fill="#FBBC05" d="M5.315 14.318A7.215 7.215 0 0 1 5.093 12c0-.797.14-1.564.385-2.285V6.58H1.32A11.983 11.983 0 0 0 0 12c0 1.93.456 3.75 1.258 5.4l4.057-3.082z" />
+                      <path fill="#EA4335" d="M12 4.75c1.758 0 3.336.604 4.577 1.792l3.435-3.435C17.939 1.182 15.228 0 12 0 7.424 0 3.447 2.652 1.32 6.58l3.995 3.135C6.256 6.85 8.889 4.75 12 4.75z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 className={`font-bold text-sm ${isLight ? 'text-zinc-800' : 'text-zinc-200'}`}>Backup Automático na Nuvem</h3>
+                    <p className={`text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+                      {driveUser ? `Conectado como ${driveUser.email || 'usuário'}` : 'Conecte ao Google Drive para salvar e restaurar automaticamente seus dados.'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {driveUser ? (
+                    <>
+                      <button onClick={onDriveRestore} className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all shadow-sm ${isLight ? 'bg-white border-zinc-200 hover:bg-zinc-50 text-zinc-700' : 'bg-zinc-800 border-zinc-700 hover:bg-zinc-700 text-zinc-300'}`}>
+                        Restaurar
+                      </button>
+                      <button onClick={onDriveLogout} className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all hover:bg-red-500 hover:text-white hover:border-red-500 shadow-sm ${isLight ? 'bg-white border-zinc-200 text-zinc-700' : 'bg-zinc-800 border-zinc-700 text-zinc-300'}`}>
+                        Desconectar
+                      </button>
+                    </>
+                  ) : (
+                    <button onClick={onDriveLogin} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-md">
+                      Conectar ao Drive
+                    </button>
+                  )}
+                </div>
+              </div>
+          </div>
+
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             <div className={`p-4 rounded-2xl border transition-all ${isLight ? 'bg-zinc-50 border-zinc-100' : 'bg-zinc-900/40 border-zinc-800'}`}>
               <Clock className={`${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`} mb-2`} size={20} />
