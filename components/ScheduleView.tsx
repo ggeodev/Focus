@@ -35,6 +35,7 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
   // Grid State
   const [editingEvent, setEditingEvent] = useState<Partial<ScheduleEvent> | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [autoPosition, setAutoPosition] = useState(false);
   const [currentTimeOffset, setCurrentTimeOffset] = useState(0);
   const [draggingId, setDraggingId] = useState<string | null>(null); // Shared for both Grid and Planner
 
@@ -194,10 +195,30 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     let durationMinutes = (endH * 60 + endM) - (startH * 60 + startM);
     if (durationMinutes < 0) durationMinutes += 24 * 60; 
 
-    const newStartH = hour;
-    const newStartM = 0; 
+    // Find all other events on the target day, sorted by start time
+    const sortedDayEvents = events
+        .filter(e => e.dayIndex === dayIndex && e.id !== eventId)
+        .map(e => {
+            const start = parseInt(e.startTime.split(':')[0]) * 60 + parseInt(e.startTime.split(':')[1]);
+            const end = parseInt(e.endTime.split(':')[0]) * 60 + parseInt(e.endTime.split(':')[1]);
+            return { start, end };
+        })
+        .sort((a, b) => a.start - b.start);
+
+    let currentStart = hour * 60;
     
-    const newEndTotalM = (newStartH * 60 + newStartM) + durationMinutes;
+    // Resolve overlaps by pushing the start time forward
+    for (const ev of sortedDayEvents) {
+        // If there's an overlap (strict overlap, touching edges is fine)
+        if (Math.max(currentStart, ev.start) < Math.min(currentStart + durationMinutes, ev.end)) {
+            currentStart = ev.end;
+        }
+    }
+
+    const newStartH = Math.floor(currentStart / 60) % 24;
+    const newStartM = currentStart % 60; 
+    
+    const newEndTotalM = currentStart + durationMinutes;
     const newEndH = Math.floor(newEndTotalM / 60) % 24;
     const newEndM = newEndTotalM % 60;
 
@@ -420,6 +441,24 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
     }
   };
 
+  const getDurationMins = () => {
+    if (!editingEvent?.startTime || !editingEvent?.endTime) return 60;
+    const [sh, sm] = editingEvent.startTime.split(':').map(Number);
+    const [eh, em] = editingEvent.endTime.split(':').map(Number);
+    let diff = (eh * 60 + em) - (sh * 60 + sm);
+    if (diff < 0) diff += 24 * 60;
+    return diff;
+  };
+
+  const handleDurationChange = (mins: number) => {
+    if (!editingEvent?.startTime) return;
+    const [sh, sm] = editingEvent.startTime.split(':').map(Number);
+    const newEnd = sh * 60 + sm + mins;
+    const eh = Math.floor(newEnd / 60) % 24;
+    const em = newEnd % 60;
+    setEditingEvent({...editingEvent, endTime: `${eh.toString().padStart(2, '0')}:${em.toString().padStart(2, '0')}`});
+  };
+
   // --- CRUD (GRID) ---
   const saveEvent = () => {
     if (!editingEvent?.startTime || !editingEvent?.endTime || editingEvent.dayIndex === undefined) {
@@ -436,11 +475,57 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
       const newEvents = prev.detailedSchedule ? [...prev.detailedSchedule] : [];
       let nextWeeklyLessons = prev.weeklyLessons ? [...prev.weeklyLessons] : [];
       
+      let finalStartTime = editingEvent.startTime!;
+      let finalEndTime = editingEvent.endTime!;
+
+      if (autoPosition) {
+        const startH = parseInt(finalStartTime.split(':')[0]);
+        const startM = parseInt(finalStartTime.split(':')[1]);
+        const endH = parseInt(finalEndTime.split(':')[0]);
+        const endM = parseInt(finalEndTime.split(':')[1]);
+        let durationMinutes = (endH * 60 + endM) - (startH * 60 + startM);
+        if (durationMinutes < 0) durationMinutes += 24 * 60;
+
+        const dayEvents = newEvents.filter(e => e.dayIndex === editingEvent.dayIndex && e.id !== editingEvent.id);
+        let currentStart = 8 * 60; // default 08:00
+        if (dayEvents.length > 0) {
+            const lastEvent = dayEvents.reduce((latest, current) => {
+                const latestEnd = parseInt(latest.endTime.split(':')[0]) * 60 + parseInt(latest.endTime.split(':')[1]);
+                const currentEnd = parseInt(current.endTime.split(':')[0]) * 60 + parseInt(current.endTime.split(':')[1]);
+                return currentEnd > latestEnd ? current : latest;
+            });
+            currentStart = parseInt(lastEvent.endTime.split(':')[0]) * 60 + parseInt(lastEvent.endTime.split(':')[1]);
+        }
+
+        const sortedDayEvents = dayEvents
+            .map(e => ({
+                start: parseInt(e.startTime.split(':')[0]) * 60 + parseInt(e.startTime.split(':')[1]),
+                end: parseInt(e.endTime.split(':')[0]) * 60 + parseInt(e.endTime.split(':')[1])
+            }))
+            .sort((a, b) => a.start - b.start);
+
+        for (const ev of sortedDayEvents) {
+            if (Math.max(currentStart, ev.start) < Math.min(currentStart + durationMinutes, ev.end)) {
+                currentStart = ev.end;
+            }
+        }
+
+        const newStartH = Math.floor(currentStart / 60) % 24;
+        const newStartM = currentStart % 60; 
+        
+        const newEndTotalM = currentStart + durationMinutes;
+        const newEndH = Math.floor(newEndTotalM / 60) % 24;
+        const newEndM = newEndTotalM % 60;
+
+        finalStartTime = `${newStartH.toString().padStart(2, '0')}:${newStartM.toString().padStart(2, '0')}`;
+        finalEndTime = `${newEndH.toString().padStart(2, '0')}:${newEndM.toString().padStart(2, '0')}`;
+      }
+
       const eventToSave: ScheduleEvent = {
         id: editingEvent.id || Date.now().toString() + Math.random(),
         dayIndex: editingEvent.dayIndex!,
-        startTime: editingEvent.startTime,
-        endTime: editingEvent.endTime,
+        startTime: finalStartTime,
+        endTime: finalEndTime,
         type: editingEvent.type || 'study',
         subject: editingEvent.subject,
         title: editingEvent.title,
@@ -491,11 +576,13 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
       subject: state.subjects[0] || '',
       tasks: []
     });
+    setAutoPosition(hour === undefined);
     setShowModal(true);
   };
 
   const openEditEvent = (event: ScheduleEvent) => {
     setEditingEvent({ ...event });
+    setAutoPosition(false);
     setShowModal(true);
   };
 
@@ -1100,14 +1187,21 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
                   <ChevronRight size={16} className="text-zinc-400 group-hover:translate-x-1 transition-transform" />
               </button>
 
+              <div className="flex items-center gap-2 mb-2">
+                  <input type="checkbox" id="autoPosition" checked={autoPosition} onChange={e => setAutoPosition(e.target.checked)} className="rounded" />
+                  <label htmlFor="autoPosition" className={`text-xs font-bold ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`}>Auto-posicionar (sem horário fixo)</label>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Início</label>
-                  <input type="time" value={editingEvent.startTime} onChange={e => setEditingEvent({...editingEvent, startTime: e.target.value})} className={`w-full p-3 rounded-xl font-bold border outline-none ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`} />
-                </div>
-                <div>
-                  <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Fim</label>
-                  <input type="time" value={editingEvent.endTime} onChange={e => setEditingEvent({...editingEvent, endTime: e.target.value})} className={`w-full p-3 rounded-xl font-bold border outline-none ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`} />
+                {!autoPosition && (
+                    <div>
+                    <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Início</label>
+                    <input type="time" value={editingEvent.startTime} onChange={e => setEditingEvent({...editingEvent, startTime: e.target.value})} className={`w-full p-3 rounded-xl font-bold border outline-none ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`} />
+                    </div>
+                )}
+                <div className={autoPosition ? 'col-span-2' : ''}>
+                  <label className="text-[10px] font-black uppercase text-zinc-500 mb-1 block">Duração (Minutos)</label>
+                  <input type="number" min="5" step="5" value={getDurationMins()} onChange={e => handleDurationChange(parseInt(e.target.value) || 60)} className={`w-full p-3 rounded-xl font-bold border outline-none ${isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-zinc-900 border-zinc-800 text-white'}`} />
                 </div>
               </div>
 
