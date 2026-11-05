@@ -4,9 +4,21 @@ export type Tab =
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
   | 'share' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
-  | 'caderno' | 'aitutor' | 'ultralearning';
+  | 'caderno' | 'aitutor' | 'ultralearning' | 'flashcards';
 
 export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
+
+export interface FlashcardItem {
+  id: string;
+  title: string;
+  subject?: string;
+  description?: string;
+  nextReviewDate: string; // YYYY-MM-DD
+  lastReviewedDate?: string; // YYYY-MM-DD
+  reviewCount: number;
+  intervalDays?: number;
+  createdAt: string;
+}
 
 // --- SISTEMA DE ESTUDO ---
 export interface StudyLog {
@@ -236,6 +248,7 @@ export interface AppState {
   roteiros: Roteiro[];
   biblioteca: BibliotecaItem[];
   caderno: Note[];
+  flashcards?: FlashcardItem[];
   suggestions?: string[];
   lastResetDate?: string;
   

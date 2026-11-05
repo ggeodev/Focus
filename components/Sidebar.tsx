@@ -21,7 +21,7 @@ const getActiveHub = (tab: Tab) => {
   const mapping: Record<string, string[]> = {
     'dashboard': ['dashboard'],
     'focus': ['focus', 'weekly', 'cronograma'],
-    'academic': ['subjects_manage', 'caderno', 'questoes', 'revisoes'],
+    'academic': ['subjects_manage', 'caderno', 'questoes', 'revisoes', 'flashcards'],
     'ti': ['biblioteca', 'roteiros', 'projetos'],
     'config_stats': ['resumo', 'calendario', 'stats', 'custom_stats', 'conquistas', 'share', 'settings']
   };

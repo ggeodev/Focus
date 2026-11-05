@@ -23,6 +23,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onNavi
     { id: 'focus', label: t.focus, icon: Zap, type: 'nav', tab: 'focus' },
     { id: 'schedule', label: t.cronograma || 'Cronograma', icon: Calendar, type: 'nav', tab: 'cronograma' },
     { id: 'subjects', label: 'Matérias', icon: BookOpen, type: 'nav', tab: 'subjects_manage' },
+    { id: 'flashcards', label: 'Flashcards & Lembrança', icon: BookOpen, type: 'nav', tab: 'flashcards' },
     { id: 'settings', label: t.settings, icon: Settings, type: 'nav', tab: 'settings' },
     { id: 'theme', label: 'Alternar Tema Claro/Escuro', icon: isLight ? Command : Command, type: 'action', action: onToggleTheme },
   ];

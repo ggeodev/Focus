@@ -26,6 +26,7 @@ import SummaryView from './components/SummaryView';
 import MiniTimer from './components/MiniTimer';
 import CommandPalette from './components/CommandPalette'; 
 import QuestionsView from './components/QuestionsView';
+import FlashcardsView from './components/FlashcardsView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -88,6 +89,7 @@ const INITIAL_STATE: AppState = {
   roteiros: [], 
   biblioteca: [],
   caderno: [],
+  flashcards: [],
   suggestions: [],
 };
 
@@ -116,7 +118,8 @@ const HUB_MAPPING: Record<string, { label: string, tabs: { id: Tab, label: strin
       { id: 'subjects_manage', label: 'Matérias' },
       { id: 'caderno', label: 'Caderno' },
       { id: 'questoes', label: 'Questões' },
-      { id: 'revisoes', label: 'Revisões' }
+      { id: 'revisoes', label: 'Revisões' },
+      { id: 'flashcards', label: 'Flashcards' }
     ] 
   },
   'ti': { 
@@ -1261,6 +1264,7 @@ const App: React.FC = () => {
           )}
 
           {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
+          {activeTab === 'flashcards' && <FlashcardsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} isMinimalist={isMinimalist} />}
           {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} onSync={syncScheduleToFocus} isMinimalist={isMinimalist} />}
           {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
           {activeTab === 'roteiros' && <RoadmapsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
