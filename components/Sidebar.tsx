@@ -20,7 +20,7 @@ interface SidebarProps {
 const getActiveHub = (tab: Tab) => {
   const mapping: Record<string, string[]> = {
     'dashboard': ['dashboard'],
-    'focus': ['focus', 'weekly', 'cronograma'],
+    'focus': ['focus', 'weekly', 'cronograma', 'zona_de_fogo'],
     'academic': ['subjects_manage', 'caderno', 'questoes', 'revisoes', 'flashcards'],
     'ti': ['biblioteca', 'roteiros', 'projetos'],
     'config_stats': ['resumo', 'calendario', 'stats', 'custom_stats', 'conquistas', 'share', 'settings']

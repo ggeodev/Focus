@@ -4,7 +4,7 @@ export type Tab =
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
   | 'share' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
-  | 'caderno' | 'aitutor' | 'ultralearning' | 'flashcards';
+  | 'caderno' | 'aitutor' | 'ultralearning' | 'flashcards' | 'zona_de_fogo';
 
 export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
 
@@ -215,6 +215,28 @@ export interface ScheduleConfig {
   plannerScrollPos: number;
 }
 
+export type PointsLedgerType = 'GANHO_ESTUDO' | 'META_SEMANAL' | 'META_MENSAL' | 'RESGATE';
+
+export interface PointsLedgerEntry {
+  id: string;
+  tipo: PointsLedgerType;
+  descricao: string;
+  pontos: number; // positivo para ganhos, negativo para resgates
+  referencia_id: string;
+  data: string; // ISO string
+  subject?: string;
+  durationSeconds?: number;
+  isDeepWork?: boolean;
+}
+
+export interface RewardItem {
+  id: string;
+  title: string;
+  description?: string;
+  cost: number;
+  tier: 1 | 2 | 3;
+}
+
 export interface AppState {
   subjects: string[];
   hiddenSubjects?: string[]; // Disciplinas passivas (aparecem no foco/cronograma, mas escondidas no manager)
@@ -249,6 +271,9 @@ export interface AppState {
   biblioteca: BibliotecaItem[];
   caderno: Note[];
   flashcards?: FlashcardItem[];
+  pointsLedger?: PointsLedgerEntry[];
+  rewards?: RewardItem[];
+  pinnedRewardId?: string | null;
   suggestions?: string[];
   lastResetDate?: string;
   

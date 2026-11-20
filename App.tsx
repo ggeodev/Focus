@@ -27,11 +27,13 @@ import MiniTimer from './components/MiniTimer';
 import CommandPalette from './components/CommandPalette'; 
 import QuestionsView from './components/QuestionsView';
 import FlashcardsView from './components/FlashcardsView';
+import ZonaDeFogoView from './components/ZonaDeFogoView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
 import { getTodayISO, toLocalISO, getStartOfWeekISO, getStartOfMonthISO } from './utils';
 import { initAuth, triggerAutoBackup, googleSignIn, logout, restoreFromDrive } from './services/driveBackup';
+import { DEFAULT_REWARDS, reconcilePointsLedger } from './services/pointsEngine';
 
 const INITIAL_STATE: AppState = {
   subjects: ['Português', 'Matemática', 'Direito Constitucional', 'Direito Administrativo', 'Inglês', 'Programação', 'Banco de Dados'],
@@ -90,6 +92,9 @@ const INITIAL_STATE: AppState = {
   biblioteca: [],
   caderno: [],
   flashcards: [],
+  pointsLedger: [],
+  rewards: DEFAULT_REWARDS,
+  pinnedRewardId: 'reward_t3_wish',
   suggestions: [],
 };
 
@@ -109,7 +114,8 @@ const HUB_MAPPING: Record<string, { label: string, tabs: { id: Tab, label: strin
     tabs: [
       { id: 'focus', label: 'Timer' },
       { id: 'weekly', label: 'Metas' },
-      { id: 'cronograma', label: 'Cronograma' }
+      { id: 'cronograma', label: 'Cronograma' },
+      { id: 'zona_de_fogo', label: 'Zona de Fogo' }
     ] 
   },
   'academic': { 
@@ -375,7 +381,7 @@ const App: React.FC = () => {
           if (!newState.scheduleConfig) {
             newState.scheduleConfig = { viewMode: 'grid', plannerScrollPos: 0 };
           }
-          return newState;
+          return reconcilePointsLedger(newState).nextState;
         });
       }
       setIsDataLoaded(true);
@@ -385,9 +391,10 @@ const App: React.FC = () => {
 
   const updateState = useCallback((updater: (prev: AppState) => AppState) => {
     setAppDataState(prev => {
-      const next = updater(prev);
-      saveData('focus-app-data', next);
-      return next;
+      const updated = updater(prev);
+      const { nextState } = reconcilePointsLedger(updated);
+      saveData('focus-app-data', nextState);
+      return nextState;
     });
   }, []);
 
@@ -1266,6 +1273,15 @@ const App: React.FC = () => {
           {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
           {activeTab === 'flashcards' && <FlashcardsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} isMinimalist={isMinimalist} />}
           {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} onSync={syncScheduleToFocus} isMinimalist={isMinimalist} />}
+          {activeTab === 'zona_de_fogo' && (
+            <ZonaDeFogoView
+              state={appData}
+              updateState={updateState}
+              theme={appData.settings.theme}
+              primaryColor={primaryColor}
+              isMinimalist={isMinimalist}
+            />
+          )}
           {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
           {activeTab === 'roteiros' && <RoadmapsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
           {activeTab === 'biblioteca' && <LibraryView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
@@ -1424,8 +1440,9 @@ const App: React.FC = () => {
               onDriveRestore={async () => {
                 const data = await restoreFromDrive();
                 if (data) {
-                  setAppDataState(data);
-                  saveData('focus-app-data', data);
+                  const reconciled = reconcilePointsLedger(data).nextState;
+                  setAppDataState(reconciled);
+                  saveData('focus-app-data', reconciled);
                   alert(TRANSLATIONS[appData.settings.language].importSuccess || "Backup importado com sucesso do Google Drive!");
                 } else {
                   alert("Nenhum backup encontrado no Google Drive ou erro ao restaurar.");

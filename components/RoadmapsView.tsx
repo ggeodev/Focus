@@ -22,6 +22,9 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
   const [isCreatingManual, setIsCreatingManual] = useState(false);
   const [manualTitle, setManualTitle] = useState('');
+  const [isImportingText, setIsImportingText] = useState(false);
+  const [textImportTitle, setTextImportTitle] = useState('');
+  const [textImportContent, setTextImportContent] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const toggleModule = (id: string) => {
@@ -112,46 +115,96 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
     }));
   };
 
-  const parseAndAddRoadmap = (text: string) => {
+  const parseAndAddRoadmap = (text: string, customTitle?: string) => {
     const lines = text.split('\n');
-    let currentRoadmapTitle = "Novo Roteiro Importado";
+    let currentRoadmapTitle = customTitle || "Novo Roteiro Importado";
     let currentModules: RoteiroModulo[] = [];
     let currentModule: RoteiroModulo | null = null;
 
     const generateId = () => Math.random().toString(36).substring(2, 11) + Date.now();
 
-    lines.forEach(line => {
-      const trimmed = line.trim();
-      if (!trimmed) return;
+    // Check if format is Markdown (# / ## / -)
+    const hasMarkdownHeaders = lines.some(l => l.trim().startsWith('# ') || l.trim().startsWith('## '));
 
-      if (trimmed.startsWith('# ')) {
-        currentRoadmapTitle = trimmed.substring(2).trim();
-      } else if (trimmed.startsWith('## ')) {
-        if (currentModule) {
-          currentModules.push(currentModule);
-        }
-        currentModule = {
-          id: generateId(),
-          titulo: trimmed.substring(3).trim(),
-          tarefas: []
-        };
-      } else if ((trimmed.startsWith('- ') || trimmed.startsWith('* ')) && trimmed.length > 2) {
-        // Se encontrar uma tarefa sem ter um módulo ainda, cria um módulo padrão
-        if (!currentModule) {
+    if (hasMarkdownHeaders) {
+      lines.forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+
+        if (trimmed.startsWith('# ')) {
+          currentRoadmapTitle = trimmed.substring(2).trim();
+        } else if (trimmed.startsWith('## ')) {
+          if (currentModule) {
+            currentModules.push(currentModule);
+          }
           currentModule = {
             id: generateId(),
-            titulo: "Módulo Principal",
+            titulo: trimmed.substring(3).trim(),
             tarefas: []
           };
+        } else if ((trimmed.startsWith('- ') || trimmed.startsWith('* ')) && trimmed.length > 2) {
+          if (!currentModule) {
+            currentModule = {
+              id: generateId(),
+              titulo: "Módulo Principal",
+              tarefas: []
+            };
+          }
+          
+          currentModule.tarefas.push({
+            id: generateId(),
+            titulo: trimmed.substring(2).trim(),
+            concluido: false
+          });
         }
-        
-        currentModule.tarefas.push({
-          id: generateId(),
-          titulo: trimmed.substring(2).trim(),
-          concluido: false
-        });
-      }
-    });
+      });
+    } else {
+      // Freeform / Numbered modules & tasks format
+      // Detect lines like "01 - Introdução", "Módulo 1: ...", etc.
+      lines.forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+
+        // Strip file extensions like .mp4, .txt, .mkv if present for cleaner tasks
+        const cleanTitle = trimmed.replace(/\.(mp4|mkv|avi|mov|pdf|txt)$/i, '');
+
+        // Module detection heuristics:
+        // 1. Starts with "Módulo" / "Modulo"
+        // 2. Starts with single 2-digit number followed by ' - ' or ': ' and represents a major section,
+        // or check if it doesn't look like a sub-item (e.g. "01 - Introdução" vs "01 - Visão Geral.mp4")
+        const isModuleHeader = 
+          /^(m[óo]dulo|cap[íi]tulo|se[çc][ãa]o)\b/i.test(cleanTitle) ||
+          (/^(\d{1,2})\s*[-–—:]\s*(.+)$/i.test(cleanTitle) && !trimmed.toLowerCase().endsWith('.mp4') && !trimmed.toLowerCase().endsWith('.txt') && !currentModule) ||
+          // If previous module has tasks or is empty and next is clearly a new top-level module:
+          (/^(\d{1,2})\s*[-–—]\s*([A-Za-zÀ-ÿ].+)$/i.test(cleanTitle) && !trimmed.toLowerCase().endsWith('.mp4'));
+
+        if (isModuleHeader && !trimmed.toLowerCase().endsWith('.mp4')) {
+          if (currentModule) {
+            currentModules.push(currentModule);
+          }
+          currentModule = {
+            id: generateId(),
+            titulo: cleanTitle,
+            tarefas: []
+          };
+        } else {
+          // It's a task inside the current module
+          if (!currentModule) {
+            currentModule = {
+              id: generateId(),
+              titulo: "Módulo 01",
+              tarefas: []
+            };
+          }
+
+          currentModule.tarefas.push({
+            id: generateId(),
+            titulo: cleanTitle,
+            concluido: false
+          });
+        }
+      });
+    }
 
     if (currentModule) {
       currentModules.push(currentModule);
@@ -172,7 +225,7 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
       // Seleciona automaticamente o novo roteiro
       setSelectedRoadmapId(newRoadmap.id);
     } else {
-      alert("Não foi possível identificar módulos ou tarefas no arquivo. Certifique-se de que ele segue a estrutura: \n## Título do Módulo\n- Nome da Tarefa");
+      alert("Não foi possível identificar módulos ou tarefas no arquivo. Certifique-se de que ele segue a estrutura de módulos e tarefas.");
     }
   };
 
@@ -265,14 +318,107 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
                 <Plus size={18} /> Criar Manual
             </button>
             <button 
+                onClick={() => {
+                  setTextImportTitle('');
+                  setTextImportContent('');
+                  setIsImportingText(true);
+                }}
+                className={`px-5 py-4 rounded-2xl shadow-lg transition-all hover:scale-105 active:scale-95 flex items-center gap-2 text-xs font-black uppercase tracking-widest ${isLight ? 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200' : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800'}`}
+                title="Colar texto ou lista de módulos"
+            >
+                <FileText size={18} /> Colar Texto
+            </button>
+            <button 
                 onClick={handleImportClick}
                 className={`p-4 px-6 rounded-2xl shadow-xl transition-all hover:scale-105 active:scale-95 flex items-center gap-2 text-xs font-black uppercase tracking-widest ${accentClass}`}
             >
-                <Upload size={18} /> Importar
+                <Upload size={18} /> Importar Arquivo
             </button>
             </div>
         )}
       </div>
+
+      {/* VIEW: TEXT IMPORT MODAL */}
+      {isImportingText && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className={`w-full max-w-2xl rounded-[2.5rem] p-8 shadow-2xl border flex flex-col gap-6 relative animate-slide-in ${
+            isLight ? 'bg-white border-zinc-200 text-zinc-900' : 'bg-[#0f0f11] border-zinc-800 text-white'
+          }`}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`p-3 rounded-2xl ${isLight ? 'bg-zinc-100 text-zinc-700' : 'bg-zinc-800 text-zinc-300'}`}>
+                  <FileText size={22} />
+                </div>
+                <div>
+                  <h3 className="text-xl font-black">Importar Roteiro via Texto</h3>
+                  <p className="text-xs text-zinc-500 font-medium">Cole a lista com módulos e tarefas ou formato Markdown.</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setIsImportingText(false)}
+                className={`p-2 rounded-full transition-colors ${isLight ? 'hover:bg-zinc-100 text-zinc-400' : 'hover:bg-zinc-800 text-zinc-500'}`}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="text-[10px] font-black uppercase text-zinc-500 mb-1.5 block tracking-wider">
+                  Título do Roteiro (Opcional)
+                </label>
+                <input 
+                  type="text"
+                  placeholder="Ex: Desenvolvimento de Jogos com Unity"
+                  value={textImportTitle}
+                  onChange={(e) => setTextImportTitle(e.target.value)}
+                  className={`w-full p-4 rounded-2xl font-bold border outline-none text-sm ${
+                    isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900 focus:bg-white' : 'bg-zinc-900 border-zinc-800 text-white focus:border-zinc-600'
+                  }`}
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-black uppercase text-zinc-500 mb-1.5 block tracking-wider">
+                  Conteúdo / Lista de Módulos e Tarefas *
+                </label>
+                <textarea 
+                  rows={10}
+                  placeholder="Cole aqui a sua lista..."
+                  value={textImportContent}
+                  onChange={(e) => setTextImportContent(e.target.value)}
+                  className={`w-full p-4 rounded-2xl font-mono text-xs border outline-none ${
+                    isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-900 focus:bg-white' : 'bg-zinc-900 border-zinc-800 text-white focus:border-zinc-600'
+                  }`}
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <button 
+                type="button"
+                onClick={() => setIsImportingText(false)}
+                className={`flex-1 py-4 rounded-2xl font-bold text-xs border transition-colors ${
+                  isLight ? 'border-zinc-200 text-zinc-600 hover:bg-zinc-100' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-800'
+                }`}
+              >
+                Cancelar
+              </button>
+              <button 
+                type="button"
+                disabled={!textImportContent.trim()}
+                onClick={() => {
+                  parseAndAddRoadmap(textImportContent, textImportTitle.trim() || undefined);
+                  setIsImportingText(false);
+                }}
+                className={`flex-1 py-4 rounded-2xl font-black text-xs uppercase tracking-wider shadow-xl transition-all disabled:opacity-50 ${accentClass}`}
+              >
+                Importar Roteiro
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* VIEW: MANUAL CREATION FORM */}
       {isCreatingManual && (
