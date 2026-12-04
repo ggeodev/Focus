@@ -2,6 +2,8 @@
 import React, { useState, useMemo } from 'react';
 import { BookCheck, Calendar, AlertCircle, CheckCircle2, History, TrendingUp, Info, Calculator, Layers, X, Save, Edit, Clock, EyeOff, Trash2 } from 'lucide-react';
 import { AppState, RevisaoItem, QuestionData, QuestionLog } from '../types';
+import { addDaysISO, getTodayISO } from '../utils';
+import { analyzeWeaknesses, maxIntervalForTopic } from '../services/weakness';
 
 interface RevisionViewProps {
   state: AppState;
@@ -30,10 +32,14 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     ? (isLight ? 'bg-black text-white' : 'bg-white text-black') 
     : `bg-${primaryColor}-600 text-white`;
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowStr = tomorrow.toISOString().split('T')[0];
+  const todayStr = getTodayISO();
+  const tomorrowStr = addDaysISO(1);
+
+  // Mapa de fraquezas: tópicos com baixo acerto voltam mais cedo (limite no intervalo)
+  const weaknessReport = useMemo(
+    () => analyzeWeaknesses({ questionLogs: state.questionLogs || [], subjects: state.subjects }),
+    [state.questionLogs, state.subjects]
+  );
 
   const filteredRevisions = useMemo(() => {
     if (!subjectFilter) return [];
@@ -50,7 +56,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     if (activeTab === 'tomorrow') {
       return list.filter(r => r.dataProxima === tomorrowStr);
     }
-    return list.sort((a, b) => a.dataProxima.localeCompare(b.dataProxima));
+    return [...list].sort((a, b) => a.dataProxima.localeCompare(b.dataProxima));
   }, [state.revisoes, activeTab, todayStr, tomorrowStr, subjectFilter]);
 
   /**
@@ -98,12 +104,14 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
     }
 
     // Arredonda intervalo para inteiro
-    const finalInterval = Math.max(1, Math.round(newInterval));
+    const baseInterval = Math.max(1, Math.round(newInterval));
 
-    // Calcula próxima data
-    const nextDate = new Date();
-    nextDate.setDate(nextDate.getDate() + finalInterval);
-    const nextDateStr = nextDate.toISOString().split('T')[0];
+    // Tópico com baixo acerto nas questões volta mais cedo (3, 7 ou 14 dias no máximo)
+    const topicCap = maxIntervalForTopic(weaknessReport, reviewingItem.materia, reviewingItem.assunto);
+    const finalInterval = topicCap ? Math.min(baseInterval, topicCap) : baseInterval;
+
+    // Calcula próxima data (data local, não UTC)
+    const nextDateStr = addDaysISO(finalInterval);
 
     // Atualiza estado (Revisões + Estatísticas Globais + Log Detalhado)
     updateState(prev => {
@@ -541,6 +549,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
               <li><span className="font-black text-amber-500">30% - 59%</span>: Reduz intervalo em 50% (Dificuldade/Reforço)</li>
               <li><span className="font-black text-blue-500">60% - 99%</span>: Avança conforme o Fator de Facilidade</li>
               <li><span className="font-black text-emerald-500">100%</span>: Bônus de 10% no intervalo final</li>
+              <li><span className="font-black text-rose-400">Tópico fraco</span>: se o acerto nas questões do tópico está baixo, o intervalo é limitado (3, 7 ou 14 dias) para ele voltar mais cedo</li>
             </ul>
           </div>
         </div>
@@ -549,4 +558,4 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
   );
 };
 
-export default RevisionView;
+export default React.memo(RevisionView);

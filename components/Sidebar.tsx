@@ -20,8 +20,8 @@ interface SidebarProps {
 const getActiveHub = (tab: Tab) => {
   const mapping: Record<string, string[]> = {
     'dashboard': ['dashboard'],
-    'focus': ['focus', 'weekly', 'cronograma', 'zona_de_fogo'],
-    'academic': ['subjects_manage', 'caderno', 'questoes', 'revisoes', 'flashcards'],
+    'focus': ['hoje', 'focus', 'weekly', 'cronograma', 'zona_de_fogo'],
+    'academic': ['subjects_manage', 'caderno', 'questoes', 'fraquezas', 'revisoes', 'flashcards'],
     'ti': ['biblioteca', 'roteiros', 'projetos'],
     'config_stats': ['resumo', 'calendario', 'stats', 'custom_stats', 'conquistas', 'share', 'settings']
   };
@@ -39,7 +39,7 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
 
   const hubs = [
     { id: 'dashboard', icon: Layout, label: t.dashboard, defaultTab: 'dashboard' },
-    { id: 'focus', icon: Zap, label: 'Zona de Foco', defaultTab: 'focus' },
+    { id: 'focus', icon: Zap, label: 'Zona de Foco', defaultTab: 'hoje' },
     { id: 'academic', icon: BookOpen, label: 'Acadêmico', defaultTab: 'subjects_manage' },
     { id: 'ti', icon: Code, label: 'TI', defaultTab: 'projetos' },
     { id: 'config_stats', icon: Settings2, label: 'Config & Stats', defaultTab: 'resumo' },

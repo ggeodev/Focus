@@ -1,5 +1,7 @@
 
 import { AppState, StudyLog } from '../types';
+import { getStartOfWeekISO, logDay } from '../utils';
+import { DEFAULT_SUBJECTS, DEFAULT_TOPICS } from './initialState';
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'legendary' | 'divine';
 
@@ -18,17 +20,8 @@ const getDurationTotal = (s: AppState) =>
   s.logs.reduce((acc, log) => acc + log.duration, 0);
 
 const getDaysStudied = (logs: StudyLog[]) => {
-  const days = new Set(logs.map(l => l.date.split('T')[0]));
+  const days = new Set(logs.map(l => logDay(l.date)));
   return Array.from(days).sort();
-};
-
-const getStartOfWeekISO = () => {
-  const d = new Date();
-  const day = d.getDay();
-  const diff = d.getDate() - day;
-  const start = new Date(d.setDate(diff));
-  start.setHours(0,0,0,0);
-  return start.toISOString().split('T')[0];
 };
 
 const checkStreak = (logs: StudyLog[], requiredDays: number) => {
@@ -58,12 +51,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'easy-1', title: 'Aquecimento', description: 'Estudou 30 minutos em um dia', difficulty: 'easy', check: (s) => s.logs.some(l => l.duration >= 1800) },
   { id: 'easy-2', title: 'Primeiro Degrau', description: 'Estudou 1 hora em um dia', difficulty: 'easy', check: (s) => s.logs.some(l => l.duration >= 3600) },
   { id: 'easy-3', title: 'Foco em Dobro', description: 'Estudou 2 dias seguidos', difficulty: 'easy', check: (s) => checkStreak(s.logs, 2) },
-  { id: 'easy-4', title: 'Arquiteto', description: 'Criou sua primeira matéria no app', difficulty: 'easy', check: (s) => s.subjects.length > 0 },
+  { id: 'easy-4', title: 'Arquiteto', description: 'Criou sua primeira matéria no app', difficulty: 'easy', check: (s) => s.subjects.some(x => !DEFAULT_SUBJECTS.includes(x)) },
   { id: 'easy-5', title: 'Ciclo Inicial', description: 'Concluiu 1 sessão de Pomodoro', difficulty: 'easy', check: (s) => s.logs.some(l => l.type === 'Pomodoro') },
   { id: 'easy-6', title: 'Trindade de Foco', description: 'Concluiu 3 sessões de Pomodoro no mesmo dia', difficulty: 'easy', check: (s) => {
     const dailyCounts: Record<string, number> = {};
     s.logs.filter(l => l.type === 'Pomodoro').forEach(l => {
-      const d = l.date.split('T')[0];
+      const d = logDay(l.date);
       dailyCounts[d] = (dailyCounts[d] || 0) + 1;
     });
     return Object.values(dailyCounts).some(count => count >= 3);
@@ -73,17 +66,17 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'easy-9', title: 'Polímata Iniciante', description: 'Estudou em 2 matérias diferentes no mesmo dia', difficulty: 'easy', check: (s) => {
     const dailySubjects: Record<string, Set<string>> = {};
     s.logs.forEach(l => {
-      const d = l.date.split('T')[0];
+      const d = logDay(l.date);
       if (!dailySubjects[d]) dailySubjects[d] = new Set();
       dailySubjects[d].add(l.subject);
     });
     return Object.values(dailySubjects).some(subs => subs.size >= 2);
   }},
   { id: 'easy-10', title: 'Consistência Inicial', description: 'Registrou 10 sessões de estudo no total', difficulty: 'easy', check: (s) => s.logs.length >= 10 },
-  { id: 'easy-11', title: 'Explorador', description: 'Adicionou 3 tópicos/assuntos em uma única matéria', difficulty: 'easy', check: (s) => Object.values(s.topics).some(t => t.length >= 3) },
+  { id: 'easy-11', title: 'Explorador', description: 'Adicionou 3 tópicos/assuntos em uma única matéria', difficulty: 'easy', check: (s) => Object.entries(s.topics).some(([subj, list]) => list.filter(x => !(DEFAULT_TOPICS[subj] || []).includes(x)).length >= 3) },
   { id: 'easy-12', title: 'Madrugador', description: 'Estudou antes das 8h da manhã', difficulty: 'easy', check: (s) => s.logs.some(l => { const h = new Date(l.date).getHours(); return h >= 4 && h < 8; }) },
   { id: 'easy-13', title: 'Coruja', description: 'Estudou após as 22h', difficulty: 'easy', check: (s) => s.logs.some(l => { const h = new Date(l.date).getHours(); return h >= 22 || h < 4; }) },
-  { id: 'easy-23', title: 'Colecionador', description: 'Adicionou 3 matérias diferentes', difficulty: 'easy', check: (s) => s.subjects.length >= 3 },
+  { id: 'easy-23', title: 'Colecionador', description: 'Adicionou 3 matérias diferentes', difficulty: 'easy', check: (s) => s.subjects.filter(x => !DEFAULT_SUBJECTS.includes(x)).length >= 3 },
   { id: 'easy-q25', title: 'Iniciante em Questões', description: 'Resolveu 25 questões no total', difficulty: 'easy', check: (s) => calculateTotalQuestions(s) >= 25 },
 
   // --- APRENDIZ (MEDIUM) - Total: 10 ---
@@ -91,18 +84,18 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'med-2', title: 'Primeiras Dez', description: 'Acumulou 10 horas totais de estudo', difficulty: 'medium', check: (s) => getDurationTotal(s) >= 36000 },
   { id: 'med-3', title: 'Maratonista', description: 'Estudou por 4 horas em um único dia', difficulty: 'medium', check: (s) => {
     const dailyHours: Record<string, number> = {};
-    s.logs.forEach(l => { const d = l.date.split('T')[0]; dailyHours[d] = (dailyHours[d] || 0) + l.duration; });
+    s.logs.forEach(l => { const d = logDay(l.date); dailyHours[d] = (dailyHours[d] || 0) + l.duration; });
     return Object.values(dailyHours).some(h => h >= 14400);
   }},
-  { id: 'med-4', title: 'Equilibrado', description: 'Registrou estudos em 5 matérias diferentes no total', difficulty: 'medium', check: (s) => s.subjects.length >= 5 },
+  { id: 'med-4', title: 'Equilibrado', description: 'Registrou estudos em 5 matérias diferentes no total', difficulty: 'medium', check: (s) => new Set(s.logs.map(l => l.subject).filter(x => x && x !== 'Geral')).size >= 5 },
   { id: 'med-5', title: 'Sprint Semanal', description: 'Completou 10 sessões de Pomodoro em uma semana', difficulty: 'medium', check: (s) => {
     const weekStart = getStartOfWeekISO();
-    return s.logs.filter(l => l.date >= weekStart && l.type === 'Pomodoro').length >= 10;
+    return s.logs.filter(l => logDay(l.date) >= weekStart && l.type === 'Pomodoro').length >= 10;
   }},
   { id: 'med-6', title: 'Evolução Consciente', description: 'Resolveu 200 questões no total', difficulty: 'medium', check: (s) => calculateTotalQuestions(s) >= 200 },
   { id: 'med-26', title: 'Disciplina de Ferro', description: 'Estudou 1 hora por dia em 5 dias diferentes', difficulty: 'medium', check: (s) => {
     const days = getDaysStudied(s.logs);
-    const validDays = days.filter(d => s.logs.filter(l => l.date.startsWith(d)).reduce((acc, curr) => acc + curr.duration, 0) >= 3600);
+    const validDays = days.filter(d => s.logs.filter(l => logDay(l.date) === d).reduce((acc, curr) => acc + curr.duration, 0) >= 3600);
     return validDays.length >= 5;
   }},
   { id: 'med-50', title: 'Meio Centurião', description: 'Completou 50 sessões de estudo no total', difficulty: 'medium', check: (s) => s.logs.length >= 50 },

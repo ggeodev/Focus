@@ -406,4 +406,4 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ state, updateState, theme, 
   );
 };
 
-export default ProjectsView;
+export default React.memo(ProjectsView);

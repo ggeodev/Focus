@@ -25,12 +25,32 @@ export const toLocalISO = (date: Date) => {
 
 export const getTodayISO = () => toLocalISO(new Date());
 
-export const getStartOfWeekISO = () => {
-  const d = new Date();
+export const getStartOfWeekISO = (from: Date = new Date()) => {
+  const d = new Date(from);
   const day = d.getDay(); // 0 is Sunday
   const diff = d.getDate() - day; // Adjust to Sunday
   d.setDate(diff);
   return toLocalISO(d);
+};
+
+/**
+ * Dia local (YYYY-MM-DD) de um timestamp ISO guardado nos logs.
+ * Os logs são salvos em UTC (toISOString); agrupar por `split('T')[0]` joga
+ * estudos feitos à noite no dia seguinte (ex.: UTC-3 depois das 21h).
+ */
+export const logDay = (iso: string): string => toLocalISO(new Date(iso));
+
+/** Data local (YYYY-MM-DD) de hoje + n dias. */
+export const addDaysISO = (n: number, from: Date = new Date()): string => {
+  const d = new Date(from);
+  d.setDate(d.getDate() + n);
+  return toLocalISO(d);
+};
+
+/** Converte o valor de um input numérico em contagem segura (nunca NaN/negativa). */
+export const toCount = (v: number | string | undefined | null): number => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n > 0 ? n : 0;
 };
 
 export const getStartOfMonthISO = () => {

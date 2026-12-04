@@ -5,6 +5,7 @@ import {
   Crosshair, CalendarDays, BarChart3, Filter, ArrowLeft, BrainCircuit, Search, Microscope
 } from 'lucide-react';
 import { AppState, QuestionLog } from '../types';
+import { logDay, toLocalISO } from '../utils';
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   ScatterChart, Scatter, ZAxis, ReferenceLine, Cell
@@ -124,13 +125,13 @@ const QuestionsView: React.FC<QuestionsViewProps> = ({ state, theme, t }) => {
         for (let i = days; i >= 0; i--) {
             const d = new Date();
             d.setDate(now.getDate() - i);
-            const key = d.toISOString().split('T')[0];
+            const key = toLocalISO(d);
             dataMap[key] = { date: key, correct: 0, incorrect: 0 };
         }
     }
 
     subjectLogs.forEach(log => {
-        const key = log.date.split('T')[0];
+        const key = logDay(log.date);
         if (!dataMap[key]) dataMap[key] = { date: key, correct: 0, incorrect: 0 };
         dataMap[key].correct += log.correct;
         dataMap[key].incorrect += log.incorrect;
@@ -467,4 +468,4 @@ const QuestionsView: React.FC<QuestionsViewProps> = ({ state, theme, t }) => {
   );
 };
 
-export default QuestionsView;
+export default React.memo(QuestionsView);

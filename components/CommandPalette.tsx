@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Command, ArrowRight, Layout, Zap, Calendar, BookOpen, Settings, Flame } from 'lucide-react';
+import { Search, Command, ArrowRight, Layout, Zap, Calendar, BookOpen, Settings, Flame, Sun, Crosshair } from 'lucide-react';
 import { Tab } from '../types';
 
 interface CommandPaletteProps {
@@ -20,7 +20,9 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onNavi
 
   const commands = [
     { id: 'dashboard', label: t.dashboard, icon: Layout, type: 'nav', tab: 'dashboard' },
+    { id: 'hoje', label: 'Hoje (plano do dia)', icon: Sun, type: 'nav', tab: 'hoje' },
     { id: 'focus', label: t.focus, icon: Zap, type: 'nav', tab: 'focus' },
+    { id: 'fraquezas', label: 'Mapa de fraquezas', icon: Crosshair, type: 'nav', tab: 'fraquezas' },
     { id: 'zona_de_fogo', label: 'Zona de Fogo (Pontos & Recompensas)', icon: Flame, type: 'nav', tab: 'zona_de_fogo' },
     { id: 'schedule', label: t.cronograma || 'Cronograma', icon: Calendar, type: 'nav', tab: 'cronograma' },
     { id: 'subjects', label: 'Matérias', icon: BookOpen, type: 'nav', tab: 'subjects_manage' },

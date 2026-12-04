@@ -1385,4 +1385,4 @@ const ScheduleView: React.FC<ScheduleViewProps> = ({ state, updateState, theme, 
   );
 };
 
-export default ScheduleView;
+export default React.memo(ScheduleView);

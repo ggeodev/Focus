@@ -288,4 +288,4 @@ const CustomStatsView: React.FC<CustomStatsViewProps> = ({ state, theme = 'dark'
   );
 };
 
-export default CustomStatsView;
+export default React.memo(CustomStatsView);

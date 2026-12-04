@@ -116,7 +116,7 @@ export interface PeriodGoalStatus {
 
 export const getWeeklyGoalStatus = (state: AppState, now: Date = new Date()): PeriodGoalStatus => {
   const key = getWeekKey(now);
-  const startOfWeek = getStartOfWeekISO();
+  const startOfWeek = getStartOfWeekISO(now);
   const logsThisWeek = (state.logs || []).filter(l => toLocalISO(new Date(l.date)) >= startOfWeek);
 
   const totalGoalHours = (Object.values(state.goals || {}) as number[]).reduce(

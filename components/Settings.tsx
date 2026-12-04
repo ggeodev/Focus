@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, Clock, CheckSquare, Zap, Languages, Trash2, Settings as SettingsIcon, Flame, Terminal, Play, Key, X, Check, Sparkles, Lightbulb, Plus, Timer, Palette, Grid } from 'lucide-react';
 import { UserSettings, AppState, QuestionData, Language } from '../types';
 import { formatTimeShort, calculateStreak } from '../utils';
+import NotificationSettingsCard from './NotificationSettingsCard';
 
 interface SettingsProps {
   settings: UserSettings;
@@ -10,7 +11,7 @@ interface SettingsProps {
   theme: 'dark' | 'light';
   appState: AppState;
   onExport: () => void;
-  onImport: (data: AppState) => void;
+  onImport: (data: AppState) => boolean | void; // devolver false cancela a mensagem de sucesso
   onReset: () => void;
   onResetStudyLogs: () => void;
   onUnlockAll?: () => void;
@@ -81,9 +82,10 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
     reader.onload = (event) => {
       try {
         const json = JSON.parse(event.target?.result as string);
-        onImport(json);
+        const accepted = onImport(json);
+        e.target.value = '';
+        if (accepted === false) return; // importação recusada/cancelada: quem recusou já avisou
         alert(t.importSuccess || "Backup importado com sucesso! Seus dados foram restaurados.");
-        e.target.value = ''; 
       } catch (err) {
         alert("Erro no arquivo de backup. Verifique se o formato JSON é válido.");
       }
@@ -223,6 +225,15 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
             </div>
           </div>
         )}
+
+        {/* --- NOTIFICATIONS --- */}
+        <NotificationSettingsCard
+          settings={settings}
+          onUpdate={onUpdate}
+          theme={theme}
+          primaryColor={primaryColor}
+          isMinimalist={isMinimalist}
+        />
 
         {/* --- TIMER DEFAULTS SETTING --- */}
         <div className={`p-6 rounded-[2rem] shadow-lg md:col-span-2 transition-all duration-500 ${

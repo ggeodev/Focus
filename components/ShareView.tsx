@@ -435,4 +435,4 @@ const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
   );
 };
 
-export default ShareView;
+export default React.memo(ShareView);

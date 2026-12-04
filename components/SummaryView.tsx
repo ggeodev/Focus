@@ -5,7 +5,7 @@ import {
   Target, CheckCircle2, Zap, Mountain, Radar
 } from 'lucide-react';
 import { AppState, QuestionData } from '../types';
-import { formatTimeShort, calculateMaxStreak } from '../utils';
+import { formatTimeShort, calculateMaxStreak, logDay, toLocalISO } from '../utils';
 import { 
   ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, Cell, AreaChart, Area, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar as ReRadar
 } from 'recharts';
@@ -31,7 +31,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
 
     const logMap: Record<string, number> = {};
     state.logs.forEach(l => {
-      const dateKey = new Date(l.date).toISOString().split('T')[0];
+      const dateKey = logDay(l.date);
       logMap[dateKey] = (logMap[dateKey] || 0) + l.duration;
     });
 
@@ -39,7 +39,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
     for (let i = 0; i <= totalDays; i++) {
       const current = new Date(startDate);
       current.setDate(startDate.getDate() + i);
-      const dateKey = current.toISOString().split('T')[0];
+      const dateKey = toLocalISO(current);
       const seconds = logMap[dateKey] || 0;
       
       let intensity = 0;
@@ -80,11 +80,11 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
       for (let i = 6; i >= 0; i--) {
           const d = new Date(today);
           d.setDate(today.getDate() - i);
-          const dateStr = d.toISOString().split('T')[0];
+          const dateStr = toLocalISO(d);
           const label = d.toLocaleDateString(t.locale, { weekday: 'short' });
           
           const seconds = state.logs
-            .filter(l => l.date.startsWith(dateStr))
+            .filter(l => logDay(l.date) === dateStr)
             .reduce((acc, l) => acc + l.duration, 0);
             
           days.push({ name: label, seconds, formatted: formatTimeShort(seconds) });
@@ -109,7 +109,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
     // Melhor Dia e Média por Dia
     const dailyMap: Record<string, number> = {};
     state.logs.forEach(l => {
-      const k = l.date.split('T')[0];
+      const k = logDay(l.date);
       dailyMap[k] = (dailyMap[k] || 0) + l.duration;
     });
     const daysStudiedCount = Object.keys(dailyMap).length;
@@ -128,7 +128,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
         const diff = d.getDate() - day; // Adjust to Sunday
         const weekStart = new Date(d.setDate(diff));
         weekStart.setHours(0,0,0,0);
-        const key = weekStart.toISOString().split('T')[0];
+        const key = toLocalISO(weekStart);
         weeklyTotals[key] = (weeklyTotals[key] || 0) + l.duration;
     });
 
@@ -165,9 +165,9 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
     
     // 2. Iterate chronologically
     dates.forEach(d => {
-        const dateStr = d.toISOString().split('T')[0];
+        const dateStr = toLocalISO(d);
         const daySeconds = state.logs
-            .filter(l => l.date.startsWith(dateStr))
+            .filter(l => logDay(l.date) === dateStr)
             .reduce((acc, l) => acc + l.duration, 0);
         
         accumulated += daySeconds;
@@ -424,4 +424,4 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
   );
 };
 
-export default SummaryView;
+export default React.memo(SummaryView);

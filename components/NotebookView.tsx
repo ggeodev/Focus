@@ -314,4 +314,4 @@ const NotebookView: React.FC<NotebookViewProps> = ({ state, updateState, theme, 
   );
 };
 
-export default NotebookView;
+export default React.memo(NotebookView);

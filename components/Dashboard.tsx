@@ -2,7 +2,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { Clock, Activity, Flame, Calendar, TrendingUp, CheckCircle2, Sprout, Trees, Flower2, Leaf, ArrowRight, Zap, ListTodo, CheckSquare, Cloud, Sun, Moon, Star, Trophy, Trash2 } from 'lucide-react';
 import { StudyLog, QuestionData, QuestionLog, ScheduleEvent, WeeklyLesson, RevisaoItem, Tab } from '../types';
-import { formatTimeShort, getTodayISO, toLocalISO, calculateStreak } from '../utils';
+import { formatTimeShort, getTodayISO, toLocalISO, calculateStreak, logDay } from '../utils';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface DashboardProps {
@@ -287,9 +287,9 @@ const Dashboard: React.FC<DashboardProps> = ({
       for (let i = 6; i >= 0; i--) {
           const d = new Date(now);
           d.setDate(now.getDate() - i);
-          const dateStr = d.toISOString().split('T')[0];
+          const dateStr = toLocalISO(d);
           const seconds = logs
-            .filter(l => l.date.startsWith(dateStr))
+            .filter(l => logDay(l.date) === dateStr)
             .reduce((acc, l) => acc + l.duration, 0);
           days.push({ name: i, value: seconds });
       }
@@ -642,4 +642,4 @@ const Dashboard: React.FC<DashboardProps> = ({
   );
 };
 
-export default Dashboard;
+export default React.memo(Dashboard);

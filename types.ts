@@ -4,7 +4,8 @@ export type Tab =
   | 'questoes' | 'calendario' | 'conquistas' | 'settings' 
   | 'share' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
-  | 'caderno' | 'aitutor' | 'ultralearning' | 'flashcards' | 'zona_de_fogo';
+  | 'caderno' | 'aitutor' | 'ultralearning' | 'flashcards' | 'zona_de_fogo'
+  | 'hoje' | 'fraquezas';
 
 export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
 
@@ -281,6 +282,15 @@ export interface AppState {
   ultraProject?: UltraProject | null;
 }
 
+export interface NotificationSettings {
+  enabled: boolean;          // chave geral (depende também da permissão do navegador)
+  dailyReminder: boolean;    // lembrete diário de revisões/flashcards vencidos
+  reminderTime: string;      // "HH:MM"
+  blockReminder: boolean;    // aviso antes de cada bloco de estudo do cronograma
+  blockLeadMinutes: number;  // antecedência do aviso, em minutos
+  pomodoroEnd: boolean;      // aviso quando o pomodoro/pausa termina com o app em segundo plano
+}
+
 export interface UserSettings {
   theme: 'dark' | 'light';
   username: string;
@@ -291,6 +301,7 @@ export interface UserSettings {
   isMinimalistMode?: boolean; // Swiss Style Toggle
   defaultPomoDuration?: number;
   defaultBreakDuration?: number;
+  notifications?: NotificationSettings;
 }
 
 export type TimerMode = 'pomodoro' | 'stopwatch' | 'animedoro';

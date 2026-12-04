@@ -222,4 +222,4 @@ const LibraryView: React.FC<LibraryViewProps> = ({ state, updateState, theme, t 
   );
 };
 
-export default LibraryView;
+export default React.memo(LibraryView);

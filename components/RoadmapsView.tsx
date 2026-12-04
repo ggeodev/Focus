@@ -665,4 +665,4 @@ const RoadmapsView: React.FC<RoadmapsViewProps> = ({ state, updateState, theme, 
   );
 };
 
-export default RoadmapsView;
+export default React.memo(RoadmapsView);

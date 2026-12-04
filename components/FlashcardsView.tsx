@@ -5,6 +5,7 @@ import {
   Filter, BookOpen, AlertCircle, RefreshCw
 } from 'lucide-react';
 import { AppState, FlashcardItem } from '../types';
+import { addDaysISO, getTodayISO } from '../utils';
 
 interface FlashcardsViewProps {
   state: AppState;
@@ -35,16 +36,15 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
   const [cardTitle, setCardTitle] = useState('');
   const [cardSubject, setCardSubject] = useState('');
   const [cardDescription, setCardDescription] = useState('');
-  const [cardInitialDate, setCardInitialDate] = useState(() => {
-    return new Date().toISOString().split('T')[0];
-  });
+  const [cardInitialDate, setCardInitialDate] = useState(getTodayISO);
 
   // Modal State for Review Confirmation (asking for next review interval in days)
   const [reviewingCard, setReviewingCard] = useState<FlashcardItem | null>(null);
   const [customDays, setCustomDays] = useState<number>(3);
 
-  // Today ISO Date string (YYYY-MM-DD)
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  // Today ISO Date string (YYYY-MM-DD), em data local e recalculada a cada render
+  // (antes ficava congelada na abertura e usava UTC)
+  const todayStr = getTodayISO();
 
   const flashcards: FlashcardItem[] = state.flashcards || [];
 
@@ -87,7 +87,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
     setCardTitle('');
     setCardSubject(state.subjects[0] || 'Geral');
     setCardDescription('');
-    setCardInitialDate(new Date().toISOString().split('T')[0]);
+    setCardInitialDate(getTodayISO());
     setIsModalOpen(true);
   };
 
@@ -168,9 +168,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
     if (!reviewingCard) return;
     const days = Math.max(1, daysToAdd);
 
-    const nextDate = new Date();
-    nextDate.setDate(nextDate.getDate() + days);
-    const nextDateISO = nextDate.toISOString().split('T')[0];
+    const nextDateISO = addDaysISO(days);
 
     updateState(prev => ({
       ...prev,
@@ -789,11 +787,7 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
               }`}>
                 O card sairá da lista de hoje e retornará em: {' '}
                 <strong className={`font-black ${isLight ? 'text-zinc-900' : 'text-white'}`}>
-                  {(() => {
-                    const d = new Date();
-                    d.setDate(d.getDate() + (customDays || 1));
-                    return formatDateDisplay(d.toISOString().split('T')[0]);
-                  })()}
+                  {formatDateDisplay(addDaysISO(customDays || 1))}
                 </strong>
               </div>
             </div>
@@ -827,4 +821,4 @@ export const FlashcardsView: React.FC<FlashcardsViewProps> = ({
   );
 };
 
-export default FlashcardsView;
+export default React.memo(FlashcardsView);

@@ -1115,4 +1115,4 @@ export const ZonaDeFogoView: React.FC<ZonaDeFogoViewProps> = ({
   );
 };
 
-export default ZonaDeFogoView;
+export default React.memo(ZonaDeFogoView);

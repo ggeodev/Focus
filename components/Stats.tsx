@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart as BarChartIcon, PieChart as PieChartIcon, Clock, Layers, BarChart2, Plus, X, Save } from 'lucide-react';
 import { StudyLog } from '../types';
-import { formatTimeShort } from '../utils';
+import { formatTimeShort, getTodayISO } from '../utils';
 import { 
   BarChart as ReBarChart, 
   Bar, 
@@ -84,7 +84,7 @@ const Stats: React.FC<StatsProps> = React.memo(({ subjects, logs, subjectColors,
   // Changed to strings to allow empty input state
   const [manualHours, setManualHours] = useState('');
   const [manualMinutes, setManualMinutes] = useState('');
-  const [manualDate, setManualDate] = useState(new Date().toISOString().split('T')[0]);
+  const [manualDate, setManualDate] = useState(getTodayISO());
 
   const handleManualSubmit = () => {
     if (!manualSubject) {

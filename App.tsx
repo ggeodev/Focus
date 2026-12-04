@@ -28,75 +28,53 @@ import CommandPalette from './components/CommandPalette';
 import QuestionsView from './components/QuestionsView';
 import FlashcardsView from './components/FlashcardsView';
 import ZonaDeFogoView from './components/ZonaDeFogoView';
+import TodayView from './components/TodayView';
+import WeaknessView from './components/WeaknessView';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
-import { getTodayISO, toLocalISO, getStartOfWeekISO, getStartOfMonthISO } from './utils';
+import { getTodayISO, toLocalISO, getStartOfWeekISO, getStartOfMonthISO, addDaysISO, toCount } from './utils';
+import { createInitialState } from './constants/initialState';
+import { normalizeState, isValidStateShape } from './services/stateSchema';
+import { useNotificationScheduler } from './hooks/useNotificationScheduler';
+import { notify } from './services/notifications';
 import { initAuth, triggerAutoBackup, googleSignIn, logout, restoreFromDrive } from './services/driveBackup';
-import { DEFAULT_REWARDS, reconcilePointsLedger } from './services/pointsEngine';
+import { reconcilePointsLedger } from './services/pointsEngine';
 
-const INITIAL_STATE: AppState = {
-  subjects: ['Português', 'Matemática', 'Direito Constitucional', 'Direito Administrativo', 'Inglês', 'Programação', 'Banco de Dados'],
-  hiddenSubjects: [], 
-  subjectColors: { 
-    'Português': '#3b82f6', 
-    'Matemática': '#6366f1', 
-    'Direito Constitucional': '#eab308',
-    'Direito Administrativo': '#f97316',
-    'Inglês': '#f43f5e',
-    'Programação': '#10b981',
-    'Banco de Dados': '#8b5cf6'
-  },
-  topics: { 
-    'Português': ['Crase', 'Sintaxe', 'Morfologia'], 
-    'Matemática': ['Lógica', 'Porcentagem', 'Probabilidade'], 
-    'Inglês': [],
-    'Programação': [],
-    'Banco de Dados': [],
-    'Direito Constitucional': ['Direitos Fundamentais', 'Poder Executivo'],
-    'Direito Administrativo': ['Atos Administrativos', 'Licitações']
-  },
-  topicMetadata: {},
-  logs: [],
-  goals: { 'Matemática': 0, 'Programação': 0, 'Inglês': 0 },
-  questions: { 
-    'Matemática': { correct: 0, incorrect: 0 }, 
-    'Português': { correct: 0, incorrect: 0 },
-    'Direito Constitucional': { correct: 0, incorrect: 0 },
-    'Direito Administrativo': { correct: 0, incorrect: 0 },
-    'Programação': { correct: 0, incorrect: 0 }, 
-    'Inglês': { correct: 0, incorrect: 0 },
-    'Banco de Dados': { correct: 0, incorrect: 0 }
-  },
-  questionLogs: [],
-  unlockedAchievements: [],
-  viewedAchievements: [],
-  settings: { 
-    theme: 'dark', 
-    username: 'Estudante', 
-    language: 'pt-BR', 
-    primaryColor: 'indigo', 
-    defaultPomoDuration: 50, 
-    defaultBreakDuration: 10 
-  },
-  metasSemanais: [],
-  metasMensais: [], 
-  cronograma: { 0: { materias: [] }, 1: { materias: [] }, 2: { materias: [] }, 3: { materias: [] }, 4: { materias: [] }, 5: { materias: [] }, 6: { materias: [] } },
-  detailedSchedule: [],
-  weeklyLessons: [],
-  scheduleConfig: { viewMode: 'grid', plannerScrollPos: 0 },
-  studyBlocks: [],
-  revisoes: [],
-  projetos: [],
-  roteiros: [], 
-  biblioteca: [],
-  caderno: [],
-  flashcards: [],
-  pointsLedger: [],
-  rewards: DEFAULT_REWARDS,
-  pinnedRewardId: 'reward_t3_wish',
-  suggestions: [],
+// Só reconcilia pontos quando algo que afeta os pontos mudou (evita varrer todos os logs a cada atualização).
+const needsReconcile = (a: AppState, b: AppState): boolean =>
+  a.logs !== b.logs || a.goals !== b.goals || a.metasSemanais !== b.metasSemanais ||
+  a.metasMensais !== b.metasMensais || a.pointsLedger !== b.pointsLedger ||
+  a.rewards !== b.rewards || a.pinnedRewardId !== b.pinnedRewardId;
+
+// Registra uma sessão: log de estudo + acertos/erros (agregado e histórico por tópico).
+// Antes, as questões lançadas no timer entravam só no agregado e nunca no histórico (sem data/tópico).
+const withSessionResult = (
+  prev: AppState,
+  log: StudyLog,
+  correct: number | string,
+  incorrect: number | string
+): AppState => {
+  const c = toCount(correct);
+  const i = toCount(incorrect);
+  const withLog: AppState = { ...prev, logs: [...prev.logs, log] };
+  if (c === 0 && i === 0) return withLog;
+  const current = prev.questions[log.subject] || { correct: 0, incorrect: 0 };
+  return {
+    ...withLog,
+    questions: { ...prev.questions, [log.subject]: { correct: current.correct + c, incorrect: current.incorrect + i } },
+    questionLogs: [
+      ...(prev.questionLogs || []),
+      { id: log.id, date: log.date, subject: log.subject, topic: log.topic || undefined, correct: c, incorrect: i },
+    ],
+  };
 };
+
+const VALID_TABS = new Set<string>([
+  'dashboard', 'focus', 'hoje', 'fraquezas', 'weekly', 'cronograma', 'zona_de_fogo', 'subjects_manage',
+  'caderno', 'questoes', 'revisoes', 'flashcards', 'stats', 'calendario', 'resumo', 'projetos', 'roteiros',
+  'biblioteca', 'conquistas', 'custom_stats', 'share', 'settings',
+]);
 
 const ALARM_SOUND_URL = 'https://actions.google.com/sounds/v1/alarms/beep_short.ogg';
 
@@ -112,6 +90,7 @@ const HUB_MAPPING: Record<string, { label: string, tabs: { id: Tab, label: strin
   'focus': { 
     label: 'Zona de Foco', 
     tabs: [
+      { id: 'hoje', label: 'Hoje' },
       { id: 'focus', label: 'Timer' },
       { id: 'weekly', label: 'Metas' },
       { id: 'cronograma', label: 'Cronograma' },
@@ -124,6 +103,7 @@ const HUB_MAPPING: Record<string, { label: string, tabs: { id: Tab, label: strin
       { id: 'subjects_manage', label: 'Matérias' },
       { id: 'caderno', label: 'Caderno' },
       { id: 'questoes', label: 'Questões' },
+      { id: 'fraquezas', label: 'Fraquezas' },
       { id: 'revisoes', label: 'Revisões' },
       { id: 'flashcards', label: 'Flashcards' }
     ] 
@@ -160,7 +140,7 @@ const getHubForTab = (tab: Tab): string => {
 const App: React.FC = () => {
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
-  const [appData, setAppDataState] = useState<AppState>(INITIAL_STATE);
+  const [appData, setAppDataState] = useState<AppState>(createInitialState);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [driveUser, setDriveUser] = useState<any>(null);
 
@@ -271,6 +251,9 @@ const App: React.FC = () => {
           case 'T':
             setActiveTab('focus');
             break;
+          case 'H':
+            setActiveTab('hoje');
+            break;
           case 'C':
             setActiveTab('cronograma');
             updateState(prev => ({
@@ -339,64 +322,77 @@ const App: React.FC = () => {
   const stopwatchStartRef = useRef<number | null>(null);
 
   // --- PERSISTENCE ---
-  useEffect(() => {
-    const load = async () => {
-      const saved = await getData('focus-app-data');
-      if (saved) {
-        setAppDataState(prev => {
-          const newState = { ...prev, ...saved };
-          
-          // --- AUTO-REPAIR LOGIC ---
-          // Ensure all subjects have their required data structures
-          if (!newState.topicMetadata) newState.topicMetadata = {};
-          
-          newState.subjects.forEach(s => {
-            if (!newState.subjectColors[s]) newState.subjectColors[s] = '#6366f1';
-            if (!newState.questions[s]) newState.questions[s] = { correct: 0, incorrect: 0 };
-            if (!newState.topics[s]) newState.topics[s] = [];
-            if (newState.goals[s] === undefined) newState.goals[s] = 0;
-            if (!newState.topicMetadata[s]) newState.topicMetadata[s] = {};
-          });
+  // O estado "de verdade" fica em uma ref: assim `updateState` é síncrono e sem efeitos colaterais
+  // (antes gravava no IndexedDB de dentro do updater do setState, que o React pode executar duas vezes).
+  // A gravação acontece num efeito com debounce.
+  const stateRef = useRef<AppState>(appData);
+  const persistEnabledRef = useRef(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
-          if (newState.settings.defaultPomoDuration) {
-             setPomoPreset(newState.settings.defaultPomoDuration);
-             if (!pomoActive && pomoState === 'work') setPomoTimeLeft(newState.settings.defaultPomoDuration * 60);
-          }
-          if (newState.settings.defaultBreakDuration) {
-             setBreakPreset(newState.settings.defaultBreakDuration);
-          }
-          if (!newState.settings.primaryColor) {
-             newState.settings.primaryColor = 'indigo';
-          }
-          if (!newState.hiddenSubjects) {
-            newState.hiddenSubjects = [];
-          }
-          if (!newState.detailedSchedule) {
-            newState.detailedSchedule = [];
-          }
-          if (!newState.weeklyLessons) {
-            newState.weeklyLessons = [];
-          }
-          // Inicializar scheduleConfig se não existir
-          if (!newState.scheduleConfig) {
-            newState.scheduleConfig = { viewMode: 'grid', plannerScrollPos: 0 };
-          }
-          return reconcilePointsLedger(newState).nextState;
-        });
+  const commitState = useCallback((next: AppState) => {
+    stateRef.current = next;
+    setAppDataState(next);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const saved = await getData('focus-app-data');
+        if (cancelled) return;
+        // normalizeState completa o que faltar, corrige tipos e descarta itens inválidos.
+        const loaded = reconcilePointsLedger(normalizeState(saved ?? undefined)).nextState;
+        commitState(loaded);
+
+        if (loaded.settings.defaultPomoDuration) {
+          setPomoPreset(loaded.settings.defaultPomoDuration);
+          setPomoTimeLeft(loaded.settings.defaultPomoDuration * 60);
+        }
+        if (loaded.settings.defaultBreakDuration) {
+          setBreakPreset(loaded.settings.defaultBreakDuration);
+        }
+        persistEnabledRef.current = true;
+        setLoadError(null);
+        setIsDataLoaded(true);
+      } catch (err) {
+        // Não seguimos com o estado padrão: o próximo salvamento sobrescreveria os dados reais.
+        console.error('Falha ao carregar dados', err);
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Erro desconhecido ao abrir o banco de dados.');
       }
-      setIsDataLoaded(true);
     };
     load();
+    return () => { cancelled = true; };
+  }, [loadAttempt, commitState]);
+
+  useEffect(() => {
+    if (!isDataLoaded) return;
+    const id = window.setTimeout(() => {
+      saveData('focus-app-data', appData).catch(err => console.error('Falha ao salvar dados', err));
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [appData, isDataLoaded]);
+
+  // Grava na hora o que ainda estiver aguardando o debounce quando o app é ocultado ou fechado.
+  useEffect(() => {
+    const flush = () => {
+      if (persistEnabledRef.current) saveData('focus-app-data', stateRef.current).catch(() => {});
+    };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   const updateState = useCallback((updater: (prev: AppState) => AppState) => {
-    setAppDataState(prev => {
-      const updated = updater(prev);
-      const { nextState } = reconcilePointsLedger(updated);
-      saveData('focus-app-data', nextState);
-      return nextState;
-    });
-  }, []);
+    const prev = stateRef.current;
+    const updated = updater(prev);
+    if (updated === prev) return;
+    commitState(needsReconcile(prev, updated) ? reconcilePointsLedger(updated).nextState : updated);
+  }, [commitState]);
 
   const handleTogglePlannerLesson = useCallback((id: string) => {
     updateState(prev => ({
@@ -407,83 +403,82 @@ const App: React.FC = () => {
 
   // --- SYNC ENGINE: SCHEDULE TO FOCUS ---
   const syncScheduleToFocus = useCallback(() => {
-    setAppDataState(prev => {
+    updateState(prev => {
       const dayOfWeek = new Date().getDay();
-      
-      // Items from Grid
-      const todayEvents = (prev.detailedSchedule || []).filter(ev => ev.dayIndex === dayOfWeek && ev.type === 'study');
-      
-      const allTodaySources = [
-        ...todayEvents.map(e => ({ id: e.id, subject: e.subject!, startTime: e.startTime, tasks: e.tasks || [] }))
-      ];
-      
-      const currentBlocks = [...(prev.studyBlocks || [])];
+
+      // Eventos de estudo de hoje no cronograma
+      const sources = (prev.detailedSchedule || [])
+        .filter(ev => ev.dayIndex === dayOfWeek && ev.type === 'study')
+        .map(e => ({ id: e.id, subject: e.subject!, startTime: e.startTime, tasks: e.tasks || [] }));
+
+      const blocks = [...(prev.studyBlocks || [])];
       let hasChanges = false;
 
-      // 1. Add missing blocks from schedule sources
-      allTodaySources.forEach(src => {
-        const existingBlock = currentBlocks.find(b => b.scheduleId === src.id);
-        if (!existingBlock) {
-          // Create new block linked to source
+      // 1. Cria blocos que faltam e atualiza (sem mutar) os que mudaram na origem
+      sources.forEach(src => {
+        const idx = blocks.findIndex(b => b.scheduleId === src.id);
+        if (idx === -1) {
           if (src.subject) {
-            currentBlocks.push({
-              id: Date.now().toString() + Math.random(), // Unique instance ID
-              scheduleId: src.id, // Link to source
+            blocks.push({
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              scheduleId: src.id,
               subject: src.subject,
               startTime: src.startTime,
               status: 'open',
-              tasks: src.tasks
+              tasks: src.tasks,
             });
             hasChanges = true;
           }
-        } else {
-          // Update existing block details if changed in source (and sync tasks from source if they were changed there)
-          if (existingBlock.subject !== src.subject || existingBlock.startTime !== src.startTime || JSON.stringify(existingBlock.tasks) !== JSON.stringify(src.tasks)) {
-            existingBlock.subject = src.subject || existingBlock.subject;
-            existingBlock.startTime = src.startTime || existingBlock.startTime;
-            // Only update tasks if they were changed at source and instance is still open
-            if (existingBlock.status === 'open') {
-                existingBlock.tasks = src.tasks;
-            }
-            hasChanges = true;
-          }
+          return;
+        }
+        const existing = blocks[idx];
+        const subjectChanged = !!src.subject && existing.subject !== src.subject;
+        const timeChanged = !!src.startTime && existing.startTime !== src.startTime;
+        // Tarefas só são atualizadas enquanto o bloco está aberto
+        const tasksChanged = existing.status === 'open' && JSON.stringify(existing.tasks) !== JSON.stringify(src.tasks);
+        if (subjectChanged || timeChanged || tasksChanged) {
+          blocks[idx] = {
+            ...existing,
+            subject: src.subject || existing.subject,
+            startTime: src.startTime || existing.startTime,
+            tasks: existing.status === 'open' ? src.tasks : existing.tasks,
+          };
+          hasChanges = true;
         }
       });
 
-      // 2. Remove blocks that were deleted from schedule (only if they are open)
-      const validSourceIds = new Set(allTodaySources.map(s => s.id));
-      const filteredBlocks = currentBlocks.filter(b => {
-        if (b.scheduleId) {
-          if (!validSourceIds.has(b.scheduleId) && b.status === 'open' && b.id !== activeBlockId) {
-            hasChanges = true;
-            return false; 
-          }
+      // 2. Remove blocos abertos cuja origem foi apagada do cronograma (exceto o que está em andamento)
+      const validSourceIds = new Set(sources.map(s => s.id));
+      const kept = blocks.filter(b => {
+        if (b.scheduleId && !validSourceIds.has(b.scheduleId) && b.status === 'open' && b.id !== activeBlockId) {
+          hasChanges = true;
+          return false;
         }
         return true;
       });
 
-      // Sort by time
-      filteredBlocks.sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
+      if (!hasChanges) return prev;
 
-      if (!hasChanges) return prev; 
-
-      const nextState = { ...prev, studyBlocks: filteredBlocks };
-      saveData('focus-app-data', nextState);
-      return nextState;
+      kept.sort((a, b) => (a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
+      return { ...prev, studyBlocks: kept };
     });
-  }, [activeBlockId]);
+  }, [activeBlockId, updateState]);
 
   const handleDeleteSubject = useCallback((name: string) => {
-    if (!confirm(`Tem certeza que deseja excluir "${name}" e todos os seus dados?`)) return;
+    if (!confirm(`Tem certeza que deseja excluir "${name}", com seus tópicos, revisões e metas? O histórico de horas estudadas é mantido nas estatísticas.`)) return;
     updateState(prev => {
       const newSubjects = prev.subjects.filter(s => s !== name);
       const newHidden = (prev.hiddenSubjects || []).filter(s => s !== name);
       const newQuestions = { ...prev.questions }; delete newQuestions[name];
       const newTopics = { ...prev.topics }; delete newTopics[name];
       const newGoals = { ...prev.goals }; delete newGoals[name];
+      const newColors = { ...prev.subjectColors }; delete newColors[name];
+      const newTopicMetadata = { ...(prev.topicMetadata || {}) }; delete newTopicMetadata[name];
       
-      // Also delete from revisions
+      // Also delete from revisions, flashcards and open study blocks
       const newRevisoes = (prev.revisoes || []).filter(r => r.materia !== name);
+      const newFlashcards = (prev.flashcards || []).filter(c => c.subject !== name);
+      const newBlocks = (prev.studyBlocks || []).filter(b => !(b.subject === name && b.status === 'open'));
 
       return { 
         ...prev, 
@@ -492,6 +487,10 @@ const App: React.FC = () => {
         questions: newQuestions, 
         topics: newTopics, 
         goals: newGoals,
+        subjectColors: newColors,
+        topicMetadata: newTopicMetadata,
+        flashcards: newFlashcards,
+        studyBlocks: newBlocks,
         revisoes: newRevisoes
       };
     });
@@ -534,7 +533,7 @@ const App: React.FC = () => {
            studyBlocks: [] // Clear first, then sync will populate
          };
       });
-      setTimeout(syncScheduleToFocus, 100);
+      syncScheduleToFocus();
     } else {
       if (shouldUpdate) {
         updateState(prev => ({
@@ -561,12 +560,6 @@ const App: React.FC = () => {
   }, [pomoActive, isFocusMode]);
 
   useEffect(() => {
-      if (!pomoActive) {
-          // Passive state
-      }
-  }, [pomoTimeLeft]);
-
-  useEffect(() => {
     if (stopwatchActive) {
       stopwatchStartRef.current = Date.now() - (stopwatchTime * 1000);
     } else {
@@ -586,33 +579,26 @@ const App: React.FC = () => {
 
   const completeActiveBlock = useCallback(() => {
     if (!activeBlockId) return;
-    
-    updateState(prev => {
-        const blocks = prev.studyBlocks || [];
-        const currentBlockIndex = blocks.findIndex(b => b.id === activeBlockId);
-        
-        let nextBlockId: string | null = null;
-        const nextBlock = blocks.find((b, idx) => idx > currentBlockIndex && b.status === 'open');
-        if (nextBlock) {
-          nextBlockId = nextBlock.id;
-        } else {
-          const anyOpen = blocks.find((b) => b.status === 'open' && b.id !== activeBlockId);
-          if (anyOpen) nextBlockId = anyOpen.id;
-        }
-        
-        if (!nextBlockId) {
-          setIsFocusMode(false);
-        }
-        
-        setTimeout(() => setActiveBlockId(nextBlockId), 0);
 
-        const newBlocks = (prev.studyBlocks || []).map(b => 
-            b.id === activeBlockId 
-            ? { ...b, status: 'completed', tasks: b.tasks.map(t => ({...t, done: true})) } as StudyBlock
-            : b
-        );
-        return { ...prev, studyBlocks: newBlocks };
-    });
+    // Descobre o próximo bloco aberto a partir do estado atual (fora do updater, que deve ser puro)
+    const blocks = stateRef.current.studyBlocks || [];
+    const currentIdx = blocks.findIndex(b => b.id === activeBlockId);
+    const nextBlock =
+      blocks.find((b, idx) => idx > currentIdx && b.status === 'open') ||
+      blocks.find(b => b.status === 'open' && b.id !== activeBlockId);
+    const nextBlockId = nextBlock ? nextBlock.id : null;
+
+    updateState(prev => ({
+      ...prev,
+      studyBlocks: (prev.studyBlocks || []).map(b =>
+        b.id === activeBlockId
+          ? { ...b, status: 'completed', tasks: b.tasks.map(t => ({ ...t, done: true })) } as StudyBlock
+          : b
+      ),
+    }));
+
+    if (!nextBlockId) setIsFocusMode(false);
+    setActiveBlockId(nextBlockId);
   }, [activeBlockId, updateState]);
 
   const playAlarm = () => {
@@ -663,6 +649,11 @@ const App: React.FC = () => {
           
           if (diff <= 0) {
           playAlarm();
+          if (stateRef.current.settings.notifications?.enabled && stateRef.current.settings.notifications.pomodoroEnd) {
+            notify(pomoState === 'work'
+              ? { title: 'Pomodoro concluído', body: 'Hora de registrar a sessão e fazer uma pausa.', tag: 'focus-timer', tab: 'focus', requireHidden: true }
+              : { title: 'Pausa encerrada', body: 'Vamos voltar ao foco?', tag: 'focus-timer', tab: 'focus', requireHidden: true });
+          }
           
           if (pomoState === 'work') {
             if (isFocusMode) {
@@ -684,17 +675,7 @@ const App: React.FC = () => {
                   type: 'Pomodoro'
                 };
                 
-                return {
-                  ...prev,
-                  logs: [...prev.logs, newLog],
-                  questions: {
-                    ...prev.questions,
-                    [newLog.subject]: {
-                      correct: (prev.questions[newLog.subject]?.correct || 0) + Number(sessionCorrect),
-                      incorrect: (prev.questions[newLog.subject]?.incorrect || 0) + Number(sessionIncorrect)
-                    }
-                  }
-                };
+                return withSessionResult(prev, newLog, sessionCorrect, sessionIncorrect);
               });
 
               setSessionCorrect(0);
@@ -785,17 +766,7 @@ const App: React.FC = () => {
         type: 'Pomodoro'
     };
 
-    updateState(prev => ({
-        ...prev,
-        logs: [...prev.logs, newLog],
-        questions: {
-            ...prev.questions,
-            [newLog.subject]: {
-                correct: (prev.questions[newLog.subject]?.correct || 0) + Number(sessionCorrect),
-                incorrect: (prev.questions[newLog.subject]?.incorrect || 0) + Number(sessionIncorrect)
-            }
-        }
-    }));
+    updateState(prev => withSessionResult(prev, newLog, sessionCorrect, sessionIncorrect));
     
     if (activeBlockId) {
         completeActiveBlock();
@@ -874,17 +845,7 @@ const App: React.FC = () => {
       type: (timerMode === 'pomodoro' || timerMode === 'animedoro') ? 'Pomodoro' : 'Cronômetro'
     };
 
-    updateState(prev => ({
-      ...prev,
-      logs: [...prev.logs, newLog],
-      questions: {
-        ...prev.questions,
-        [newLog.subject]: {
-          correct: (prev.questions[newLog.subject]?.correct || 0) + Number(sessionCorrect),
-          incorrect: (prev.questions[newLog.subject]?.incorrect || 0) + Number(sessionIncorrect)
-        }
-      }
-    }));
+    updateState(prev => withSessionResult(prev, newLog, sessionCorrect, sessionIncorrect));
 
     if (activeBlockId) {
       if (isFocusMode) {
@@ -968,14 +929,12 @@ const App: React.FC = () => {
       if (exists) {
         newRevisoes = newRevisoes.filter(r => !(r.materia === subject && r.assunto === topicName));
       } else {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
         const newItem: RevisaoItem = {
           id: Date.now().toString(),
           materia: subject,
           assunto: topicName,
-          dataUltima: new Date().toISOString().split('T')[0],
-          dataProxima: tomorrow.toISOString().split('T')[0],
+          dataUltima: getTodayISO(),
+          dataProxima: addDaysISO(1),
           intervaloDias: 1,
           historicoAcertos: []
         };
@@ -1012,7 +971,7 @@ const App: React.FC = () => {
     }
   }, [appData, updateState]);
 
-  useEffect(() => { if (isDataLoaded) checkAchievements(); }, [appData.logs, appData.questions, isDataLoaded]);
+  useEffect(() => { if (isDataLoaded) checkAchievements(); }, [appData, isDataLoaded]);
 
   const t = useMemo(() => TRANSLATIONS[appData.settings.language || 'pt-BR'], [appData.settings.language]);
 
@@ -1114,6 +1073,58 @@ const App: React.FC = () => {
     });
   }, [updateState]);
 
+  // --- PLANO DO DIA / MAPA DE FRAQUEZAS: ações ---
+  const handleStartBlock = useCallback((blockId: string) => {
+    setActiveTab('focus');
+    setActiveBlockId(blockId); // o efeito de activeBlockId já inicia o pomodoro
+  }, []);
+
+  const handleStartStudy = useCallback((subject: string, topic?: string) => {
+    setSelectedSubject(subject);
+    setSelectedTopic(topic || '');
+    setActiveTab('focus');
+  }, []);
+
+  const handleAddRevisionIfMissing = useCallback((subject: string, topic: string) => {
+    updateState(prev => {
+      if ((prev.revisoes || []).some(r => r.materia === subject && r.assunto === topic)) return prev;
+      const item: RevisaoItem = {
+        id: Date.now().toString(),
+        materia: subject,
+        assunto: topic,
+        dataUltima: getTodayISO(),
+        dataProxima: addDaysISO(1),
+        intervaloDias: 1,
+        historicoAcertos: [],
+      };
+      return { ...prev, revisoes: [...(prev.revisoes || []), item] };
+    });
+  }, [updateState]);
+
+  // Um tópico só vale para a matéria a que pertence: ao trocar de matéria, descarta o tópico antigo.
+  // (Antes, o tópico anterior ficava "preso" e as sessões eram registradas no tópico errado.)
+  useEffect(() => {
+    if (selectedTopic && !(appData.topics[selectedSubject] || []).includes(selectedTopic)) {
+      setSelectedTopic('');
+    }
+  }, [selectedSubject, selectedTopic, appData.topics]);
+
+  // Notificações locais (lembrete diário e aviso de bloco)
+  useNotificationScheduler(stateRef, isDataLoaded);
+
+  // Abre a aba pedida por ?tab= (atalho do app instalado) ou pelo clique em uma notificação
+  useEffect(() => {
+    const open = (tab?: string | null) => { if (tab && VALID_TABS.has(tab)) setActiveTab(tab as Tab); };
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab) {
+      open(tab);
+      window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+    }
+    const onMessage = (e: MessageEvent) => { if (e.data?.type === 'NAVIGATE') open(e.data.tab); };
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
+  }, []);
+
   // Mini Timer Display Logic
   const showMiniTimer = activeTab !== 'focus' && (pomoActive || stopwatchActive || ((timerMode === 'pomodoro' || timerMode === 'animedoro') && pomoTimeLeft !== pomoPreset * 60 && pomoTimeLeft !== 0));
 
@@ -1121,6 +1132,26 @@ const App: React.FC = () => {
   const primaryColor = appData.settings.primaryColor || 'indigo';
   const activeHub = getHubForTab(activeTab);
   const currentHubTabs = HUB_MAPPING[activeHub]?.tabs || [];
+
+  if (loadError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-6 bg-zinc-950 text-zinc-100">
+        <div className="max-w-md text-center space-y-4">
+          <h1 className="text-2xl font-bold">Não consegui abrir seus dados</h1>
+          <p className="text-sm text-zinc-400">
+            Nada foi apagado nem alterado. Feche outras abas do Focus e tente de novo. Se persistir, verifique se o navegador permite armazenamento para este site.
+          </p>
+          <p className="text-xs text-zinc-500 break-words">{loadError}</p>
+          <button
+            onClick={() => { setLoadError(null); setLoadAttempt(n => n + 1); }}
+            className="px-5 py-2.5 rounded-xl bg-white text-black text-sm font-bold hover:bg-zinc-200 transition-colors"
+          >
+            Tentar de novo
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!isDataLoaded) return null;
 
@@ -1270,6 +1301,31 @@ const App: React.FC = () => {
             />
           )}
 
+          {activeTab === 'hoje' && (
+            <TodayView
+              state={appData}
+              theme={appData.settings.theme}
+              t={t}
+              primaryColor={primaryColor}
+              isMinimalist={isMinimalist}
+              onNavigate={setActiveTab}
+              onStartBlock={handleStartBlock}
+              onStartStudy={handleStartStudy}
+              onAddRevision={handleAddRevisionIfMissing}
+            />
+          )}
+          {activeTab === 'fraquezas' && (
+            <WeaknessView
+              state={appData}
+              theme={appData.settings.theme}
+              t={t}
+              primaryColor={primaryColor}
+              isMinimalist={isMinimalist}
+              onNavigate={setActiveTab}
+              onStartStudy={handleStartStudy}
+              onAddRevision={handleAddRevisionIfMissing}
+            />
+          )}
           {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
           {activeTab === 'flashcards' && <FlashcardsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} isMinimalist={isMinimalist} />}
           {activeTab === 'cronograma' && <ScheduleView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} onSync={syncScheduleToFocus} isMinimalist={isMinimalist} />}
@@ -1288,7 +1344,7 @@ const App: React.FC = () => {
           {activeTab === 'caderno' && <NotebookView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
           {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} primaryColor={primaryColor} isMinimalist={isMinimalist} />}
           {activeTab === 'resumo' && <SummaryView state={appData} theme={appData.settings.theme} t={t} />}
-          {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
+          {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => (p.viewedAchievements || []).includes(id) ? p : ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
           
           {activeTab === 'questoes' && (
             <QuestionsView 
@@ -1440,8 +1496,8 @@ const App: React.FC = () => {
               onDriveRestore={async () => {
                 const data = await restoreFromDrive();
                 if (data) {
-                  const reconciled = reconcilePointsLedger(data).nextState;
-                  setAppDataState(reconciled);
+                  const reconciled = reconcilePointsLedger(normalizeState(data)).nextState;
+                  commitState(reconciled);
                   saveData('focus-app-data', reconciled);
                   alert(TRANSLATIONS[appData.settings.language].importSuccess || "Backup importado com sucesso do Google Drive!");
                 } else {
@@ -1471,8 +1527,18 @@ const App: React.FC = () => {
                 a.download = `Focus.json`;
                 a.click();
               }} 
-              onImport={(d) => updateState(() => d)} 
-              onReset={() => { if(confirm('Resetar tudo?')) updateState(() => INITIAL_STATE); }} 
+              onImport={(d) => {
+                if (!isValidStateShape(d)) {
+                  alert('Este arquivo não parece ser um backup do Focus. Nenhum dado foi alterado.');
+                  return false;
+                }
+                const incoming = normalizeState(d);
+                const summary = `${incoming.logs.length} sessões de estudo, ${incoming.revisoes.length} revisões e ${incoming.subjects.length} matérias`;
+                if (!confirm(`Importar este arquivo substitui TODOS os dados atuais.\n\nO arquivo contém ${summary}.\n\nContinuar?`)) return false;
+                updateState(() => incoming);
+                return true;
+              }} 
+              onReset={() => { if(confirm('Resetar tudo? Isso apaga todos os seus dados e não pode ser desfeito. Exporte um backup antes se quiser guardá-los.')) updateState(() => createInitialState()); }} 
               onResetStudyLogs={handleResetStudyLogs}
               onAddSuggestion={(text) => updateState(p => ({...p, suggestions: [...(p.suggestions || []), text]}))}
               onDeleteSuggestion={(index) => updateState(p => ({...p, suggestions: (p.suggestions || []).filter((_, i) => i !== index)}))}
