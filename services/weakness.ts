@@ -1,4 +1,5 @@
-import { AppState, QuestionLog } from '../types';
+import { AppState, ErrorReasonCounts, QuestionLog } from '../types';
+import { ErrorReasonId } from '../constants/errorReasons';
 import { logDay, toLocalISO } from '../utils';
 
 export type WeaknessLevel = 'critical' | 'weak' | 'ok' | 'strong' | 'insufficient';
@@ -23,6 +24,8 @@ export interface TopicStat {
   recentTotal: number;
   recentAccuracy: number | null; // últimos 30 dias (null se não houve questões)
   trend: 'up' | 'down' | 'flat' | null;
+  reasons: ErrorReasonCounts;   // motivos classificados nos erros deste tópico
+  topReason: ErrorReasonId | null;
   lastDate: string | null;      // YYYY-MM-DD local
   daysSince: number | null;
   weightedAccuracy: number;     // 0-100, com peso por recência e suavização
@@ -45,6 +48,9 @@ export interface WeaknessReport {
   subjects: SubjectStat[];
   untopicedTotal: number;       // questões lançadas sem tópico
   totalQuestions: number;
+  reasonTotals: ErrorReasonCounts;  // motivos de erro somados
+  totalErrors: number;
+  classifiedErrors: number;     // erros que receberam um motivo
 }
 
 const daysBetween = (fromISO: string, to: Date): number => {
@@ -62,10 +68,11 @@ const classify = (total: number, weightedAcc: number): WeaknessLevel => {
 };
 
 export const analyzeWeaknesses = (
-  state: Pick<AppState, 'questionLogs' | 'subjects'>,
+  state: Pick<AppState, 'questionLogs' | 'subjects'> & { hiddenSubjects?: string[] },
   now: Date = new Date()
 ): WeaknessReport => {
-  const subjectsSet = new Set(state.subjects || []);
+  // matérias "só horas" não têm questões: ficam de fora da análise
+  const subjectsSet = new Set((state.subjects || []).filter(s => !(state.hiddenSubjects || []).includes(s)));
   const logs: QuestionLog[] = (state.questionLogs || []).filter(
     l => subjectsSet.has(l.subject) && (l.correct + l.incorrect) > 0
   );
@@ -76,11 +83,14 @@ export const analyzeWeaknesses = (
     wCorrect: number; wIncorrect: number;
     recentCorrect: number; recentIncorrect: number;
     prevCorrect: number; prevIncorrect: number;
+    reasons: Record<string, number>;
     lastDate: string | null;
   }
   const map = new Map<string, Acc>();
   const subjMap = new Map<string, SubjectStat>();
   let untopicedTotal = 0;
+  const reasonTotals: Record<string, number> = {};
+  let totalErrors = 0, classifiedErrors = 0;
 
   for (const l of logs) {
     const day = logDay(l.date);
@@ -96,12 +106,21 @@ export const analyzeWeaknesses = (
         subject: l.subject, topic, hasTopic,
         correct: 0, incorrect: 0, wCorrect: 0, wIncorrect: 0,
         recentCorrect: 0, recentIncorrect: 0, prevCorrect: 0, prevIncorrect: 0,
+        reasons: {},
         lastDate: null,
       };
       map.set(key, a);
     }
     a.correct += l.correct;
     a.incorrect += l.incorrect;
+    totalErrors += l.incorrect;
+    for (const [k, v] of Object.entries(l.reasons || {})) {
+      const c = Math.max(0, Math.floor(Number(v) || 0));
+      if (!c) continue;
+      a.reasons[k] = (a.reasons[k] || 0) + c;
+      reasonTotals[k] = (reasonTotals[k] || 0) + c;
+      classifiedErrors += c;
+    }
     a.wCorrect += l.correct * weight;
     a.wIncorrect += l.incorrect * weight;
     if (age <= RECENT_DAYS) {
@@ -151,10 +170,11 @@ export const analyzeWeaknesses = (
     const staleBonus = daysSince !== null && daysSince > 14 && gap > 0 ? Math.min(0.5, (daysSince - 14) / 60) : 0;
     const priority = gap * Math.sqrt(Math.max(wTotal, 1)) + gap * staleBonus;
 
+    const topReason = (Object.entries(a.reasons).sort((x, y) => y[1] - x[1])[0]?.[0] as ErrorReasonId | undefined) || null;
     return {
       key, subject: a.subject, topic: a.topic, hasTopic: a.hasTopic,
       total, correct: a.correct, incorrect: a.incorrect, accuracy,
-      recentTotal, recentAccuracy, trend,
+      recentTotal, recentAccuracy, trend, reasons: a.reasons as ErrorReasonCounts, topReason,
       lastDate: a.lastDate, daysSince,
       weightedAccuracy, priority, level,
     };
@@ -170,6 +190,7 @@ export const analyzeWeaknesses = (
     topics, weak, subjects,
     untopicedTotal,
     totalQuestions: subjects.reduce((acc, s) => acc + s.total, 0),
+    reasonTotals: reasonTotals as ErrorReasonCounts, totalErrors, classifiedErrors,
   };
 };
 

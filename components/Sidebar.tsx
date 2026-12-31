@@ -4,6 +4,7 @@ import {
   Layout, Zap, BookOpen, Code, Settings2
 } from 'lucide-react';
 import { Tab, UserSettings } from '../types';
+import Avatar from './Avatar';
 
 interface SidebarProps {
   activeTab: Tab;
@@ -20,7 +21,7 @@ interface SidebarProps {
 const getActiveHub = (tab: Tab) => {
   const mapping: Record<string, string[]> = {
     'dashboard': ['dashboard'],
-    'focus': ['hoje', 'focus', 'weekly', 'cronograma', 'zona_de_fogo'],
+    'focus': ['hoje', 'ciclo', 'focus', 'weekly', 'cronograma', 'zona_de_fogo'],
     'academic': ['subjects_manage', 'caderno', 'questoes', 'fraquezas', 'revisoes', 'flashcards'],
     'ti': ['biblioteca', 'roteiros', 'projetos'],
     'config_stats': ['resumo', 'calendario', 'stats', 'custom_stats', 'conquistas', 'share', 'settings']
@@ -95,6 +96,15 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({ activeTab, onTabChange, is
           );
         })}
       </nav>
+
+      <button
+        onClick={() => onTabChange('settings')}
+        className="mt-4 mb-1 rounded-full transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white/60"
+        title={`${settings.username || 'Perfil'} · Configurações`}
+        aria-label="Perfil e configurações"
+      >
+        <Avatar src={settings.avatar} name={settings.username} size={40} ring />
+      </button>
     </aside>
   );
 });

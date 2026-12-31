@@ -1,10 +1,14 @@
-
-import React, { useState, useMemo } from 'react';
-import { Camera, Clock, Trophy, Calendar, Monitor, Smartphone, Eye, EyeOff, Flame, Download } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Download, Share2, Copy, Check } from 'lucide-react';
 import { AppState } from '../types';
-import { formatTimeShort, calculateStreak } from '../utils';
+import { calculateStreak, logDay, toLocalISO } from '../utils';
 import { ACHIEVEMENTS } from '../constants/achievements';
-import { toPng } from 'html-to-image';
+import { accentHex } from '../constants/accents';
+import { daysUntil } from '../services/appearance';
+import { overallEdital, studySubjects } from '../services/edital';
+import {
+  ShareBackground, ShareData, ShareFormat, ShareOptions, ShareStyle, SHARE_SIZES, SHARE_STYLE_LABEL, SHARE_STYLE_SWATCH, canvasToBlob, renderShareCard,
+} from '../services/shareCard';
 
 interface ShareViewProps {
   state: AppState;
@@ -13,423 +17,252 @@ interface ShareViewProps {
 }
 
 type SharePeriod = 'day' | 'week' | 'month' | 'year' | 'all';
-type LayoutMode = 'stories' | 'web';
+const PERIODS: { id: SharePeriod; label: string }[] = [
+  { id: 'day', label: 'Hoje' }, { id: 'week', label: 'Semana' }, { id: 'month', label: 'Mês' }, { id: 'year', label: 'Ano' }, { id: 'all', label: 'Total' },
+];
+const PERIOD_TITLE: Record<SharePeriod, string> = { day: 'Hoje', week: 'Esta semana', month: 'Este mês', year: 'Este ano', all: 'Todo o período' };
+const FORMATS: ShareFormat[] = ['story', 'square', 'wide'];
+const STYLES: ShareStyle[] = ['noite', 'aurora', 'sakura', 'claro'];
+
+const shortDate = (d: Date) => d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '').replace(' de ', ' ');
 
 const ShareView: React.FC<ShareViewProps> = ({ state, theme, t }) => {
-  const [period, setPeriod] = useState<SharePeriod>('day');
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>('stories');
-  const [showHint, setShowHint] = useState(true);
   const isLight = theme === 'light';
-  const isMinimalist = state.settings.isMinimalistMode;
+  const isMinimalist = !!state.settings.isMinimalistMode;
   const primaryColor = isMinimalist ? 'zinc' : (state.settings.primaryColor || 'indigo');
+  const accent = accentHex(primaryColor);
 
-  const currentStreak = useMemo(() => calculateStreak(state.logs), [state.logs]);
+  const [period, setPeriod] = useState<SharePeriod>('week');
+  const [format, setFormat] = useState<ShareFormat>('story');
+  const [style, setStyle] = useState<ShareStyle>('noite');
+  const [background, setBackground] = useState<ShareBackground>('style');
+  const wp = state.settings.appearance?.wallpaper;
+  const hasWallpaper = !isMinimalist && !!wp && ((wp.type === 'image' && !!wp.image) || (wp.type === 'preset' && !!wp.preset));
+  const bg: ShareBackground = background === 'wallpaper' && !hasWallpaper ? 'style' : background;
+  const [showAvatar, setShowAvatar] = useState(true);
+  const [showSubjects, setShowSubjects] = useState(true);
+  const [showExtra, setShowExtra] = useState(true);
+  const [showAchievement, setShowAchievement] = useState(true);
+  const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [rendering, setRendering] = useState(true);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const renderToken = useRef(0);
+  const blobCache = useRef<{ key: string; blob: Blob } | null>(null);   // PNG já pronto da versão atual da prévia
 
-  const periodData = useMemo(() => {
+  const data = useMemo<ShareData>(() => {
     const now = new Date();
-    const startOfPeriod = new Date(now);
-    startOfPeriod.setHours(0, 0, 0, 0);
+    const start = new Date(now); start.setHours(0, 0, 0, 0);
+    if (period === 'week') start.setDate(start.getDate() - start.getDay());
+    else if (period === 'month') start.setDate(1);
+    else if (period === 'year') start.setMonth(0, 1);
+    const startISO = toLocalISO(start);
+    const inPeriod = (iso: string) => period === 'all' || logDay(iso) >= startISO;
 
-    let filterActive = true;
+    const logs = state.logs.filter(l => inPeriod(l.date));
+    const byS = new Map<string, number>();
+    logs.forEach(l => byS.set(l.subject, (byS.get(l.subject) || 0) + l.duration));
+    const subjects = Array.from(byS.entries()).sort((a, b) => b[1] - a[1]).map(([subject, seconds]) => ({ subject, seconds, color: state.subjectColors[subject] || accent }));
 
-    if (period === 'week') {
-      const day = startOfPeriod.getDay(); 
-      const diff = startOfPeriod.getDate() - day; 
-      startOfPeriod.setDate(diff);
-    } else if (period === 'month') {
-      startOfPeriod.setDate(1); 
-    } else if (period === 'year') {
-      startOfPeriod.setMonth(0, 1);
-    } else if (period === 'all') {
-      filterActive = false;
-    }
+    const qSubjects = new Set(studySubjects(state));
+    let c = 0, e = 0;
+    (state.questionLogs || []).forEach(l => { if (inPeriod(l.date) && qSubjects.has(l.subject)) { c += l.correct; e += l.incorrect; } });
+    const edital = overallEdital(state);
 
-    const startTime = startOfPeriod.getTime();
+    const baseAch = state.selectedAchievementId ? ACHIEVEMENTS.find(a => a.id === state.selectedAchievementId) : undefined;
+    const tr = baseAch ? t?.achievements_data?.[baseAch.id] : undefined;
 
-    const periodLogs = state.logs.filter(l => {
-      if (!filterActive) return true;
-      const logDate = new Date(l.date);
-      return logDate.getTime() >= startTime;
-    });
-
-    const totalSec = periodLogs.reduce((acc, log) => acc + log.duration, 0);
-    
-    const subjectTimes: Record<string, number> = {};
-    periodLogs.forEach(l => {
-      subjectTimes[l.subject] = (subjectTimes[l.subject] || 0) + l.duration;
-    });
-    
-    const topSubjects = Object.entries(subjectTimes)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 8); 
+    let rangeLabel: string;
+    if (period === 'day') rangeLabel = shortDate(now);
+    else if (period === 'week') { const end = new Date(start); end.setDate(end.getDate() + 6); rangeLabel = `${shortDate(start)} – ${shortDate(end)}`; }
+    else if (period === 'month') rangeLabel = now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    else if (period === 'year') rangeLabel = String(now.getFullYear());
+    else { const first = state.logs.length ? new Date(Math.min(...state.logs.map(l => new Date(l.date).getTime()))) : null; rangeLabel = first ? `desde ${first.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '')}` : 'histórico completo'; }
 
     return {
-      time: formatTimeShort(totalSec),
-      topSubjects,
-      sessions: periodLogs.length
+      name: state.settings.username || 'Estudante',
+      avatar: state.settings.avatar,
+      goal: state.settings.goal?.text || undefined,
+      goalDaysLeft: daysUntil(state.settings.goal?.date),
+      periodLabel: PERIOD_TITLE[period], rangeLabel,
+      totalSeconds: logs.reduce((a, l) => a + l.duration, 0),
+      sessions: logs.length,
+      streak: calculateStreak(state.logs),
+      subjects,
+      accuracy: c + e > 0 ? { percent: Math.round((c / (c + e)) * 100), total: c + e } : null,
+      edital: edital.total > 0 ? { percent: edital.percent } : null,
+      achievement: baseAch ? { title: tr?.title || baseAch.title, description: tr?.desc || baseAch.description, tier: baseAch.difficulty as any } : null,
+      accent,
+      lightTheme: isLight,
+      wallpaper: hasWallpaper && wp ? { image: wp.type === 'image' ? wp.image : undefined, preset: wp.type === 'preset' ? wp.preset : undefined, blur: wp.blur } : null,
     };
-  }, [state.logs, period]);
+  }, [state.logs, state.questionLogs, state.subjectColors, state.settings.username, state.settings.avatar, state.settings.goal, state.hiddenSubjects, state.topics, state.topicMetadata, state.selectedAchievementId, period, accent, t, isLight, hasWallpaper, wp]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const achievement = useMemo(() => {
-    if (!state.selectedAchievementId) return null;
-    const baseAch = ACHIEVEMENTS.find(a => a.id === state.selectedAchievementId);
-    if (!baseAch) return null;
-    const translated = t.achievements_data?.[baseAch.id];
-    return {
-      ...baseAch,
-      title: translated?.title || baseAch.title,
-      description: translated?.desc || baseAch.description
-    };
-  }, [state.selectedAchievementId, t]);
+  const opts: ShareOptions = { format, style, background: bg, showAvatar, showSubjects, showAchievement, showExtra };
+  const optsKey = JSON.stringify(opts);
 
-  const isDivine = achievement?.difficulty === 'divine';
-  const isLegendary = achievement?.difficulty === 'legendary';
-  const isHard = achievement?.difficulty === 'hard';
-  const isEasy = achievement?.difficulty === 'easy';
+  // redesenha quando algo muda; descarta resultados atrasados (renderToken)
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const token = ++renderToken.current;
+    blobCache.current = null;
+    setRendering(true);
+    const id = window.setTimeout(() => {
+      renderShareCard(canvas, data, opts)
+        .then(async () => {
+          if (token !== renderToken.current) return;
+          setRendering(false); canvas.setAttribute('data-ready', String(token));
+          // gera o PNG já agora: compartilhar/copiar precisam responder dentro do clique do usuário
+          try { const blob = await canvasToBlob(canvas); if (token === renderToken.current) blobCache.current = { key: `${token}`, blob }; } catch { /* gerado sob demanda */ }
+        })
+        .catch(err => { if (token === renderToken.current) { setRendering(false); setStatus({ kind: 'error', text: err instanceof Error ? err.message : 'Não foi possível desenhar o card.' }); } });
+    }, 60);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, optsKey]);
 
-  const getDifficultyStyles = (diff: string) => {
-    // Trophies keep colors even in minimalist mode
-    switch (diff) {
-      case 'easy': return 'text-emerald-400 bg-emerald-500/5 border-emerald-500/10';
-      case 'medium': return `text-indigo-400 bg-indigo-500/5 border-indigo-500/10`;
-      case 'hard': return 'text-yellow-400 bg-yellow-500/5 border-yellow-500/10 shadow-[0_0_15px_rgba(250,204,21,0.1)]';
-      case 'legendary': return 'text-red-500 bg-red-500/10 border-red-500/30 shadow-[0_0_25px_rgba(239,68,68,0.2)] animate-shine';
-      case 'divine': return 'text-amber-300 bg-gradient-to-br from-purple-900/90 via-amber-900/70 to-purple-900/90 border-amber-500/50 shadow-[0_0_50px_rgba(245,158,11,0.4)] animate-shine';
-      default: return 'text-zinc-400 bg-zinc-900/5 border-zinc-800';
+  const flash = (kind: 'ok' | 'error', text: string) => { setStatus({ kind, text }); window.setTimeout(() => setStatus(s => (s && s.text === text ? null : s)), 4000); };
+
+  // Usa o PNG em cache (igual à prévia); se ainda não existir, desenha de novo e gera na hora.
+  const getBlob = async (): Promise<Blob> => {
+    if (blobCache.current) return blobCache.current.blob;
+    const canvas = canvasRef.current;
+    if (!canvas) throw new Error('O card ainda não está pronto.');
+    await renderShareCard(canvas, data, opts);
+    return canvasToBlob(canvas);
+  };
+  const fileName = `focus-${toLocalISO(new Date())}-${format}.png`;
+
+  const download = async () => {
+    try {
+      const blob = await getBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      flash('ok', 'Imagem baixada.');
+    } catch (e) { flash('error', e instanceof Error ? e.message : 'Não foi possível baixar a imagem.'); }
+  };
+
+  const canShareFiles = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && typeof File !== 'undefined'
+    && (() => { try { return navigator.canShare({ files: [new File([], 'a.png', { type: 'image/png' })] }); } catch { return false; } })();
+  const canCopy = typeof navigator !== 'undefined' && !!navigator.clipboard && typeof (window as any).ClipboardItem !== 'undefined';
+
+  const share = async () => {
+    try {
+      const blob = await getBlob();
+      await navigator.share({ files: [new File([blob], fileName, { type: 'image/png' })], title: 'Meu foco no Focus' });
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return;   // pessoa fechou o menu de compartilhar
+      flash('error', 'Não foi possível compartilhar. Tente baixar a imagem.');
     }
   };
 
-  const getDifficultyTextColor = (diff: string) => {
-    switch (diff) {
-      case 'easy': return 'text-emerald-400';
-      case 'medium': return `text-indigo-400`;
-      case 'hard': return 'text-yellow-400';
-      case 'legendary': return 'text-red-500';
-      case 'divine': return 'text-amber-400';
-      default: return 'text-zinc-400';
-    }
+  const copy = async () => {
+    try {
+      // O ClipboardItem recebe uma promessa e é montado direto no clique (exigência do Safari/Firefox).
+      await navigator.clipboard.write([new (window as any).ClipboardItem({ 'image/png': getBlob() })]);
+      flash('ok', 'Imagem copiada.');
+    } catch { flash('error', 'Não foi possível copiar. Tente baixar a imagem.'); }
   };
 
-  const streakColorClass = achievement ? getDifficultyTextColor(achievement.difficulty) : 'text-orange-500';
+  /* ---------- estilos ---------- */
+  const panel = isMinimalist
+    ? `border p-6 ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`
+    : `rounded-[2rem] border p-6 ${isLight ? 'bg-white border-zinc-100 shadow-lg shadow-zinc-200/40' : 'glass-panel'}`;
+  const muted = isLight ? 'text-zinc-500' : 'text-zinc-400';
+  const strong = isLight ? 'text-zinc-900' : 'text-white';
+  const accentCls = isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white hover:bg-${primaryColor}-500`;
+  const ghost = isLight ? 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700';
+  const seg = (on: boolean) => `px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${on ? (isLight ? 'bg-white shadow text-zinc-900' : 'bg-zinc-700 text-white') : muted}`;
+  const group = `flex flex-wrap p-1 rounded-xl gap-1 ${isLight ? 'bg-zinc-100' : 'bg-zinc-900'}`;
 
-  const getTitleColor = () => {
-    if (isDivine) return 'text-white drop-shadow-[0_0_8px_rgba(245,158,11,0.8)]';
-    if (isLegendary) return 'text-red-500';
-    if (isHard) return 'text-yellow-400';
-    if (isEasy) return 'text-emerald-500';
-    return isLight ? 'text-slate-800' : 'text-white';
-  };
+  const toggle = (label: string, on: boolean, set: (v: boolean) => void, disabled = false, hint?: string) => (
+    <label className={`flex items-center justify-between gap-3 py-2 ${disabled ? 'opacity-50' : 'cursor-pointer'}`}>
+      <span className="min-w-0">
+        <span className={`text-sm font-semibold ${strong}`}>{label}</span>
+        {hint && <span className={`block text-xs ${muted}`}>{hint}</span>}
+      </span>
+      <button type="button" role="switch" aria-checked={on && !disabled} aria-label={label} disabled={disabled} onClick={() => set(!on)}
+        className={`relative w-11 h-6 rounded-full shrink-0 transition-colors ${on && !disabled ? `bg-${primaryColor}-600` : (isLight ? 'bg-zinc-300' : 'bg-zinc-700')}`}>
+        <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${on && !disabled ? 'translate-x-5' : ''}`} />
+      </button>
+    </label>
+  );
 
-  const handleDownload = async () => {
-    const element = document.getElementById('share-capture-container');
-    if (element) {
-      try {
-        const dataUrl = await toPng(element, {
-          cacheBust: true,
-          pixelRatio: 3, 
-          backgroundColor: '#00000000', 
-          skipAutoScale: true, 
-        });
-        const link = document.createElement('a');
-        const date = new Date();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        const year = date.getFullYear();
-        link.download = `${month}-${day}-${year}.png`;
-        link.href = dataUrl;
-        link.click();
-      } catch (err) {
-        console.error("Erro ao exportar imagem:", err);
-        alert("Não foi possível gerar a imagem. Tente tirar um print.");
-      }
-    }
-  };
-
-  const periodLabels: Record<string, string> = {
-    day: t.day,
-    week: t.week,
-    month: t.month,
-    year: t.year,
-    all: 'Geral'
-  };
+  const size = SHARE_SIZES[format];
+  const previewMax = format === 'story' ? 340 : format === 'square' ? 460 : 560;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-10 animate-fade-in pb-20 px-4">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <div className={`p-3 rounded-2xl shadow-lg ${isMinimalist ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
-              <Camera size={24} />
+    <div className="max-w-5xl mx-auto animate-fade-in pb-16">
+      <header className="mb-6">
+        <h1 className={`font-display text-3xl font-black ${strong}`}>Compartilhar</h1>
+        <p className={`text-sm mt-1 ${muted}`}>Monte um cartão com o seu progresso e envie para quem te apoia (ou só guarde para você).</p>
+      </header>
+
+      <div className="grid lg:grid-cols-2 gap-6 items-start">
+        <div className="space-y-5">
+          <section className={panel}>
+            <p className={`text-xs font-bold mb-2 ${muted}`}>PERÍODO</p>
+            <div className={group} role="radiogroup" aria-label="Período">
+              {PERIODS.map(p => <button key={p.id} role="radio" aria-checked={period === p.id} onClick={() => setPeriod(p.id)} className={seg(period === p.id)}>{p.label}</button>)}
             </div>
-            <h1 className={`text-4xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{t.shareTitle}</h1>
-          </div>
-          <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>{t.shareSubtitle}</p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex bg-zinc-900/50 p-1 rounded-2xl border border-zinc-800/50 backdrop-blur-sm">
-            <button
-              onClick={() => setLayoutMode('stories')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-                layoutMode === 'stories' 
-                  ? (isMinimalist ? (isLight ? 'bg-white text-black' : 'bg-black text-white') : `bg-${primaryColor}-600 text-white shadow-lg`)
-                  : 'text-zinc-500 hover:text-zinc-300'
-              }`}
-            >
-              <Smartphone size={14} /> Stories
-            </button>
-            <button
-              onClick={() => setLayoutMode('web')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-                layoutMode === 'web' 
-                  ? (isMinimalist ? (isLight ? 'bg-white text-black' : 'bg-black text-white') : `bg-${primaryColor}-600 text-white shadow-lg`)
-                  : 'text-zinc-500 hover:text-zinc-300'
-              }`}
-            >
-              <Monitor size={14} /> Web
-            </button>
-          </div>
-          <div className="flex bg-zinc-900/50 p-1 rounded-2xl border border-zinc-800/50 backdrop-blur-sm overflow-x-auto custom-scrollbar">
-            {(['day', 'week', 'month', 'year', 'all'] as SharePeriod[]).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPeriod(p)}
-                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-                  period === p 
-                    ? (isMinimalist ? (isLight ? 'bg-white text-black' : 'bg-black text-white') : `bg-${primaryColor}-600 text-white shadow-lg`)
-                    : 'text-zinc-500 hover:text-zinc-300'
-                }`}
-              >
-                {periodLabels[p] || p}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-10 items-center justify-center">
-        <div id="share-capture-container" className="p-10 rounded-[3rem] bg-transparent">
-          <div id="share-card" className={`
-            w-full flex flex-col relative shadow-2xl transition-all duration-700
-            ${isLight ? 'bg-white border-2 border-slate-100 shadow-slate-200/50' : 'bg-zinc-950 border border-zinc-800 shadow-black/50'}
-            ${isDivine ? 'ring-2 ring-amber-500/50' : ''}
-            ${layoutMode === 'stories' ? 'max-w-sm min-h-[600px] p-8 rounded-[2.5rem]' : 'max-w-5xl min-h-[500px] p-10 rounded-[3rem]'}
-          `}>
-            {/* Shapes Background - Disable in Minimalist */}
-            {!isMinimalist && (
-              <>
-                <div className={`absolute top-[-15%] right-[-10%] w-[80%] h-[80%] rounded-full blur-[120px] opacity-25 pointer-events-none ${isLight ? `bg-${primaryColor}-200` : `bg-${primaryColor}-600`}`}></div>
-                <div className={`absolute bottom-[-15%] left-[-10%] w-[60%] h-[60%] rounded-full blur-[100px] opacity-15 pointer-events-none ${isLight ? 'bg-blue-100' : 'bg-blue-900'}`}></div>
-              </>
-            )}
-            
-            {/* STREAK - Fixed Positioning Z-Index */}
-            {layoutMode === 'stories' && (
-              <div className="absolute top-8 right-8 flex flex-col items-center animate-bounce-subtle z-50">
-                <div className={`p-3 rounded-2xl shadow-lg relative animate-shine bg-white/10 backdrop-blur-sm border border-white/10`}>
-                  <Flame size={24} className={currentStreak > 0 ? streakColorClass : (isLight ? 'text-zinc-300' : 'text-zinc-700')} fill="currentColor" />
-                </div>
-                <span className={`text-xl font-black mt-1 ${currentStreak > 0 ? streakColorClass : (isLight ? 'text-zinc-400' : 'text-zinc-600')}`}>
-                  {currentStreak}
-                </span>
-                <span className={`text-[8px] font-black uppercase tracking-widest opacity-60 ${currentStreak > 0 ? streakColorClass : (isLight ? 'text-zinc-400' : 'text-zinc-600')}`}>
-                  {t.day}s
-                </span>
-              </div>
-            )}
-
-            {isDivine && (
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(245,158,11,0.15),transparent_70%)] pointer-events-none animate-pulse"></div>
-            )}
-
-            <div className="relative z-10 flex flex-col h-full justify-between">
-              {/* Header Card */}
-              <div className={`flex items-center gap-4 relative ${layoutMode === 'stories' ? 'justify-start mb-6 pr-20' : 'justify-between mb-10'}`}>
-                <div className="flex items-center gap-4">
-                  <div className={`flex items-center justify-center font-black shadow-lg z-20 transition-all duration-500 ${
-                    layoutMode === 'stories' ? 'w-10 h-10 rounded-xl text-xl shrink-0' : 'w-12 h-12 rounded-2xl text-2xl'
-                  } ${
-                    isMinimalist 
-                      ? (isLight ? 'bg-black text-white' : 'bg-white text-black')
-                      : `text-white ${
-                        isLegendary 
-                        ? 'bg-red-600 shadow-red-600/40' 
-                        : (isHard 
-                          ? 'bg-yellow-500 shadow-yellow-500/30' 
-                          : (isDivine 
-                            ? 'bg-gradient-to-br from-amber-400 to-purple-600 shadow-amber-500/50 scale-110 ring-2 ring-white/20' 
-                            : (isEasy 
-                              ? 'bg-emerald-500 shadow-emerald-500/30' 
-                              : `bg-${primaryColor}-600 shadow-${primaryColor}-600/20`)
-                          )
-                        )
-                      }`
-                  }`}>F</div>
-                  <div className="z-20">
-                    <div className="flex items-center gap-2">
-                      <h4 className={`font-black leading-tight transition-colors duration-500 ${layoutMode === 'stories' ? 'text-base' : 'text-xl'} ${
-                        isMinimalist 
-                          ? (isLight ? 'text-black' : 'text-white')
-                          : (isLegendary ? 'text-red-500' : (isHard ? 'text-yellow-400' : (isDivine ? 'text-amber-300 drop-shadow-[0_0_8px_rgba(245,158,11,0.6)]' : (isLight ? 'text-slate-900' : 'text-white'))))
-                      }`}>Focus</h4>
-                      {isDivine && <span className={`${layoutMode === 'stories' ? 'text-xs' : 'text-xl'} animate-float-divine`}>🏆</span>}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <p className={`font-black uppercase tracking-[0.3em] ${layoutMode === 'stories' ? 'text-[9px]' : 'text-[11px]'} ${isLight ? 'text-slate-400' : 'text-zinc-600'}`}>{state.settings.username || 'User'}</p>
-                    </div>
-                  </div>
-                </div>
-                {layoutMode === 'web' && (
-                  <div className={`px-6 py-2 rounded-full border text-[11px] font-black tracking-[0.2em] uppercase ${isLight ? 'bg-slate-50 border-slate-100 text-slate-400' : 'bg-zinc-900 border-zinc-800 text-zinc-500'}`}>
-                    VISÃO: {periodLabels[period]?.toUpperCase() || period.toUpperCase()}
-                  </div>
-                )}
-              </div>
-
-              {/* Main Content Area */}
-              <div className={`flex flex-1 ${layoutMode === 'web' ? 'flex-row items-center justify-between gap-16 px-4' : 'flex-col justify-center gap-6 text-center'}`}>
-                
-                {/* Stats Column */}
-                <div className={`flex flex-col ${layoutMode === 'web' ? 'flex-1 gap-12' : 'gap-8'}`}>
-                  
-                  {/* Time Block */}
-                  <div className="space-y-1">
-                    <div className={`flex items-center gap-2 ${layoutMode === 'stories' ? 'justify-center' : ''}`}>
-                      <Clock size={layoutMode === 'stories' ? 12 : 16} className={isMinimalist ? (isLight ? 'text-zinc-800' : 'text-zinc-200') : `text-${primaryColor}-500`} />
-                      <span className={`font-black uppercase tracking-[0.25em] ${layoutMode === 'stories' ? 'text-[9px]' : 'text-[11px]'} ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>TEMPO DE ESTUDO</span>
-                    </div>
-                    <h2 className={`font-black font-mono tracking-tighter transition-all duration-500 ${isLight ? 'text-slate-900' : 'text-white'} ${layoutMode === 'stories' ? 'text-5xl' : 'text-7xl'}`}>
-                      {periodData.time}
-                    </h2>
-                  </div>
-
-                  {/* Streak Block Web */}
-                  {layoutMode === 'web' && (
-                    <div className="space-y-1 animate-fade-in">
-                      <div className="flex items-center gap-2">
-                        <Flame size={16} className={currentStreak > 0 ? streakColorClass : (isLight ? 'text-zinc-300' : 'text-zinc-700')} />
-                        <span className={`font-black uppercase tracking-[0.25em] text-[11px] ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>SEQUÊNCIA ATUAL</span>
-                      </div>
-                      <h2 className={`font-black font-mono tracking-tighter text-6xl ${currentStreak > 0 ? streakColorClass : (isLight ? 'text-zinc-300' : 'text-zinc-800')}`}>
-                        {currentStreak} {t.day.toUpperCase()}S
-                      </h2>
-                    </div>
-                  )}
-
-                  {/* Subjects List */}
-                  <div className="space-y-3">
-                    <div className={`flex items-center gap-2 ${layoutMode === 'stories' ? 'justify-center' : ''}`}>
-                      <span className={`font-black uppercase tracking-[0.25em] ${layoutMode === 'stories' ? 'text-[9px]' : 'text-[11px]'} ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>DISCIPLINAS</span>
-                    </div>
-                    <div className={`flex flex-col gap-2.5 ${layoutMode === 'stories' ? 'items-center' : 'items-start'}`}>
-                      {periodData.topSubjects.length > 0 ? periodData.topSubjects.map(([sub, dur]) => (
-                        <div key={sub} className="flex items-center gap-3 bg-zinc-900/50 px-3 py-1.5 rounded-lg border border-zinc-800/50 backdrop-blur-sm">
-                          <div className={`w-1.5 h-1.5 rounded-full ${isLight ? 'bg-zinc-400' : 'bg-zinc-500'}`}></div>
-                          <span className={`text-[11px] font-bold ${isLight ? 'text-slate-700' : 'text-zinc-300'}`}>{sub}</span>
-                          <span className={`text-[11px] font-mono font-black ml-1 border-l border-white/10 pl-2 ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`}`}>{formatTimeShort(dur)}</span>
-                        </div>
-                      )) : (
-                        <span className={`text-[10px] italic ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>Sem dados no período.</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Achievement Column */}
-                <div className={`flex flex-col justify-center ${layoutMode === 'web' ? 'w-[45%]' : 'w-full mt-4'}`}>
-                  {achievement ? (
-                    <div className={`overflow-hidden w-full flex flex-col items-center text-center transition-all duration-500 relative flex-shrink-0 ${
-                      layoutMode === 'stories' ? 'p-6 rounded-[2.2rem]' : 'p-10 rounded-[2.5rem]'
-                    } ${getDifficultyStyles(achievement.difficulty)}`}>
-                      <div className="relative z-10 flex flex-col items-center w-full">
-                        <div className={`flex items-center justify-center gap-2 bg-zinc-950/40 rounded-full border border-white/10 ${
-                          layoutMode === 'stories' ? 'mb-3 px-3 py-1' : 'mb-6 px-5 py-2'
-                        }`}>
-                          <Trophy size={layoutMode === 'stories' ? 12 : 16} className={getDifficultyTextColor(achievement.difficulty)} />
-                          <span className={`font-black uppercase tracking-[0.4em] ${layoutMode === 'stories' ? 'text-[8px]' : 'text-[10px]'} ${getDifficultyTextColor(achievement.difficulty)}`}>
-                            {t.categories[achievement.difficulty]}
-                          </span>
-                          <Trophy size={layoutMode === 'stories' ? 12 : 16} className={getDifficultyTextColor(achievement.difficulty)} />
-                        </div>
-                        <div className={`w-full flex items-center justify-center transition-all ${
-                            layoutMode === 'stories' ? 'py-2.5 px-3 rounded-xl mb-3' : 'py-4 px-6 rounded-2xl mb-6'
-                          } ${
-                            isDivine ? 'bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 shadow-[0_0_20px_rgba(245,158,11,0.4)]' : 'bg-white/5'
-                        }`}>
-                            <h3 className={`font-black uppercase leading-tight tracking-tighter ${
-                              layoutMode === 'web' ? 'text-3xl' : 'text-xl'
-                            } ${isDivine ? 'text-purple-950' : getTitleColor()}`}>
-                                {achievement.title}
-                            </h3>
-                        </div>
-                        <p className={`leading-relaxed font-bold px-4 tracking-wide ${isDivine ? 'text-amber-100' : (isLight ? 'text-slate-500' : 'text-zinc-400')} ${layoutMode === 'web' ? 'text-base line-clamp-4' : 'text-[11px] line-clamp-2'}`}>
-                          {achievement.description}
-                        </p>
-                      </div>
-                      {isDivine && (
-                        <div className="absolute inset-0 bg-gradient-to-tr from-purple-600/10 via-amber-600/10 to-transparent pointer-events-none"></div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className={`rounded-3xl border border-dashed flex items-center justify-center text-center ${
-                      layoutMode === 'stories' ? 'p-6' : 'p-10'
-                    } ${isLight ? 'bg-slate-50/50 border-slate-200 text-slate-400' : 'bg-zinc-900/20 border-zinc-800 text-zinc-700'}`}>
-                      <p className="text-xs font-black uppercase tracking-[0.2em]">{t.noAchievement}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className={`mt-10 flex justify-between items-center border-t ${
-                layoutMode === 'stories' ? 'py-4' : 'py-6'
-              } ${isLight ? 'border-slate-100' : 'border-zinc-900'}`}>
-                <div className="flex items-center gap-2">
-                   <Calendar size={layoutMode === 'stories' ? 10 : 14} className="text-zinc-500" />
-                   <span className={`font-black text-zinc-500 uppercase tracking-widest ${layoutMode === 'stories' ? 'text-[9px]' : 'text-[11px]'}`}>
-                     {new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                   </span>
-                </div>
-                <span className={`font-black uppercase tracking-[0.3em] ${layoutMode === 'stories' ? 'text-[9px]' : 'text-[11px]'} ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`}`}>FOCUS.APP</span>
-              </div>
+            <p className={`text-xs font-bold mt-5 mb-2 ${muted}`}>FORMATO</p>
+            <div className={group} role="radiogroup" aria-label="Formato">
+              {FORMATS.map(f => <button key={f} role="radio" aria-checked={format === f} onClick={() => setFormat(f)} className={seg(format === f)}>{SHARE_SIZES[f].label}</button>)}
             </div>
-          </div>
+            <p className={`text-xs font-bold mt-5 mb-2 ${muted}`}>ESTILO</p>
+            <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Estilo do cartão">
+              {STYLES.map(s => (
+                <button key={s} role="radio" aria-checked={bg === 'style' && style === s} aria-label={`Estilo ${SHARE_STYLE_LABEL[s]}`} onClick={() => { setStyle(s); setBackground('style'); }}
+                  className={`rounded-xl overflow-hidden border-2 transition-all text-left ${bg === 'style' && style === s ? '' : 'border-transparent'}`} style={bg === 'style' && style === s ? { borderColor: accent } : undefined}>
+                  <span className="block h-12" style={{ background: SHARE_STYLE_SWATCH[s] }} />
+                  <span className={`block text-[11px] font-bold px-2 py-1.5 ${isLight ? 'bg-zinc-100 text-zinc-700' : 'bg-zinc-900 text-zinc-300'}`}>{SHARE_STYLE_LABEL[s]}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className={panel}>
+            <p className={`text-xs font-bold mb-1 ${muted}`}>O QUE MOSTRAR</p>
+            <p className={`text-sm font-semibold mt-2 mb-1.5 ${strong}`}>Fundo</p>
+            <div className={group} role="radiogroup" aria-label="Fundo do cartão">
+              {([['style', 'Estilo do cartão'], ['wallpaper', 'Meu wallpaper'], ['theme', 'Tema vigente']] as const).map(([id, label]) => (
+                <button key={id} type="button" role="radio" aria-checked={bg === id} disabled={id === 'wallpaper' && !hasWallpaper}
+                  onClick={() => setBackground(id)} className={`${seg(bg === id)} disabled:opacity-40`}>{label}</button>
+              ))}
+            </div>
+            {!hasWallpaper && <p className={`text-xs mt-1 mb-1 ${muted}`}>Escolha um wallpaper em Configurações &gt; Personalização para usar aqui.</p>}
+            {toggle('Foto de perfil', showAvatar, setShowAvatar, false, state.settings.avatar ? undefined : 'Adicione uma foto em Configurações > Personalização')}
+            {toggle('Matérias estudadas', showSubjects, setShowSubjects)}
+            {toggle('Acertos ou edital', showExtra, setShowExtra, !data.accuracy && !data.edital, !data.accuracy && !data.edital ? 'Registre questões ou monte o edital para aparecer' : undefined)}
+            {toggle('Conquista em destaque', showAchievement, setShowAchievement, !data.achievement, !data.achievement ? 'Fixe uma conquista na aba Conquistas' : undefined)}
+          </section>
         </div>
 
-        <div className="w-full max-w-lg flex flex-col items-center gap-4">
-           <div className={`
-             flex items-center justify-between gap-4 transition-all duration-500 w-full
-             ${!showHint ? 'p-0 bg-transparent border-none' : 'p-5 rounded-[2rem] border ' + (isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-zinc-900/60 border-zinc-800')}
-           `}>
-             <div className="flex gap-2">
-               <button 
-                 onClick={() => setShowHint(!showHint)}
-                 className={`transition-all ${!showHint ? 'p-5 rounded-full bg-zinc-900/40 backdrop-blur-sm' : 'p-3 rounded-xl'} ${isLight ? `hover:bg-slate-100 text-${primaryColor}-600` : `hover:bg-zinc-800 text-${primaryColor}-400`}`}
-                 title={showHint ? "Ocultar interface" : "Mostrar interface"}
-               >
-                 {showHint ? <Eye size={20} /> : <EyeOff size={20} className="opacity-40" />}
-               </button>
-               {showHint && (
-                 <button 
-                   onClick={handleDownload}
-                   className={`p-3 rounded-xl transition-all ${isMinimalist ? (isLight ? 'text-black hover:bg-zinc-100' : 'text-white hover:bg-zinc-800') : (isLight ? 'hover:bg-slate-100 text-emerald-600' : 'hover:bg-zinc-800 text-emerald-500')}`}
-                   title="Baixar imagem PNG"
-                 >
-                   <Download size={20} />
-                 </button>
-               )}
-             </div>
-             
-             {showHint && (
-               <div className="flex items-center gap-4 pr-3 border-l border-zinc-800 ml-2 pl-4 flex-1 justify-end">
-                 <Camera size={18} className={isMinimalist ? (isLight ? 'text-black' : 'text-white') : `text-${primaryColor}-500`} />
-                 <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
-                   {layoutMode === 'stories' ? t.storiesFormatHint : t.webFormatHint}
-                 </p>
-               </div>
-             )}
-           </div>
-        </div>
+        <section className={`${panel} flex flex-col items-center`}>
+          <div className="relative w-full flex justify-center">
+            <canvas
+              ref={canvasRef}
+              role="img"
+              aria-label={`Prévia do cartão: ${data.name}, ${data.periodLabel}, ${Math.floor(data.totalSeconds / 3600)} horas de foco`}
+              data-testid="share-canvas"
+              className="rounded-2xl shadow-2xl w-full h-auto"
+              style={{ aspectRatio: `${size.w} / ${size.h}`, maxWidth: previewMax, background: isLight ? '#e4e4e7' : '#18181b' }}
+            />
+            {rendering && <span className="sr-only" role="status">Atualizando prévia…</span>}
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-3 mt-6">
+            {canShareFiles && <button onClick={share} className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold shadow-md active:scale-95 transition-all ${accentCls}`}><Share2 size={16} /> Compartilhar</button>}
+            <button onClick={download} className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold active:scale-95 transition-all ${canShareFiles ? ghost : accentCls}`}><Download size={16} /> Baixar PNG</button>
+            {canCopy && <button onClick={copy} className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold active:scale-95 transition-all ${ghost}`}><Copy size={16} /> Copiar</button>}
+          </div>
+          <p className={`text-xs mt-3 ${muted}`}>{size.w} × {size.h} px</p>
+          <div className="min-h-[1.5rem] mt-2" aria-live="polite">
+            {status && <p className={`text-sm font-semibold inline-flex items-center gap-1.5 ${status.kind === 'ok' ? 'text-emerald-500' : 'text-rose-500'}`}>{status.kind === 'ok' && <Check size={14} />}{status.text}</p>}
+          </div>
+        </section>
       </div>
     </div>
   );

@@ -567,7 +567,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
             </div>
 
             {/* 2. SOUND CONTROLS (Separate bar at bottom) */}
-            <div className={`flex items-center gap-2 px-6 py-3 rounded-full border transition-all ${
+            <div className={`wall-chip flex items-center gap-2 px-6 py-3 rounded-full border transition-all ${
                 isMinimalist 
                     ? (isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800')
                     : (isLight ? 'bg-white/60 border-zinc-200 backdrop-blur-md' : 'bg-zinc-900/40 border-zinc-800 backdrop-blur-md')
@@ -600,7 +600,7 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
 
         {/* CONFIG INPUTS (Hidden in Zen) */}
         {!isZenMode && !isTimerActive && !isPomoFinished && isPomo && (
-           <div className="flex gap-4 mt-6 opacity-60 hover:opacity-100 transition-opacity">
+           <div className={`wall-chip flex gap-4 mt-6 px-4 py-2 rounded-2xl opacity-60 hover:opacity-100 transition-opacity ${isLight ? 'text-zinc-700' : 'text-zinc-200'}`}>
               <div className="flex items-center gap-2">
                  <span className="text-[10px] font-bold uppercase">Foco</span>
                  <input 
@@ -643,9 +643,9 @@ const FocusTimer: React.FC<FocusTimerProps> = ({
         <div className="lg:col-span-7 flex flex-col gap-6 w-full pt-4 relative">
           
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
-            <h2 className={`text-2xl font-black tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>Horário de Estudo</h2>
+            <h2 className={`wall-chip w-fit rounded-xl text-2xl font-black tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>Horário de Estudo</h2>
             <div className="flex items-center gap-3">
-              <div className={`flex items-center gap-1 p-1 rounded-2xl border transition-all ${isLight ? 'bg-zinc-100/50 border-zinc-200' : 'bg-zinc-900/30 border-zinc-800'}`}>
+              <div className={`wall-chip flex items-center gap-1 p-1 rounded-2xl border transition-all ${isLight ? 'bg-zinc-100/50 border-zinc-200' : 'bg-zinc-900/30 border-zinc-800'}`}>
                 <div className="flex items-center gap-2 px-2">
                   <div className="flex flex-col">
                     <span className="text-[8px] font-black text-zinc-500 uppercase leading-none mb-0.5">Início</span>

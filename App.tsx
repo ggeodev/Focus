@@ -30,6 +30,13 @@ import FlashcardsView from './components/FlashcardsView';
 import ZonaDeFogoView from './components/ZonaDeFogoView';
 import TodayView from './components/TodayView';
 import WeaknessView from './components/WeaknessView';
+import AmbientDecor from './components/AmbientDecor';
+import CycleView from './components/CycleView';
+import BackupBanner from './components/BackupBanner';
+import { NotebookIntent } from './components/NotebookView';
+import { applyAppearance, WALLPAPER_PRESETS } from './services/appearance';
+import { deleteSubject as deleteSubjectOp, markTopicStudying } from './services/subjectOps';
+import { downloadBackup, unwrapBackup, backupReminderStatus } from './services/backup';
 import { TRANSLATIONS } from './translations';
 import { ACHIEVEMENTS } from './constants/achievements';
 import { getData, saveData } from './services/db';
@@ -57,7 +64,7 @@ const withSessionResult = (
 ): AppState => {
   const c = toCount(correct);
   const i = toCount(incorrect);
-  const withLog: AppState = { ...prev, logs: [...prev.logs, log] };
+  const withLog: AppState = markTopicStudying({ ...prev, logs: [...prev.logs, log] }, log.subject, log.topic);
   if (c === 0 && i === 0) return withLog;
   const current = prev.questions[log.subject] || { correct: 0, incorrect: 0 };
   return {
@@ -71,7 +78,7 @@ const withSessionResult = (
 };
 
 const VALID_TABS = new Set<string>([
-  'dashboard', 'focus', 'hoje', 'fraquezas', 'weekly', 'cronograma', 'zona_de_fogo', 'subjects_manage',
+  'dashboard', 'focus', 'hoje', 'ciclo', 'fraquezas', 'weekly', 'cronograma', 'zona_de_fogo', 'subjects_manage',
   'caderno', 'questoes', 'revisoes', 'flashcards', 'stats', 'calendario', 'resumo', 'projetos', 'roteiros',
   'biblioteca', 'conquistas', 'custom_stats', 'share', 'settings',
 ]);
@@ -91,6 +98,7 @@ const HUB_MAPPING: Record<string, { label: string, tabs: { id: Tab, label: strin
     label: 'Zona de Foco', 
     tabs: [
       { id: 'hoje', label: 'Hoje' },
+      { id: 'ciclo', label: 'Ciclo' },
       { id: 'focus', label: 'Timer' },
       { id: 'weekly', label: 'Metas' },
       { id: 'cronograma', label: 'Cronograma' },
@@ -253,6 +261,10 @@ const App: React.FC = () => {
             break;
           case 'H':
             setActiveTab('hoje');
+            break;
+          case 'N':
+            e.preventDefault();
+            handleQuickNote();
             break;
           case 'C':
             setActiveTab('cronograma');
@@ -466,34 +478,7 @@ const App: React.FC = () => {
 
   const handleDeleteSubject = useCallback((name: string) => {
     if (!confirm(`Tem certeza que deseja excluir "${name}", com seus tópicos, revisões e metas? O histórico de horas estudadas é mantido nas estatísticas.`)) return;
-    updateState(prev => {
-      const newSubjects = prev.subjects.filter(s => s !== name);
-      const newHidden = (prev.hiddenSubjects || []).filter(s => s !== name);
-      const newQuestions = { ...prev.questions }; delete newQuestions[name];
-      const newTopics = { ...prev.topics }; delete newTopics[name];
-      const newGoals = { ...prev.goals }; delete newGoals[name];
-      const newColors = { ...prev.subjectColors }; delete newColors[name];
-      const newTopicMetadata = { ...(prev.topicMetadata || {}) }; delete newTopicMetadata[name];
-      
-      // Also delete from revisions, flashcards and open study blocks
-      const newRevisoes = (prev.revisoes || []).filter(r => r.materia !== name);
-      const newFlashcards = (prev.flashcards || []).filter(c => c.subject !== name);
-      const newBlocks = (prev.studyBlocks || []).filter(b => !(b.subject === name && b.status === 'open'));
-
-      return { 
-        ...prev, 
-        subjects: newSubjects, 
-        hiddenSubjects: newHidden, 
-        questions: newQuestions, 
-        topics: newTopics, 
-        goals: newGoals,
-        subjectColors: newColors,
-        topicMetadata: newTopicMetadata,
-        flashcards: newFlashcards,
-        studyBlocks: newBlocks,
-        revisoes: newRevisoes
-      };
-    });
+    updateState(prev => deleteSubjectOp(prev, name));
   }, [updateState]);
 
   useEffect(() => {
@@ -951,14 +936,6 @@ const App: React.FC = () => {
     }));
   }, [updateState]);
 
-  const handleUpdateQuestion = useCallback((subject: string, data: QuestionData, logChange: { correct: number, incorrect: number, topic?: string }) => {
-    updateState(prev => ({
-      ...prev, 
-      questions: {...prev.questions, [subject]: data}, 
-      questionLogs: [...prev.questionLogs, {id: Date.now(), date: new Date().toISOString(), subject: subject, ...logChange}]
-    }));
-  }, [updateState]);
-
   const checkAchievements = useCallback(() => {
     const newlyUnlocked: string[] = [];
     ACHIEVEMENTS.forEach(ach => {
@@ -1059,20 +1036,6 @@ const App: React.FC = () => {
   const handleToggleMetaMensal = useCallback((id: string) => updateState(p => ({ ...p, metasMensais: (p.metasMensais || []).map(m => m.id === id ? { ...m, concluido: !m.concluido } : m) })), [updateState]);
   const handleDeleteMetaMensal = useCallback((id: string) => updateState(p => ({ ...p, metasMensais: (p.metasMensais || []).filter(m => m.id !== id) })), [updateState]);
 
-  const handleToggleSubjectPassive = useCallback((subject: string) => {
-    updateState(prev => {
-      const isCurrentlyPassive = (prev.hiddenSubjects || []).includes(subject);
-      let newHidden = prev.hiddenSubjects || [];
-      
-      if (isCurrentlyPassive) {
-        newHidden = newHidden.filter(s => s !== subject);
-      } else {
-        newHidden = [...newHidden, subject];
-      }
-      return { ...prev, hiddenSubjects: newHidden };
-    });
-  }, [updateState]);
-
   // --- PLANO DO DIA / MAPA DE FRAQUEZAS: ações ---
   const handleStartBlock = useCallback((blockId: string) => {
     setActiveTab('focus');
@@ -1100,6 +1063,98 @@ const App: React.FC = () => {
       return { ...prev, revisoes: [...(prev.revisoes || []), item] };
     });
   }, [updateState]);
+
+  // --- CADERNO: pedidos vindos de outras telas (nota rápida, criar nota de um tópico, abrir pela busca) ---
+  const [notebookIntent, setNotebookIntent] = useState<NotebookIntent | null>(null);
+
+  const handleQuickNote = useCallback(() => {
+    setNotebookIntent({ type: 'new', templateId: 'blank', title: 'Nota rápida', subject: undefined });
+    setActiveTab('caderno');
+    setIsSidebarOpen(false);
+  }, []);
+
+  const handleOpenNote = useCallback((id: string) => {
+    setNotebookIntent({ type: 'open', noteId: id });
+    setActiveTab('caderno');
+    setIsSidebarOpen(false);
+  }, []);
+
+  const handleCreateNoteFor = useCallback((subject: string, topic?: string, templateId = 'questao-errada') => {
+    setNotebookIntent({ type: 'new', subject, topic, templateId });
+    setActiveTab('caderno');
+  }, []);
+
+  // --- HOJE: concluir bloco manualmente e recolher seções ---
+  const handleToggleBlock = useCallback((blockId: string) => {
+    updateState(prev => ({
+      ...prev,
+      studyBlocks: (prev.studyBlocks || []).map(b => {
+        if (b.id !== blockId) return b;
+        return b.status === 'completed'
+          ? ({ ...b, status: 'open' } as StudyBlock)
+          : ({ ...b, status: 'completed', tasks: (b.tasks || []).map(t => ({ ...t, done: true })) } as StudyBlock);
+      }),
+    }));
+  }, [updateState]);
+
+  const handleUpdateSettings = useCallback((patch: Partial<UserSettings>) => {
+    updateState(prev => ({ ...prev, settings: { ...prev.settings, ...patch } }));
+  }, [updateState]);
+
+  // --- BACKUP em arquivo + versão anterior (desfazer importação/reset) ---
+  const [undoInfo, setUndoInfo] = useState<string | null>(null);
+  const [backupTick, setBackupTick] = useState(0);
+
+  useEffect(() => {
+    getData('focus-app-data-previous').then(rec => { if (rec && rec.savedAt && rec.state) setUndoInfo(rec.savedAt); }).catch(() => {});
+    const id = window.setInterval(() => setBackupTick(t => t + 1), 30 * 60 * 1000); // reavalia o lembrete de tempos em tempos
+    return () => window.clearInterval(id);
+  }, []);
+
+  const withBackupSettings = (prev: AppState, patch: Partial<NonNullable<UserSettings['backup']>>): AppState => ({
+    ...prev, settings: { ...prev.settings, backup: { reminderEnabled: true, ...(prev.settings.backup || {}), ...patch } },
+  });
+
+  const handleExportBackup = useCallback(() => {
+    downloadBackup(stateRef.current);
+    updateState(prev => withBackupSettings(prev, { lastExportAt: new Date().toISOString(), snoozeUntil: undefined }));
+  }, [updateState]);
+
+  const handleSnoozeBackup = useCallback((days: number) => {
+    updateState(prev => withBackupSettings(prev, { snoozeUntil: new Date(Date.now() + days * 86400000).toISOString() }));
+  }, [updateState]);
+
+  /** Guarda o estado atual antes de uma ação destrutiva (importar/resetar) para poder desfazer. */
+  const snapshotPrevious = useCallback(async (state: AppState) => {
+    try {
+      const savedAt = new Date().toISOString();
+      await saveData('focus-app-data-previous', { savedAt, state });
+      setUndoInfo(savedAt);
+    } catch (err) { console.warn('Não foi possível guardar a versão anterior', err); }
+  }, []);
+
+  const handleUndoImport = useCallback(async () => {
+    try {
+      const rec = await getData('focus-app-data-previous');
+      if (!rec || !rec.state) { alert('Não há versão anterior guardada.'); return; }
+      const when = new Date(rec.savedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+      if (!confirm(`Voltar para a versão de ${when}?\n\nOs dados atuais também ficam guardados, então dá para desfazer de novo.`)) return;
+      const current = stateRef.current;
+      commitState(reconcilePointsLedger(normalizeState(rec.state)).nextState);
+      await snapshotPrevious(current);
+    } catch { alert('Não foi possível restaurar a versão anterior.'); }
+  }, [commitState, snapshotPrevious]);
+
+  const backupStatus = useMemo(
+    () => backupReminderStatus(appData),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [appData.settings.backup, appData.logs.length, appData.caderno?.length, appData.questionLogs?.length, backupTick]
+  );
+
+  // Fonte, transparência dos painéis e demais variáveis de aparência
+  useEffect(() => {
+    applyAppearance(appData.settings.appearance, !!appData.settings.isMinimalistMode);
+  }, [appData.settings.appearance, appData.settings.isMinimalistMode]);
 
   // Um tópico só vale para a matéria a que pertence: ao trocar de matéria, descarta o tópico antigo.
   // (Antes, o tópico anterior ficava "preso" e as sessões eram registradas no tópico errado.)
@@ -1130,8 +1185,15 @@ const App: React.FC = () => {
 
   const isMinimalist = appData.settings.isMinimalistMode;
   const primaryColor = appData.settings.primaryColor || 'indigo';
+
+  // Papel de parede e decoração (desativados no modo minimalista)
+  const wp = appData.settings.appearance?.wallpaper;
+  const wpPreset = wp?.type === 'preset' ? WALLPAPER_PRESETS.find(pr => pr.id === wp.preset) : undefined;
+  const wallpaperOn = !isMinimalist && !!wp && ((wp.type === 'image' && !!wp.image) || !!wpPreset);
+  const wallpaperCss = wallpaperOn ? (wp!.type === 'image' ? `url("${wp!.image}") center / cover no-repeat` : wpPreset!.css) : '';
+  const deco = appData.settings.appearance?.decoration;
   const activeHub = getHubForTab(activeTab);
-  const currentHubTabs = HUB_MAPPING[activeHub]?.tabs || [];
+  const currentHubTabs = (HUB_MAPPING[activeHub]?.tabs || []).filter(tb => !(tb.id === 'ciclo' && appData.settings.cycleEnabled === false));
 
   if (loadError) {
     return (
@@ -1156,13 +1218,20 @@ const App: React.FC = () => {
   if (!isDataLoaded) return null;
 
   return (
-    <div className={`flex h-screen overflow-hidden ${
+    <div className={`flex h-screen overflow-hidden ${wallpaperOn ? 'app-has-wallpaper ' : ''}${
       isMinimalist 
         ? (appData.settings.theme === 'light' ? 'bg-white text-black light-theme' : 'bg-black text-white')
-        : (appData.settings.theme === 'light' ? 'bg-[#f8fafc] text-zinc-900 light-theme' : `text-[#f4f4f5]`)
+        : (appData.settings.theme === 'light' ? `${wallpaperOn ? '' : 'bg-[#f8fafc]'} text-zinc-900 light-theme` : `text-[#f4f4f5]`)
     }`}>
       
-      {!isMinimalist && (
+      {wallpaperOn && (
+        <>
+          <div className="app-wallpaper" style={{ background: wallpaperCss, filter: wp!.blur > 0 ? `blur(${wp!.blur}px)` : undefined }} aria-hidden="true" />
+          <div className="app-wallpaper-dim" style={{ opacity: wp!.dim / 100 }} aria-hidden="true" />
+        </>
+      )}
+
+      {!isMinimalist && !wallpaperOn && (
         <div className="blob-cont">
           {/* Subtle Ambient Background - "Aurora Effect" */}
           <div className={`blob w-[800px] h-[800px] top-[-20%] left-[-20%] bg-${primaryColor}-500/30 opacity-20 mix-blend-screen`}></div>
@@ -1239,6 +1308,8 @@ const App: React.FC = () => {
               onNavigate={setActiveTab}
               onDeleteRevision={handleDeleteRevision}
               username={appData.settings.username} 
+              avatar={appData.settings.avatar}
+              goal={appData.settings.goal}
               t={t} 
               theme={appData.settings.theme} 
               primaryColor={primaryColor}
@@ -1312,6 +1383,20 @@ const App: React.FC = () => {
               onStartBlock={handleStartBlock}
               onStartStudy={handleStartStudy}
               onAddRevision={handleAddRevisionIfMissing}
+              onToggleBlock={handleToggleBlock}
+              onToggleLesson={handleTogglePlannerLesson}
+              onUpdateSettings={handleUpdateSettings}
+              onQuickNote={handleQuickNote}
+            />
+          )}
+          {activeTab === 'ciclo' && (
+            <CycleView
+              state={appData}
+              updateState={updateState}
+              theme={appData.settings.theme}
+              primaryColor={primaryColor}
+              isMinimalist={isMinimalist}
+              onStartStudy={handleStartStudy}
             />
           )}
           {activeTab === 'fraquezas' && (
@@ -1324,6 +1409,7 @@ const App: React.FC = () => {
               onNavigate={setActiveTab}
               onStartStudy={handleStartStudy}
               onAddRevision={handleAddRevisionIfMissing}
+              onCreateNote={(s, tp) => handleCreateNoteFor(s, tp)}
             />
           )}
           {activeTab === 'revisoes' && <RevisionView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
@@ -1341,7 +1427,7 @@ const App: React.FC = () => {
           {activeTab === 'projetos' && <ProjectsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
           {activeTab === 'roteiros' && <RoadmapsView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
           {activeTab === 'biblioteca' && <LibraryView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
-          {activeTab === 'caderno' && <NotebookView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} />}
+          {activeTab === 'caderno' && <NotebookView state={appData} updateState={updateState} theme={appData.settings.theme} t={t} intent={notebookIntent} onIntentHandled={() => setNotebookIntent(null)} />}
           {activeTab === 'calendario' && <CalendarView logs={appData.logs} onDeleteLog={handleDeleteLog} theme={appData.settings.theme} t={t} primaryColor={primaryColor} isMinimalist={isMinimalist} />}
           {activeTab === 'resumo' && <SummaryView state={appData} theme={appData.settings.theme} t={t} />}
           {activeTab === 'conquistas' && <Achievements state={appData} onSelectHighlight={(id) => updateState(p => ({...p, selectedAchievementId: id}))} onMarkSeen={(id) => updateState(p => (p.viewedAchievements || []).includes(id) ? p : ({...p, viewedAchievements: [...(p.viewedAchievements || []), id]}))} theme={appData.settings.theme} t={t} />}
@@ -1400,91 +1486,17 @@ const App: React.FC = () => {
           {activeTab === 'share' && <ShareView state={appData} theme={appData.settings.theme} t={t} />}
 
           {activeTab === 'subjects_manage' && (
-            <ManageSubjectsView 
-              subjects={appData.subjects} 
-              hiddenSubjects={appData.hiddenSubjects || []} 
-              topics={appData.topics} 
-              questions={appData.questions}
-              questionLogs={appData.questionLogs}
-              topicMetadata={appData.topicMetadata || {}}
-              subjectColors={appData.subjectColors}
-              revisions={appData.revisoes || []}
-              onAddSubject={(name) => updateState(p => ({ ...p, subjects: [...p.subjects, name] }))}
-              onDeleteSubject={handleDeleteSubject}
-              onRenameSubject={(oldN, newN) => updateState(p => {
-                const newS = p.subjects.map(s => s === oldN ? newN : s);
-                const newHidden = (p.hiddenSubjects || []).map(s => s === oldN ? newN : s);
-                
-                const newQ = { ...p.questions };
-                if (newQ[oldN]) { newQ[newN] = newQ[oldN]; delete newQ[oldN]; }
-                
-                const newT = { ...p.topics };
-                if (newT[oldN]) { newT[newN] = newT[oldN]; delete newT[oldN]; }
-
-                const newColors = { ...p.subjectColors };
-                if (newColors[oldN]) { newColors[newN] = newColors[oldN]; delete newColors[oldN]; }
-
-                const newGoals = { ...p.goals };
-                if (newGoals[oldN]) { newGoals[newN] = newGoals[oldN]; delete newGoals[oldN]; }
-
-                const newTopicMeta = { ...p.topicMetadata };
-                if (newTopicMeta[oldN]) { newTopicMeta[newN] = newTopicMeta[oldN]; delete newTopicMeta[oldN]; }
-
-                const newLogs = p.logs.map(l => l.subject === oldN ? { ...l, subject: newN } : l);
-                const newQLogs = (p.questionLogs || []).map(l => l.subject === oldN ? { ...l, subject: newN } : l);
-                const newRevisoes = (p.revisoes || []).map(r => r.materia === oldN ? { ...r, materia: newN } : r);
-                const newSchedule = (p.detailedSchedule || []).map(s => s.subject === oldN ? { ...s, subject: newN } : s);
-                const newBlocks = (p.studyBlocks || []).map(b => b.subject === oldN ? { ...b, subject: newN } : b);
-
-                return { 
-                  ...p, 
-                  subjects: newS, 
-                  hiddenSubjects: newHidden, 
-                  questions: newQ, 
-                  topics: newT,
-                  subjectColors: newColors,
-                  goals: newGoals,
-                  topicMetadata: newTopicMeta,
-                  logs: newLogs,
-                  questionLogs: newQLogs,
-                  revisoes: newRevisoes,
-                  detailedSchedule: newSchedule,
-                  studyBlocks: newBlocks
-                };
-              })}
-              onSetColor={(s, c) => updateState(p => ({ ...p, subjectColors: { ...p.subjectColors, [s]: c } }))}
-              onAddTopic={(s, t) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: [...(p.topics[s] || []), t] } }))}
-               onDeleteTopic={(s, t) => updateState(p => ({
-                 ...p,
-                 topics: { ...p.topics, [s]: p.topics[s].filter(i => i !== t) },
-                 revisoes: (p.revisoes || []).filter(r => !(r.materia === s && r.assunto === t))
-               }))}
-               onRenameTopic={(s, oldT, newT) => updateState(p => ({
-                 ...p,
-                 topics: { ...p.topics, [s]: p.topics[s].map(i => i === oldT ? newT : i) },
-                 revisoes: (p.revisoes || []).map(r => (r.materia === s && r.assunto === oldT) ? { ...r, assunto: newT } : r)
-               }))}
-              onReorderTopics={(s, newT) => updateState(p => ({ ...p, topics: { ...p.topics, [s]: newT } }))}
-              onUpdateQuestion={handleUpdateQuestion}
-              onUpdateTopicMetadata={(subject, topic, meta) => updateState(p => {
-                const currentSubMeta = p.topicMetadata?.[subject] || {};
-                return {
-                  ...p,
-                  topicMetadata: {
-                    ...p.topicMetadata,
-                    [subject]: {
-                      ...currentSubMeta,
-                      [topic]: meta
-                    }
-                  }
-                };
-              })}
-              onToggleTopicRevision={handleToggleTopicRevision}
-              onToggleSubjectPassive={handleToggleSubjectPassive}
-              t={t}
+            <ManageSubjectsView
+              state={appData}
+              updateState={updateState}
               theme={appData.settings.theme}
+              t={t}
               primaryColor={primaryColor}
               isMinimalist={isMinimalist}
+              onStartStudy={handleStartStudy}
+              onCreateNote={(s, tp) => handleCreateNoteFor(s, tp, 'aula')}
+              onToggleTopicRevision={handleToggleTopicRevision}
+              onDeleteSubject={handleDeleteSubject}
             />
           )}
 
@@ -1519,15 +1531,11 @@ const App: React.FC = () => {
               appState={appData} 
               t={t} 
               theme={appData.settings.theme} 
-              onExport={() => {
-                const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `Focus.json`;
-                a.click();
-              }} 
-              onImport={(d) => {
+              onExport={handleExportBackup}
+              undoInfo={undoInfo}
+              onUndoImport={handleUndoImport}
+              onImport={(raw) => {
+                const d = unwrapBackup(raw);
                 if (!isValidStateShape(d)) {
                   alert('Este arquivo não parece ser um backup do Focus. Nenhum dado foi alterado.');
                   return false;
@@ -1535,10 +1543,11 @@ const App: React.FC = () => {
                 const incoming = normalizeState(d);
                 const summary = `${incoming.logs.length} sessões de estudo, ${incoming.revisoes.length} revisões e ${incoming.subjects.length} matérias`;
                 if (!confirm(`Importar este arquivo substitui TODOS os dados atuais.\n\nO arquivo contém ${summary}.\n\nContinuar?`)) return false;
+                snapshotPrevious(stateRef.current);
                 updateState(() => incoming);
                 return true;
               }} 
-              onReset={() => { if(confirm('Resetar tudo? Isso apaga todos os seus dados e não pode ser desfeito. Exporte um backup antes se quiser guardá-los.')) updateState(() => createInitialState()); }} 
+              onReset={() => { if(confirm('Resetar tudo? Isso apaga todos os seus dados. Exporte um backup antes se quiser guardá-los (depois ainda dá para desfazer em Configurações > Backup).')) { snapshotPrevious(stateRef.current); updateState(() => createInitialState()); } }} 
               onResetStudyLogs={handleResetStudyLogs}
               onAddSuggestion={(text) => updateState(p => ({...p, suggestions: [...(p.suggestions || []), text]}))}
               onDeleteSuggestion={(index) => updateState(p => ({...p, suggestions: (p.suggestions || []).filter((_, i) => i !== index)}))}
@@ -1573,8 +1582,27 @@ const App: React.FC = () => {
           onToggleTheme={() => updateState(p => ({...p, settings: {...p.settings, theme: p.settings.theme === 'light' ? 'dark' : 'light'}}))}
           theme={appData.settings.theme}
           t={t}
+          notes={appData.caderno || []}
+          onOpenNote={handleOpenNote}
+          onQuickNote={handleQuickNote}
         />
       </main>
+
+      {backupStatus.due && (
+        <BackupBanner
+          days={backupStatus.days}
+          neverExported={backupStatus.neverExported}
+          theme={appData.settings.theme}
+          primaryColor={primaryColor}
+          isMinimalist={isMinimalist}
+          onExport={handleExportBackup}
+          onSnooze={handleSnoozeBackup}
+        />
+      )}
+
+      {!isMinimalist && deco && deco.type !== 'none' && (
+        <AmbientDecor type={deco.type} density={deco.density} theme={appData.settings.theme} />
+      )}
     </div>
   );
 };

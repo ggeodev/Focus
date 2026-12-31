@@ -1,573 +1,486 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ChevronDown, ChevronRight, Plus, GripVertical, Play, ClipboardCheck, RotateCcw, Ellipsis, Trash2, Pencil, Palette,
+  ClipboardPaste, Search, Clock, Target, Hourglass, BookOpen, X, Check,
+} from 'lucide-react';
+import { AppState, RevisaoItem, TopicStatus } from '../types';
+import { formatTimeShort, getStartOfWeekISO, getTodayISO, logDay } from '../utils';
+import { foldText } from '../services/richText';
+import {
+  TOPIC_STATUSES, STATUS_BY_ID, nextStatus, getTopicMeta, overallEdital, subjectEdital, subjectSeconds, topicSeconds, studySubjects, hoursOnlySubjects,
+} from '../services/edital';
+import {
+  SUBJECT_PALETTE, addSubject, addTopics, deleteTopic, renameSubject, renameTopic, setTopicMeta, toggleHoursOnly, recordQuestions,
+} from '../services/subjectOps';
+import { QuestionEntryModal, EditalImportModal, TopicDetailModal } from './SubjectModals';
 
-import React, { useState, useMemo } from 'react';
-import { Plus, Trash2, Edit3, Check, BookOpen, ChevronDown, ChevronUp, Palette, Settings, Save, X, RefreshCw, BookCheck, Eye, EyeOff, MoreHorizontal, GripVertical } from 'lucide-react';
-import { QuestionData, QuestionLog, TopicMetadata, RevisaoItem } from '../types';
-
-interface ManageSubjectsViewProps {
-  subjects: string[];
-  hiddenSubjects: string[];
-  topics: Record<string, string[]>;
-  subjectColors: Record<string, string>;
-  questions: Record<string, QuestionData>;
-  questionLogs: QuestionLog[];
-  topicMetadata: Record<string, Record<string, TopicMetadata>>;
-  revisions: RevisaoItem[];
-  onAddSubject: (name: string) => void;
-  onDeleteSubject: (name: string) => void;
-  onRenameSubject: (oldName: string, newName: string) => void;
-  onSetColor: (subject: string, color: string) => void;
-  onAddTopic: (subject: string, topicName: string) => void;
-  onDeleteTopic: (subject: string, topicName: string) => void;
-  onRenameTopic: (subject: string, oldName: string, newName: string) => void;
-  onReorderTopics: (subject: string, newTopics: string[]) => void;
-  onUpdateQuestion: (subject: string, data: QuestionData, logChange: { correct: number, incorrect: number }) => void;
-  onUpdateTopicMetadata: (subject: string, topic: string, meta: TopicMetadata) => void;
-  onToggleTopicRevision: (subject: string, topicName: string) => void;
-  onToggleSubjectPassive: (subject: string) => void;
-  theme?: 'dark' | 'light';
-  t: any;
-  primaryColor?: string;
+interface Props {
+  state: AppState;
+  updateState: (updater: (prev: AppState) => AppState) => void;
+  theme: 'dark' | 'light';
+  t?: any;
+  primaryColor: string;
   isMinimalist?: boolean;
+  onStartStudy: (subject: string, topic?: string) => void;
+  onCreateNote: (subject: string, topic?: string) => void;
+  onToggleTopicRevision: (subject: string, topic: string) => void;
+  onDeleteSubject: (name: string) => void;
 }
 
-const COLOR_PALETTE = [
-  // Linha 1: Cores Originais + Variações
-  '#6366f1', '#10b981', '#f43f5e', '#f59e0b', '#0ea5e9', 
-  '#8b5cf6', '#f97316', '#84cc16', '#ec4899', '#64748b',
-  // Linha 2: Tons Profundos
-  '#4338ca', '#047857', '#be123c', '#b45309', '#0369a1',
-  '#6d28d9', '#c2410c', '#4d7c0f', '#be185d', '#334155',
-  // Linha 3: Tons Vibrantes
-  '#4f46e5', '#059669', '#e11d48', '#d97706', '#0284c7',
-  '#7c3aed', '#ea580c', '#65a30d', '#db2777', '#475569',
-  // Linha 4: Tons Pastéis/Suaves
-  '#a5b4fc', '#6ee7b7', '#fda4af', '#fcd34d', '#7dd3fc',
-  '#c4b5fd', '#fdba74', '#bef264', '#f9a8d4', '#94a3b8',
-  // Linha 5: Terrosos e Outros
-  '#78350f', '#451a03', '#3f6212', '#1e3a8a', '#581c87',
-  '#71717a', '#57534e', '#134e4a', '#701a75', '#064e3b'
-];
+type SortMode = 'edital' | 'prioridade';
+const STATUS_ORDER: Record<TopicStatus, number> = { todo: 0, studying: 1, theory: 2, mastered: 3 };
 
-// --- Helper Component for Topic Item ---
-const TopicItem = ({ 
-  topic, 
-  subject, 
-  stats,
-  onDelete, 
-  onOpenSettings, 
-  onUpdateQ, 
-  isLight,
-  isInRevision,
-  onToggleRevision,
-  primaryColor = 'indigo',
-  isMinimalist,
-  onDragStart,
-  onDragOver,
-  onDrop
-}: any) => {
-  const [correctInput, setCorrectInput] = useState('');
-  const [incorrectInput, setIncorrectInput] = useState('');
-
-  const handleSave = () => {
-    const c = parseInt(correctInput) || 0;
-    const i = parseInt(incorrectInput) || 0;
-    if (c === 0 && i === 0) return;
-
-    onUpdateQ(subject, topic, c, i);
-    setCorrectInput('');
-    setIncorrectInput('');
-  };
-
-  let statColor = isLight ? 'text-zinc-500 bg-zinc-100' : 'text-zinc-400 bg-zinc-800/50';
-  let percentageDisplay = '-';
-  
-  if (stats.total > 0) {
-    percentageDisplay = `${stats.percentage}%`;
-    if (stats.percentage >= 80) statColor = 'text-emerald-600 bg-emerald-100 border-emerald-200';
-    else if (stats.percentage >= 50) statColor = 'text-amber-600 bg-amber-100 border-amber-200';
-    else statColor = 'text-rose-600 bg-rose-100 border-rose-200';
-  }
-
-  return (
-    <div 
-      draggable
-      onDragStart={onDragStart}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
-      className={`group flex flex-col md:flex-row md:items-center justify-between p-4 rounded-2xl border gap-4 transition-all hover:shadow-lg ${isLight ? 'bg-white border-zinc-200' : 'bg-[#121214] border-zinc-800 hover:border-zinc-700'}`}
-    >
-      <div className="flex-1 min-h-0 flex items-center gap-4">
-        <div className="flex items-center gap-2">
-          <div className="cursor-grab active:cursor-grabbing text-zinc-600 hover:text-zinc-400 transition-colors">
-            <GripVertical size={18} />
-          </div>
-          <button 
-            onClick={(e) => { e.stopPropagation(); onToggleRevision(subject, topic); }}
-            className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 border active:scale-90 ${
-              isInRevision 
-                ? (isMinimalist 
-                    ? (isLight ? 'bg-black text-white border-black shadow-lg' : 'bg-white text-black border-white shadow-lg') 
-                    : 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/20')
-                : (isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-300 hover:bg-zinc-100 hover:text-zinc-400' : 'bg-zinc-900 border-zinc-800 text-zinc-600 hover:text-zinc-400 hover:border-zinc-700')
-            }`}
-            title={isInRevision ? "Remover das Revisões" : "Adicionar às Revisões"}
-          >
-            <BookCheck size={18} strokeWidth={isInRevision ? 3 : 2} />
-          </button>
-        </div>
-        
-        <div className="flex flex-col min-w-0">
-          <div className="flex items-center gap-2">
-            <span className={`text-sm font-bold truncate ${isLight ? 'text-slate-800' : 'text-zinc-200'}`}>{topic}</span>
-            <button 
-              onClick={() => onOpenSettings(subject, topic)} 
-              className={`p-1.5 rounded-lg text-zinc-400 hover:text-${primaryColor}-500 hover:bg-${primaryColor}-500/10 transition-colors opacity-0 group-hover:opacity-100`}
-            >
-              <Settings size={14} />
-            </button>
-          </div>
-          {isInRevision && (
-            <span className={`text-[10px] font-black uppercase tracking-widest flex items-center gap-1 ${isMinimalist ? (isLight ? 'text-black' : 'text-white') : 'text-emerald-500'}`}>
-              Ativo no algoritmo
-            </span>
-          )}
-        </div>
-      </div>
-      
-      <div className="flex items-center gap-3 self-end md:self-auto">
-         {/* Stats Badge */}
-         <div className={`px-3 py-1.5 rounded-xl text-[10px] font-black border flex items-center gap-3 ${statColor} ${!isLight && stats.total > 0 && !isMinimalist ? 'bg-opacity-10 border-opacity-20' : ''}`}>
-            <span className="text-xs">{percentageDisplay}</span>
-            {stats.total > 0 && (
-              <div className="flex items-center gap-2 opacity-80 border-l border-current pl-3">
-                <span className="text-emerald-500/80">C:{stats.correct}</span>
-                <span className="text-rose-500/80">E:{stats.incorrect}</span>
-              </div>
-            )}
-         </div>
-
-         {/* Quick Add */}
-         <div className={`flex items-center p-1 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`}>
-           <input 
-             type="number" 
-             placeholder="C" 
-             value={correctInput}
-             onChange={e => setCorrectInput(e.target.value)}
-             className={`w-10 p-1.5 bg-transparent text-center text-xs font-bold outline-none ${isMinimalist ? (isLight ? 'text-zinc-900' : 'text-white') : 'text-emerald-500'} placeholder:text-zinc-600`}
-           />
-           <div className={`w-px h-4 ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'}`}></div>
-           <input 
-             type="number" 
-             placeholder="E" 
-             value={incorrectInput}
-             onChange={e => setIncorrectInput(e.target.value)}
-             className={`w-10 p-1.5 bg-transparent text-center text-xs font-bold outline-none ${isMinimalist ? (isLight ? 'text-zinc-500' : 'text-zinc-400') : 'text-rose-500'} placeholder:text-zinc-600`}
-           />
-           <button 
-             onClick={handleSave}
-             className={`p-1.5 rounded-lg text-white transition-all shadow-md ml-1 ${isMinimalist ? (isLight ? 'bg-black hover:bg-zinc-800' : 'bg-white text-black hover:bg-zinc-200') : `bg-${primaryColor}-600 hover:bg-${primaryColor}-500`}`}
-           >
-             <RefreshCw size={12} />
-           </button>
-         </div>
-
-         <button 
-            onClick={() => onDelete(subject, topic)} 
-            className={`p-2 rounded-xl transition-colors ${isLight ? 'text-zinc-300 hover:text-rose-500 hover:bg-rose-50' : 'text-zinc-700 hover:text-rose-500 hover:bg-rose-900/20'}`}
-         >
-            <Trash2 size={16} />
-         </button>
-      </div>
-    </div>
-  );
-};
-
-const ManageSubjectsView: React.FC<ManageSubjectsViewProps> = ({ 
-  subjects, 
-  hiddenSubjects,
-  topics, 
-  subjectColors,
-  questions,
-  questionLogs,
-  topicMetadata,
-  revisions,
-  onAddSubject, 
-  onDeleteSubject, 
-  onRenameSubject,
-  onSetColor,
-  onAddTopic,
-  onDeleteTopic,
-  onRenameTopic,
-  onReorderTopics,
-  onUpdateQuestion,
-  onUpdateTopicMetadata,
-  onToggleTopicRevision,
-  onToggleSubjectPassive,
-  theme = 'dark', 
-  t,
-  primaryColor = 'indigo',
-  isMinimalist
+const ManageSubjectsView: React.FC<Props> = ({
+  state, updateState, theme, primaryColor, isMinimalist, onStartStudy, onCreateNote, onToggleTopicRevision, onDeleteSubject,
 }) => {
-  const [newSub, setNewSub] = useState('');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState('');
-  
-  const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
-  const [newTopicValues, setNewTopicValues] = useState<Record<string, string>>({});
-  
-  const [editingTopicId, setEditingTopicId] = useState<{sub: string, topic: string} | null>(null);
-  const [editTopicValue, setEditTopicValue] = useState('');
-  const [topicNotes, setTopicNotes] = useState('');
-  
-  const [colorPickerOpen, setColorPickerOpen] = useState<string | null>(null);
-  const [showPassive, setShowPassive] = useState(false);
-
-  const [draggedTopic, setDraggedTopic] = useState<{subject: string, index: number} | null>(null);
-
   const isLight = theme === 'light';
-  const isMin = isMinimalist;
-  
-  const activeSubjects = subjects.filter(s => !hiddenSubjects.includes(s));
-  const passiveSubjectsList = subjects.filter(s => hiddenSubjects.includes(s));
-  const visibleSubjects = showPassive ? passiveSubjectsList : activeSubjects;
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [query, setQuery] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newKind, setNewKind] = useState<'study' | 'hours'>('study');
+  const [addErr, setAddErr] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Record<string, TopicStatus | 'all'>>({});
+  const [sort, setSort] = useState<Record<string, SortMode>>({});
+  const [menu, setMenu] = useState<string | null>(null);
+  const [colorFor, setColorFor] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameVal, setRenameVal] = useState('');
+  const [renameErr, setRenameErr] = useState<string | null>(null);
+  const [qModal, setQModal] = useState<{ subject: string; topic?: string } | null>(null);
+  const [importFor, setImportFor] = useState<string | null>(null);
+  const [detail, setDetail] = useState<{ subject: string; topic: string } | null>(null);
+  const [topicDraft, setTopicDraft] = useState<Record<string, string>>({});
+  const [drag, setDrag] = useState<{ subject: string; index: number } | null>(null);
 
-  const logsByTopic = useMemo(() => {
-    const map: Record<string, Record<string, { correct: number, incorrect: number }>> = {};
-    questionLogs.forEach(log => {
-      if (!map[log.subject]) map[log.subject] = {};
-      if (!map[log.subject][log.topic || 'Geral']) map[log.subject][log.topic || 'Geral'] = { correct: 0, incorrect: 0 };
-      
-      map[log.subject][log.topic || 'Geral'].correct += log.correct;
-      map[log.subject][log.topic || 'Geral'].incorrect += log.incorrect;
-    });
-    return map;
-  }, [questionLogs]);
-
-  const getTopicStats = (subject: string, topic: string) => {
-    const data = logsByTopic[subject]?.[topic] || { correct: 0, incorrect: 0 };
-    const total = data.correct + data.incorrect;
-    return {
-      total,
-      correct: data.correct,
-      incorrect: data.incorrect,
-      percentage: total > 0 ? Math.round((data.correct / total) * 100) : 0
-    };
-  };
-
-  const handleAddSubject = () => {
-    if (newSub.trim()) {
-      onAddSubject(newSub.trim());
-      setNewSub('');
+  const study = studySubjects(state);
+  const hoursOnly = hoursOnlySubjects(state);
+  const overall = useMemo(() => overallEdital(state), [state.topics, state.topicMetadata, state.subjects, state.hiddenSubjects]); // eslint-disable-line react-hooks/exhaustive-deps
+  const secSubject = useMemo(() => subjectSeconds(state), [state.logs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const secTopic = useMemo(() => topicSeconds(state), [state.logs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const weekSec = useMemo(() => {
+    const start = getStartOfWeekISO();
+    const m = new Map<string, number>();
+    for (const l of state.logs || []) if (logDay(l.date) >= start) m.set(l.subject, (m.get(l.subject) || 0) + l.duration);
+    return m;
+  }, [state.logs]);
+  const topicQ = useMemo(() => {
+    const m = new Map<string, { c: number; e: number }>();
+    for (const l of state.questionLogs || []) {
+      if (!l.topic) continue;
+      const k = `${l.subject}::${l.topic}`;
+      const cur = m.get(k) || { c: 0, e: 0 };
+      m.set(k, { c: cur.c + l.correct, e: cur.e + l.incorrect });
     }
+    return m;
+  }, [state.questionLogs]);
+  const revMap = useMemo(() => {
+    const m = new Map<string, RevisaoItem>();
+    for (const r of state.revisoes || []) m.set(`${r.materia}::${r.assunto}`, r);
+    return m;
+  }, [state.revisoes]);
+  const today = getTodayISO();
+
+  /* ---------- estilos ---------- */
+  const card = isMinimalist
+    ? `border ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-800'}`
+    : `rounded-[2rem] border ${isLight ? 'bg-white border-zinc-100 shadow-lg shadow-zinc-200/40' : 'glass-panel'}`;
+  const accent = isMinimalist ? (isLight ? 'bg-black text-white hover:bg-zinc-800' : 'bg-white text-black hover:bg-zinc-200') : `bg-${primaryColor}-600 text-white hover:bg-${primaryColor}-500`;
+  const ghost = isLight ? 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700';
+  const muted = isLight ? 'text-zinc-500' : 'text-zinc-400';
+  const strong = isLight ? 'text-zinc-900' : 'text-white';
+  const rowBg = isLight ? 'bg-zinc-50' : 'bg-white/5';
+  const field = `px-4 py-2.5 rounded-xl border text-sm font-semibold outline-none ${isLight ? 'bg-white border-zinc-200 text-zinc-900 focus:border-zinc-400' : 'bg-zinc-900/60 border-zinc-800 text-white focus:border-zinc-600'}`;
+  const iconBtn = (on = false) => `p-2 rounded-lg transition-colors ${on ? (isLight ? 'bg-zinc-200 text-zinc-900' : 'bg-white/15 text-white') : (isLight ? 'text-zinc-500 hover:bg-zinc-200' : 'text-zinc-400 hover:bg-white/10')}`;
+  const colorOf = (s: string) => (isMinimalist ? '#71717a' : state.subjectColors[s] || '#6366f1');
+
+  /* ---------- ações ---------- */
+  const submitSubject = () => {
+    const name = newName.trim();
+    if (!name) return;
+    if (state.subjects.some(s => foldText(s) === foldText(name))) { setAddErr('Essa matéria já existe.'); return; }
+    updateState(s => addSubject(s, name, newKind === 'hours'));
+    setNewName(''); setAddErr(null);
+    setExpanded(e => ({ ...e, [name]: newKind === 'study' }));
   };
 
-  const toggleExpand = (s: string) => {
-    const next = new Set(expandedSubjects);
-    if (next.has(s)) next.delete(s);
-    else next.add(s);
-    setExpandedSubjects(next);
+  const commitRename = (subject: string) => {
+    const v = renameVal.trim();
+    if (!v || v === subject) { setRenaming(null); setRenameErr(null); return; }
+    if (state.subjects.some(s => s !== subject && foldText(s) === foldText(v))) { setRenameErr('Já existe uma matéria com esse nome.'); return; }
+    updateState(s => renameSubject(s, subject, v));
+    setExpanded(e => { const n = { ...e, [v]: e[subject] }; delete n[subject]; return n; });
+    setRenaming(null); setRenameErr(null);
   };
 
-  const handleAddTopic = (s: string) => {
-    const val = newTopicValues[s]?.trim();
-    if (val) {
-      onAddTopic(s, val);
-      setNewTopicValues({ ...newTopicValues, [s]: '' });
-    }
+  const addTopicTo = (subject: string) => {
+    const v = (topicDraft[subject] || '').trim();
+    if (!v) return;
+    updateState(s => addTopics(s, subject, [v]));
+    setTopicDraft(d => ({ ...d, [subject]: '' }));
   };
 
-  const openTopicSettings = (sub: string, topic: string) => {
-    setEditingTopicId({ sub, topic });
-    setEditTopicValue(topic);
-    setTopicNotes(topicMetadata?.[sub]?.[topic]?.notes || '');
+  const q = foldText(query.trim());
+  const matches = (subject: string, topic: string) => !q || foldText(subject).includes(q) || foldText(topic).includes(q);
+
+  /* ---------- peças ---------- */
+  const statusPill = (subject: string, topic: string, status: TopicStatus) => {
+    const info = STATUS_BY_ID[status];
+    return (
+      <button
+        onClick={() => updateState(s => setTopicMeta(s, subject, topic, { status: nextStatus(status) }))}
+        aria-label={`Situação de ${topic}: ${info.label}. Clique para mudar.`} title={`${info.label} (clique para mudar)`}
+        className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold transition-all active:scale-95 min-w-[5.6rem] justify-center"
+        style={{ background: info.color + '24', color: info.color, boxShadow: `inset 0 0 0 1px ${info.color}55` }}
+      >
+        <span className="w-1.5 h-1.5 rounded-full" style={{ background: info.color }} aria-hidden="true" />{info.short}
+      </button>
+    );
   };
 
-  const saveTopicSettings = () => {
-    if (editingTopicId && editTopicValue.trim()) {
-      onUpdateTopicMetadata(editingTopicId.sub, editingTopicId.topic, { notes: topicNotes });
-      if (editTopicValue.trim() !== editingTopicId.topic) {
-        onRenameTopic(editingTopicId.sub, editingTopicId.topic, editTopicValue.trim());
-      }
-      setEditingTopicId(null);
-    }
-  };
-
-  const handleUpdateQuestion = (subject: string, topicName: string, cDelta: number, iDelta: number) => {
-    const current = questions[subject] || { correct: 0, incorrect: 0 };
-    const newCorrect = Math.max(0, current.correct + cDelta);
-    const newIncorrect = Math.max(0, current.incorrect + iDelta);
-    
-    const logChange = { correct: cDelta, incorrect: iDelta, topic: topicName };
-    onUpdateQuestion(subject, { correct: newCorrect, incorrect: newIncorrect }, logChange);
-  };
-
-  const handleDragStart = (subject: string, index: number) => {
-    setDraggedTopic({ subject, index });
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-  };
-
-  const handleDrop = (subject: string, targetIndex: number) => {
-    if (!draggedTopic || draggedTopic.subject !== subject) return;
-    
-    const newTopics = [...topics[subject]];
-    const [movedItem] = newTopics.splice(draggedTopic.index, 1);
-    newTopics.splice(targetIndex, 0, movedItem);
-    
-    onReorderTopics(subject, newTopics);
-    setDraggedTopic(null);
-  };
-
-  return (
-    <div className="max-w-4xl mx-auto space-y-10 animate-fade-in pb-20">
-      {/* Header */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <div className={`p-3 rounded-2xl shadow-lg ${isMin ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/20`}`}>
-            <BookOpen size={24} />
-          </div>
-          <h1 className={`text-3xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Disciplinas</h1>
+  const renderTopic = (subject: string, topic: string, index: number, canDrag: boolean) => {
+    const meta = getTopicMeta(state, subject, topic);
+    const secs = secTopic.get(`${subject}::${topic}`) || 0;
+    const qs = topicQ.get(`${subject}::${topic}`);
+    const qTotal = qs ? qs.c + qs.e : 0;
+    const rev = revMap.get(`${subject}::${topic}`);
+    const revDue = rev && rev.dataProxima <= today;
+    const w = meta.weight;
+    return (
+      <li
+        key={topic}
+        draggable={canDrag}
+        onDragStart={() => canDrag && setDrag({ subject, index })}
+        onDragOver={e => { if (drag && drag.subject === subject) e.preventDefault(); }}
+        onDrop={() => {
+          if (!drag || drag.subject !== subject || drag.index === index) return;
+          updateState(s => {
+            const list = [...(s.topics[subject] || [])];
+            const [moved] = list.splice(drag.index, 1);
+            list.splice(index, 0, moved);
+            return { ...s, topics: { ...s.topics, [subject]: list } };
+          });
+          setDrag(null);
+        }}
+        onDragEnd={() => setDrag(null)}
+        className={`group flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 sm:gap-3 p-2.5 pl-2 ${isMinimalist ? '' : 'rounded-2xl'} ${rowBg} ${drag?.subject === subject && drag.index === index ? 'opacity-40' : ''}`}
+      >
+        <span className={`${canDrag ? 'cursor-grab' : 'opacity-0 pointer-events-none'} ${muted} hidden sm:block`} aria-hidden="true"><GripVertical size={16} /></span>
+        {statusPill(subject, topic, meta.status)}
+        <div className="min-w-0 flex-1 basis-[9rem]">
+          <button onClick={() => setDetail({ subject, topic })} className={`text-sm font-semibold text-left sm:truncate max-w-full hover:underline underline-offset-4 ${meta.status === 'mastered' ? muted : strong}`} title="Abrir detalhes">{topic}</button>
+          <p className={`text-[11px] mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 ${muted}`}>
+            <span title={`Peso no edital: ${['', 'baixo', 'médio', 'alto'][w]}`} aria-label={`Peso ${['', 'baixo', 'médio', 'alto'][w]}`}>{'●'.repeat(w)}<span className="opacity-30">{'●'.repeat(3 - w)}</span></span>
+            {secs > 0 && <span className="inline-flex items-center gap-1"><Clock size={10} />{formatTimeShort(secs)}</span>}
+            {qTotal > 0 && <span className="inline-flex items-center gap-1"><Target size={10} />{Math.round((qs!.c / qTotal) * 100)}% em {qTotal} q.</span>}
+            {rev && <span className={revDue ? 'text-rose-500 font-semibold' : ''}>revisão {revDue ? 'vencida' : `em ${Math.max(1, Math.round((new Date(rev.dataProxima + 'T12:00:00').getTime() - new Date(today + 'T12:00:00').getTime()) / 86400000))} d`}</span>}
+            {meta.notes && <span title={meta.notes}>• tem observações</span>}
+          </p>
         </div>
-        <p className={`${isLight ? 'text-slate-500' : 'text-zinc-500'} font-medium`}>Gerencie suas matérias, tópicos e desempenho.</p>
-      </div>
+        <div className="flex items-center shrink-0 ml-auto">
+          <button onClick={() => onStartStudy(subject, topic)} className={iconBtn()} aria-label={`Estudar ${topic}`} title="Estudar agora"><Play size={15} /></button>
+          <button onClick={() => setQModal({ subject, topic })} className={iconBtn()} aria-label={`Registrar questões de ${topic}`} title="Registrar questões"><ClipboardCheck size={15} /></button>
+          <button onClick={() => onToggleTopicRevision(subject, topic)} className={iconBtn(!!rev)} aria-label={rev ? `Remover revisão de ${topic}` : `Criar revisão de ${topic}`} aria-pressed={!!rev} title={rev ? 'Em revisão (clique para remover)' : 'Criar revisão'}><RotateCcw size={15} /></button>
+          <button onClick={() => setDetail({ subject, topic })} className={iconBtn()} aria-label={`Detalhes de ${topic}`} title="Detalhes"><Ellipsis size={15} /></button>
+        </div>
+      </li>
+    );
+  };
 
-      {/* Add Subject & Filter */}
-      <div className="flex gap-4 items-center mb-4">
-        <input 
-          value={newSub}
-          onChange={(e) => setNewSub(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleAddSubject()}
-          type="text" 
-          placeholder="Adicionar nova disciplina..." 
-          className={`flex-1 border rounded-[1.2rem] px-5 py-4 text-base font-bold outline-none transition-all shadow-sm ${
-            isLight 
-              ? `bg-white border-zinc-200 text-slate-900 focus:border-${primaryColor}-500` 
-              : `bg-zinc-900 border-zinc-800 text-white focus:border-${primaryColor}-500`
-          }`}
-        />
-        <button 
-          onClick={handleAddSubject}
-          disabled={!newSub.trim()}
-          className={`w-14 h-14 rounded-[1.2rem] flex items-center justify-center transition-all shadow-xl active:scale-90 shrink-0 ${
-            isMin 
-              ? (isLight ? 'bg-black text-white' : 'bg-white text-black')
-              : `bg-${primaryColor}-600 text-white shadow-${primaryColor}-600/30 hover:bg-${primaryColor}-500`
-          } ${!newSub.trim() ? 'opacity-40 cursor-not-allowed' : 'animate-shine'}`}
-        >
-          <Plus size={28} strokeWidth={3} />
-        </button>
-      </div>
+  const renderSubject = (subject: string) => {
+    const ed = subjectEdital(state, subject);
+    const topics = state.topics[subject] || [];
+    const f = filter[subject] || 'all';
+    const sm = sort[subject] || 'edital';
+    const searching = !!q;
+    const subjectHit = !q || foldText(subject).includes(q);
+    const visibleIdx = topics.map((tp, i) => ({ tp, i }))
+      .filter(({ tp }) => (f === 'all' || getTopicMeta(state, subject, tp).status === f) && (subjectHit || matches(subject, tp)));
+    if (searching && !subjectHit && visibleIdx.length === 0) return null;
+    if (sm === 'prioridade') visibleIdx.sort((a, b) => {
+      const ma = getTopicMeta(state, subject, a.tp), mb = getTopicMeta(state, subject, b.tp);
+      return STATUS_ORDER[ma.status] - STATUS_ORDER[mb.status] || mb.weight - ma.weight || a.i - b.i;
+    });
+    const open = searching || !!expanded[subject];
+    const canDrag = f === 'all' && sm === 'edital' && !searching;
+    const qa = state.questions[subject];
+    const qTotal = qa ? qa.correct + qa.incorrect : 0;
+    const dueRevs = (state.revisoes || []).filter(r => r.materia === subject && r.dataProxima <= today).length;
+    const color = colorOf(subject);
+    const bodyId = `subject-body-${foldText(subject).replace(/\W+/g, '-')}`;
 
-      <div className="flex justify-end mb-6">
-        <button 
-          onClick={() => setShowPassive(!showPassive)}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all ${
-            showPassive 
-              ? (isMin ? (isLight ? 'bg-black text-white' : 'bg-white text-black') : `bg-${primaryColor}-600 text-white shadow-lg`)
-              : (isLight ? 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700')
-          }`}
-        >
-          {showPassive ? <Eye size={14} /> : <EyeOff size={14} />}
-          {showPassive ? 'Vendo Passivas' : 'Ver Passivas'}
-        </button>
-      </div>
-
-      {/* Subjects List */}
-      <div className="space-y-6">
-        {visibleSubjects.map(s => {
-          const isExpanded = expandedSubjects.has(s);
-          const subTopics = topics[s] || [];
-          const subjectColor = subjectColors[s] || '#6366f1';
-          const qData = questions[s] || { correct: 0, incorrect: 0 };
-          const qTotal = qData.correct + qData.incorrect;
-          const qPercent = qTotal > 0 ? (qData.correct / qTotal) * 100 : 0;
-          const isPassive = hiddenSubjects.includes(s);
-
-          return (
-            <div key={s} className={`border rounded-[2.5rem] transition-all overflow-hidden ${
-              isLight ? 'bg-white border-zinc-200 shadow-sm' : 'bg-[#0c0c0e] border-zinc-800 shadow-lg'
-            } ${isPassive ? 'opacity-75 border-dashed' : ''}`}>
-              
-              {/* Card Header (Subject) */}
-              <div className={`flex items-center justify-between p-6 md:p-8 transition-colors ${
-                isLight ? 'hover:bg-slate-50' : 'hover:bg-zinc-900/50'
-              }`}>
-                {editingId === s ? (
-                  <div className="flex-1 flex items-center gap-3 animate-fade-in">
-                    <input 
-                      autoFocus
-                      value={editValue}
-                      onChange={(e) => setEditValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          if (editValue.trim() && editValue.trim() !== s) onRenameSubject(s, editValue.trim());
-                          setEditingId(null);
-                        }
-                        if (e.key === 'Escape') setEditingId(null);
-                      }}
-                      className={`flex-1 px-4 py-3 rounded-xl border text-lg font-bold outline-none ${
-                        isLight ? `bg-white border-${primaryColor}-500 text-slate-900` : `bg-zinc-950 border-${primaryColor}-500 text-white`
-                      }`}
-                    />
-                    <button onClick={() => { if (editValue.trim() && editValue.trim() !== s) onRenameSubject(s, editValue.trim()); setEditingId(null); }} className={`p-3 bg-${primaryColor}-600 text-white rounded-xl`}><Check size={20} /></button>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-center gap-6 flex-1 cursor-pointer group" onClick={() => toggleExpand(s)}>
-                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all shrink-0 group-hover:scale-110 ${
-                        isMin 
-                          ? (isLight ? 'bg-zinc-100 text-zinc-900' : 'bg-zinc-800 text-zinc-100')
-                          : `bg-${primaryColor}-500/10 text-${primaryColor}-500`
-                      }`}>
-                        {isExpanded ? <ChevronUp size={24} /> : <ChevronDown size={24} />}
-                      </div>
-                      <div className="flex flex-col">
-                        <div className="flex items-center gap-3">
-                          {/* Force colors even in minimalist mode as requested */}
-                          <div className="w-3 h-3 rounded-full shadow-sm ring-2 ring-offset-2 ring-offset-transparent" style={{ backgroundColor: subjectColor, '--tw-ring-color': subjectColor } as React.CSSProperties} />
-                          <h3 className={`text-xl font-black truncate ${isLight ? 'text-slate-800' : 'text-zinc-100'}`}>{s}</h3>
-                          {isPassive && <span className="text-[9px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 uppercase tracking-widest font-bold">Passiva</span>}
-                        </div>
-                        <span className={`text-xs font-bold uppercase tracking-widest mt-1.5 ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>
-                          {qPercent.toFixed(0)}% Acertos • {subTopics.length} Tópicos
-                        </span>
-                      </div>
-                    </div>
-                    
-                    <div className="flex gap-2 shrink-0">
-                      <div className="flex items-center bg-zinc-500/5 p-1 rounded-xl">
-                        <button onClick={() => onToggleSubjectPassive(s)} className={`p-2 rounded-lg transition-all ${isLight ? 'hover:bg-white text-zinc-400 hover:text-zinc-600' : 'hover:bg-zinc-800 text-zinc-600 hover:text-zinc-400'}`} title={isPassive ? "Ativar" : "Desativar"}>
-                          {isPassive ? <Eye size={18} /> : <EyeOff size={18} />}
-                        </button>
-                        {/* Always show color picker as colors should be visible in minimalist mode now */}
-                        <button onClick={() => setColorPickerOpen(colorPickerOpen === s ? null : s)} className={`p-2 rounded-lg transition-all ${isLight ? 'hover:bg-white text-zinc-400 hover:text-zinc-600' : 'hover:bg-zinc-800 text-zinc-600 hover:text-zinc-400'}`}><Palette size={18} /></button>
-                        <button onClick={() => { setEditingId(s); setEditValue(s); }} className={`p-2 rounded-lg transition-all ${isLight ? 'hover:bg-white text-zinc-400 hover:text-zinc-600' : 'hover:bg-zinc-800 text-zinc-600 hover:text-zinc-400'}`}><Edit3 size={18} /></button>
-                      </div>
-                      <button onClick={() => onDeleteSubject(s)} className={`p-3 rounded-xl transition-all ${isLight ? 'hover:bg-red-50 text-red-300 hover:text-red-500' : 'hover:bg-red-900/20 text-zinc-700 hover:text-red-500'}`}><Trash2 size={18} /></button>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* Color Picker */}
-              {colorPickerOpen === s && (
-                <div className={`p-6 border-t border-b flex flex-wrap gap-3 justify-center animate-slide-down ${isLight ? 'bg-slate-50 border-zinc-100' : 'bg-zinc-900/50 border-zinc-800'}`}>
-                  {COLOR_PALETTE.map(color => (
-                    <button key={color} onClick={() => { onSetColor(s, color); setColorPickerOpen(null); }} className={`w-10 h-10 rounded-full border-4 transition-transform hover:scale-110 ${subjectColor === color ? 'border-white scale-110 shadow-lg' : 'border-transparent'}`} style={{ backgroundColor: color }} />
-                  ))}
-                </div>
-              )}
-
-              {/* Topics List (The "Private Page" part) */}
-              {isExpanded && (
-                <div className={`p-6 md:p-8 border-t space-y-6 animate-slide-down ${isLight ? 'bg-slate-50/50 border-zinc-100' : 'bg-zinc-900/20 border-zinc-800'}`}>
-                  <div className="flex gap-3">
-                    <input 
-                      value={newTopicValues[s] || ''}
-                      onChange={(e) => setNewTopicValues({ ...newTopicValues, [s]: e.target.value })}
-                      onKeyDown={(e) => e.key === 'Enter' && handleAddTopic(s)}
-                      placeholder="Adicionar novo tópico..."
-                      className={`flex-1 px-5 py-3 rounded-xl border text-sm font-bold outline-none transition-all ${
-                        isLight ? `bg-white border-zinc-200 focus:border-${primaryColor}-500 text-zinc-800` : `bg-zinc-950 border-zinc-800 focus:border-${primaryColor}-500 text-white`
-                      }`}
-                    />
-                    <button 
-                      onClick={() => handleAddTopic(s)} 
-                      className={`px-5 rounded-xl text-white transition-all shadow-lg active:scale-95 ${isMin ? (isLight ? 'bg-black hover:bg-zinc-800' : 'bg-white text-black hover:bg-zinc-200') : `bg-${primaryColor}-600 hover:bg-${primaryColor}-500`}`}
-                    >
-                      <Plus size={20} />
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3">
-                    {subTopics.length > 0 ? subTopics.map((topic, idx) => (
-                       <TopicItem 
-                         key={topic}
-                         topic={topic}
-                         subject={s}
-                         stats={getTopicStats(s, topic)}
-                         questions={questions}
-                         onDelete={onDeleteTopic}
-                         onOpenSettings={openTopicSettings}
-                         onUpdateQ={handleUpdateQuestion}
-                         isLight={isLight}
-                         isInRevision={revisions.some(r => r.materia === s && r.assunto === topic)}
-                         onToggleRevision={onToggleTopicRevision}
-                         primaryColor={primaryColor}
-                         isMinimalist={isMinimalist}
-                         onDragStart={() => handleDragStart(s, idx)}
-                         onDragOver={handleDragOver}
-                         onDrop={() => handleDrop(s, idx)}
-                       />
-                    )) : (
-                      <div className="text-center py-10 opacity-40 border-2 border-dashed rounded-2xl">
-                        <p className="text-xs font-bold uppercase tracking-widest">Nenhum tópico criado</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
+    return (
+      <section key={subject} className={`${card} p-4 sm:p-5 relative ${menu === subject || colorFor === subject ? 'z-20' : ''}`} aria-label={`Matéria ${subject}`}>
+        <div className="flex items-center gap-3">
+          <button onClick={() => setColorFor(colorFor === subject ? null : subject)} aria-label={`Mudar a cor de ${subject}`} title="Mudar a cor"
+            className="w-5 h-5 rounded-full shrink-0 ring-2 ring-offset-2 ring-transparent hover:ring-white/40 transition" style={{ background: color }} />
+          {renaming === subject ? (
+            <div className="flex-1 min-w-0">
+              <input autoFocus value={renameVal} onChange={e => { setRenameVal(e.target.value); setRenameErr(null); }} onBlur={() => commitRename(subject)}
+                onKeyDown={e => { if (e.key === 'Enter') commitRename(subject); if (e.key === 'Escape') { setRenaming(null); setRenameErr(null); } }}
+                aria-label="Novo nome da matéria" className={`${field} w-full !py-1.5`} />
+              {renameErr && <p role="alert" className="text-xs text-rose-500 mt-1">{renameErr}</p>}
             </div>
-          );
-        })}
-        
-        {visibleSubjects.length === 0 && (
-          <div className={`text-center py-20 rounded-[3rem] border-2 border-dashed ${isLight ? 'border-slate-200 text-slate-400' : 'border-zinc-800 text-zinc-600'}`}>
-            <p className="text-xs font-black uppercase tracking-[0.2em]">{showPassive ? 'Nenhuma disciplina passiva.' : 'Comece adicionando uma disciplina acima.'}</p>
+          ) : (
+            <button onClick={() => setExpanded(e => ({ ...e, [subject]: !open }))} aria-expanded={open} aria-controls={bodyId} className="flex-1 min-w-0 flex items-center gap-2 text-left">
+              <span className={muted}>{open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}</span>
+              <h3 className={`font-display text-lg font-bold truncate ${strong}`}>{subject}</h3>
+            </button>
+          )}
+          <div className="relative shrink-0">
+            <button onClick={() => setMenu(menu === subject ? null : subject)} aria-label={`Mais opções de ${subject}`} aria-haspopup="menu" aria-expanded={menu === subject} className={iconBtn(menu === subject)}><Ellipsis size={18} /></button>
+            {menu === subject && (
+              <>
+                <div className="fixed inset-0 z-20" onClick={() => setMenu(null)} />
+                <div role="menu" className={`absolute right-0 top-full mt-1 z-30 w-60 p-1.5 rounded-2xl border shadow-2xl ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-700'}`}>
+                  {([
+                    [<Pencil size={14} key="a" />, 'Renomear', () => { setRenaming(subject); setRenameVal(subject); setRenameErr(null); }],
+                    [<ClipboardPaste size={14} key="b" />, 'Colar conteúdo do edital', () => setImportFor(subject)],
+                    [<Palette size={14} key="c" />, 'Mudar a cor', () => setColorFor(subject)],
+                    [<Hourglass size={14} key="d" />, 'Tornar "só horas"', () => updateState(s => toggleHoursOnly(s, subject))],
+                  ] as [React.ReactNode, string, () => void][]).map(([icon, label, fn]) => (
+                    <button key={label} role="menuitem" onClick={() => { setMenu(null); fn(); }} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-left ${isLight ? 'hover:bg-zinc-100 text-zinc-700' : 'hover:bg-white/10 text-zinc-200'}`}>{icon}{label}</button>
+                  ))}
+                  <button role="menuitem" onClick={() => { setMenu(null); onDeleteSubject(subject); }} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-left text-rose-500 hover:bg-rose-500/10"><Trash2 size={14} />Excluir matéria</button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {colorFor === subject && (
+          <div className={`mt-3 flex flex-wrap items-center gap-2 p-3 rounded-2xl ${rowBg}`}>
+            {SUBJECT_PALETTE.map(c => (
+              <button key={c} onClick={() => updateState(s => ({ ...s, subjectColors: { ...s.subjectColors, [subject]: c } }))} aria-label={`Cor ${c}`}
+                className="w-7 h-7 rounded-full transition-transform hover:scale-110" style={{ background: c, boxShadow: c.toLowerCase() === color.toLowerCase() ? `0 0 0 3px ${isLight ? '#fff' : '#18181b'}, 0 0 0 5px ${c}` : undefined }} />
+            ))}
+            <input type="color" value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#6366f1'} aria-label="Escolher outra cor"
+              onChange={e => updateState(s => ({ ...s, subjectColors: { ...s.subjectColors, [subject]: e.target.value } }))} className="w-8 h-8 rounded-lg bg-transparent cursor-pointer" />
+            <button onClick={() => setColorFor(null)} className={`ml-auto text-xs font-semibold ${muted} hover:underline`}>Fechar</button>
           </div>
         )}
-      </div>
 
-      {/* Modal de Edição de Tópico - Fixed Z-Index and Layout */}
-      {editingTopicId && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 animate-fade-in bg-black/80 backdrop-blur-md">
-          <div className={`w-full max-w-lg rounded-[2.5rem] p-8 shadow-2xl border flex flex-col gap-6 animate-slide-in relative overflow-hidden ${isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'}`}>
-            
-            <div className="flex justify-between items-center relative z-10">
-              <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-xl bg-${primaryColor}-500/10 text-${primaryColor}-500`}>
-                  <Settings size={20} />
-                </div>
-                <div>
-                  <h3 className={`text-xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>Configurar Tópico</h3>
-                  <p className={`text-xs font-bold uppercase tracking-widest ${isLight ? 'text-zinc-400' : 'text-zinc-600'}`}>{editingTopicId.sub}</p>
-                </div>
+        {/* resumo da matéria */}
+        <div className="mt-3 pl-8">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <span className={`font-bold ${strong}`}>{ed.total === 0 ? 'Edital vazio' : `${ed.percent}% do edital`}</span>
+            {ed.total > 0 && <span className={muted}>{ed.counts.theory + ed.counts.mastered} de {ed.total} tópicos</span>}
+            <span className={`inline-flex items-center gap-1 ${muted}`}><Clock size={11} />{formatTimeShort(secSubject.get(subject) || 0)}</span>
+            {qTotal > 0 && <span className={`inline-flex items-center gap-1 ${muted}`}><Target size={11} />{Math.round((qa!.correct / qTotal) * 100)}% em {qTotal} questões</span>}
+            {dueRevs > 0 && <span className="text-rose-500 font-semibold">{dueRevs} {dueRevs === 1 ? 'revisão vencida' : 'revisões vencidas'}</span>}
+          </div>
+          {ed.total > 0 && (
+            <div className={`mt-2 h-1.5 rounded-full overflow-hidden flex ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'}`} role="progressbar" aria-valuenow={ed.percent} aria-valuemin={0} aria-valuemax={100} aria-label={`Edital de ${subject}`}>
+              <div style={{ width: `${(ed.counts.mastered / ed.total) * 100}%`, background: STATUS_BY_ID.mastered.color }} />
+              <div style={{ width: `${(ed.counts.theory / ed.total) * 100}%`, background: STATUS_BY_ID.theory.color }} />
+              <div style={{ width: `${(ed.counts.studying / ed.total) * 100}%`, background: STATUS_BY_ID.studying.color, opacity: 0.8 }} />
+            </div>
+          )}
+        </div>
+
+        {open && (
+          <div id={bodyId} className="mt-4">
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <div className="flex-1 min-w-[12rem] flex gap-2">
+                <input value={topicDraft[subject] || ''} onChange={e => setTopicDraft(d => ({ ...d, [subject]: e.target.value }))}
+                  onKeyDown={e => { if (e.key === 'Enter') addTopicTo(subject); }} placeholder="Novo tópico do edital…" aria-label={`Novo tópico de ${subject}`} className={`${field} flex-1 min-w-0 !py-2`} />
+                <button onClick={() => addTopicTo(subject)} disabled={!(topicDraft[subject] || '').trim()} aria-label="Adicionar tópico" className={`px-3 rounded-xl disabled:opacity-40 ${accent}`}><Plus size={16} /></button>
               </div>
-              <button onClick={() => setEditingTopicId(null)} className={`p-2 rounded-full hover:bg-zinc-800 transition-colors ${isLight ? 'text-zinc-400 hover:bg-zinc-100' : 'text-zinc-500'}`}><X size={20} /></button>
+              <button onClick={() => setImportFor(subject)} className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold ${ghost}`}><ClipboardPaste size={14} /> Colar edital</button>
             </div>
 
-            <div className="space-y-5 relative z-10">
-              <div>
-                <label className={`text-[10px] font-black uppercase tracking-widest mb-2 block ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Nome do Tópico</label>
-                <input 
-                  value={editTopicValue}
-                  onChange={(e) => setEditTopicValue(e.target.value)}
-                  className={`w-full p-4 rounded-2xl font-bold outline-none border text-lg transition-all ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500 text-zinc-900` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500 text-white`}`}
-                />
+            {topics.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                {([['all', 'Todos', topics.length] as const, ...TOPIC_STATUSES.map(s => [s.id, s.label, ed.counts[s.id]] as const)]).map(([id, label, n]) => (
+                  <button key={id} onClick={() => setFilter(x => ({ ...x, [subject]: id as TopicStatus | 'all' }))} aria-pressed={f === id}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all ${f === id ? (isMinimalist ? (isLight ? 'bg-black text-white border-black' : 'bg-white text-black border-white') : `bg-${primaryColor}-600 text-white border-transparent`) : (isLight ? 'border-zinc-200 text-zinc-600 hover:bg-zinc-50' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-800')}`}>{label} <span className="opacity-70">{n}</span></button>
+                ))}
+                <label className={`ml-auto flex items-center gap-1.5 text-[11px] font-semibold ${muted}`}>
+                  Ordem
+                  <select value={sm} onChange={e => setSort(x => ({ ...x, [subject]: e.target.value as SortMode }))} className={`rounded-lg px-2 py-1 border text-[11px] font-semibold ${isLight ? 'bg-white border-zinc-200 text-zinc-700' : 'bg-zinc-900 border-zinc-800 text-zinc-300'}`}>
+                    <option value="edital">Do edital</option>
+                    <option value="prioridade">Prioridade</option>
+                  </select>
+                </label>
               </div>
+            )}
 
-              <div>
-                <label className={`text-[10px] font-black uppercase tracking-widest mb-2 block ${isLight ? 'text-zinc-400' : 'text-zinc-500'}`}>Anotações Rápidas</label>
-                <textarea 
-                  value={topicNotes}
-                  onChange={(e) => setTopicNotes(e.target.value)}
-                  placeholder="Fórmulas, conceitos chave, o que não esquecer..."
-                  className={`w-full p-4 h-48 rounded-2xl font-medium outline-none border resize-none leading-relaxed custom-scrollbar ${isLight ? `bg-zinc-50 border-zinc-200 focus:border-${primaryColor}-500 text-zinc-700` : `bg-zinc-900 border-zinc-800 focus:border-${primaryColor}-500 text-zinc-300`}`}
-                />
+            {topics.length === 0 ? (
+              <div className={`text-center py-8 ${rowBg} ${isMinimalist ? '' : 'rounded-2xl'}`}>
+                <BookOpen size={28} className={`mx-auto mb-2 ${muted}`} />
+                <p className={`text-sm font-semibold ${strong}`}>Nenhum tópico ainda</p>
+                <p className={`text-xs mt-1 mb-3 ${muted}`}>Adicione um por um ou cole o conteúdo programático inteiro de uma vez.</p>
+                <button onClick={() => setImportFor(subject)} className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold ${accent}`}><ClipboardPaste size={14} /> Colar edital</button>
               </div>
+            ) : visibleIdx.length === 0 ? (
+              <p className={`text-sm text-center py-6 ${muted}`}>Nenhum tópico neste filtro.</p>
+            ) : (
+              <ul className="space-y-1.5">{visibleIdx.map(({ tp, i }) => renderTopic(subject, tp, i, canDrag))}</ul>
+            )}
+          </div>
+        )}
+      </section>
+    );
+  };
+
+  const renderHoursCard = (subject: string) => {
+    if (q && !foldText(subject).includes(q)) return null;
+    const color = colorOf(subject);
+    return (
+      <section key={subject} className={`${card} p-4 flex items-center gap-3 relative ${menu === subject || colorFor === subject ? 'z-20' : ''}`} aria-label={`Matéria só de horas ${subject}`}>
+        <button onClick={() => setColorFor(colorFor === subject ? null : subject)} aria-label={`Mudar a cor de ${subject}`} className="w-5 h-5 rounded-full shrink-0" style={{ background: color }} />
+        <div className="min-w-0 flex-1">
+          {renaming === subject ? (
+            <input autoFocus value={renameVal} onChange={e => { setRenameVal(e.target.value); setRenameErr(null); }} onBlur={() => commitRename(subject)}
+              onKeyDown={e => { if (e.key === 'Enter') commitRename(subject); if (e.key === 'Escape') { setRenaming(null); setRenameErr(null); } }} aria-label="Novo nome" className={`${field} w-full !py-1.5`} />
+          ) : <h3 className={`font-display font-bold truncate ${strong}`}>{subject}</h3>}
+          {renameErr && renaming === subject && <p role="alert" className="text-xs text-rose-500 mt-1">{renameErr}</p>}
+          <p className={`text-xs mt-0.5 ${muted}`}>{formatTimeShort(secSubject.get(subject) || 0)} no total · {formatTimeShort(weekSec.get(subject) || 0)} esta semana</p>
+        </div>
+        <button onClick={() => onStartStudy(subject)} className={iconBtn()} aria-label={`Estudar ${subject}`} title="Estudar agora"><Play size={16} /></button>
+        <div className="relative">
+          <button onClick={() => setMenu(menu === subject ? null : subject)} aria-label={`Mais opções de ${subject}`} aria-haspopup="menu" aria-expanded={menu === subject} className={iconBtn(menu === subject)}><Ellipsis size={18} /></button>
+          {menu === subject && (
+            <>
+              <div className="fixed inset-0 z-20" onClick={() => setMenu(null)} />
+              <div role="menu" className={`absolute right-0 top-full mt-1 z-30 w-60 p-1.5 rounded-2xl border shadow-2xl ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-700'}`}>
+                {([
+                  [<Pencil size={14} key="a" />, 'Renomear', () => { setRenaming(subject); setRenameVal(subject); setRenameErr(null); }],
+                  [<Palette size={14} key="c" />, 'Mudar a cor', () => setColorFor(subject)],
+                  [<BookOpen size={14} key="d" />, 'Tornar matéria de estudo', () => updateState(s => toggleHoursOnly(s, subject))],
+                ] as [React.ReactNode, string, () => void][]).map(([icon, label, fn]) => (
+                  <button key={label} role="menuitem" onClick={() => { setMenu(null); fn(); }} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-left ${isLight ? 'hover:bg-zinc-100 text-zinc-700' : 'hover:bg-white/10 text-zinc-200'}`}>{icon}{label}</button>
+                ))}
+                <button role="menuitem" onClick={() => { setMenu(null); onDeleteSubject(subject); }} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-left text-rose-500 hover:bg-rose-500/10"><Trash2 size={14} />Excluir</button>
+              </div>
+            </>
+          )}
+        </div>
+        {colorFor === subject && (
+          <div className={`absolute left-4 right-4 top-full mt-2 z-20 flex flex-wrap items-center gap-2 p-3 rounded-2xl border shadow-xl ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900 border-zinc-700'}`}>
+            {SUBJECT_PALETTE.map(c => (
+              <button key={c} onClick={() => { updateState(s => ({ ...s, subjectColors: { ...s.subjectColors, [subject]: c } })); setColorFor(null); }} aria-label={`Cor ${c}`} className="w-7 h-7 rounded-full hover:scale-110 transition-transform" style={{ background: c }} />
+            ))}
+            <input type="color" value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#6366f1'} aria-label="Escolher outra cor" onChange={e => updateState(s => ({ ...s, subjectColors: { ...s.subjectColors, [subject]: e.target.value } }))} className="w-8 h-8 rounded-lg bg-transparent cursor-pointer" />
+            <button onClick={() => setColorFor(null)} className={`ml-auto text-xs font-semibold ${muted}`}>Fechar</button>
+          </div>
+        )}
+      </section>
+    );
+  };
+
+  const renderedStudy = study.map(renderSubject).filter(Boolean);
+  const renderedHours = hoursOnly.map(renderHoursCard).filter(Boolean);
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 animate-fade-in pb-16">
+      <header className={`${card} p-6 md:p-8`}>
+        <h1 className={`font-display text-3xl font-black tracking-tight ${strong}`}>Matérias e edital</h1>
+        <p className={`text-sm mt-1 max-w-2xl ${muted}`}>Monte o conteúdo programático de cada matéria, marque o que já viu e acompanhe quanto do edital está coberto. Tudo aqui alimenta revisões, questões e o plano do dia.</p>
+
+        {overall.total > 0 ? (
+          <div className="mt-6">
+            <div className="flex items-end justify-between gap-4 flex-wrap">
+              <p className={`font-display text-5xl font-black leading-none ${strong}`}>{overall.percent}<span className="text-2xl">%</span> <span className={`text-sm font-semibold ${muted}`}>do edital concluído</span></p>
+              <p className={`text-xs ${muted}`}>{overall.done} de {overall.total} tópicos · {overall.mastered} dominados</p>
             </div>
-
-            <div className="flex gap-4 pt-2 relative z-10">
-              <button onClick={() => setEditingTopicId(null)} className={`px-6 py-4 rounded-2xl font-bold border transition-all ${isLight ? 'border-zinc-200 text-zinc-500 hover:bg-zinc-50' : 'border-zinc-800 text-zinc-400 hover:bg-zinc-900'}`}>Cancelar</button>
-              <button onClick={saveTopicSettings} className={`flex-1 py-4 bg-${primaryColor}-600 text-white rounded-2xl font-black uppercase tracking-widest shadow-lg hover:bg-${primaryColor}-500 transition-all flex items-center justify-center gap-2 active:scale-95`}><Save size={18} /> Salvar Alterações</button>
+            <div className={`mt-3 h-2.5 rounded-full overflow-hidden flex ${isLight ? 'bg-zinc-200' : 'bg-zinc-800'}`} role="progressbar" aria-valuenow={overall.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Edital geral">
+              <div style={{ width: `${(overall.mastered / overall.total) * 100}%`, background: STATUS_BY_ID.mastered.color }} />
+              <div style={{ width: `${((overall.done - overall.mastered) / overall.total) * 100}%`, background: STATUS_BY_ID.theory.color }} />
+            </div>
+            <div className="flex flex-wrap gap-x-5 gap-y-1 mt-3">
+              {TOPIC_STATUSES.map(s => (
+                <span key={s.id} className={`text-xs inline-flex items-center gap-1.5 ${muted}`}><span className="w-2 h-2 rounded-full" style={{ background: s.color }} aria-hidden="true" />{s.label}: <b className={strong}>{overall.subjects.reduce((a, x) => a + x.counts[s.id], 0)}</b></span>
+              ))}
             </div>
           </div>
+        ) : (
+          <p className={`mt-5 text-sm ${muted}`}>Ainda não há tópicos. Abra uma matéria e use <b className={strong}>Colar edital</b> para trazer a lista inteira de uma vez.</p>
+        )}
+      </header>
+
+      <div className={`${card} p-4 sm:p-5`}>
+        <div className="flex flex-wrap items-center gap-3">
+          <input value={newName} onChange={e => { setNewName(e.target.value); setAddErr(null); }} onKeyDown={e => { if (e.key === 'Enter') submitSubject(); }} placeholder="Nova matéria ou atividade…" aria-label="Nome da nova matéria" className={`${field} flex-1 min-w-[12rem]`} />
+          <div role="radiogroup" aria-label="Tipo" className={`flex p-1 rounded-xl ${isLight ? 'bg-zinc-100' : 'bg-zinc-900'}`}>
+            {([['study', 'Estudo', 'Tem edital, questões e revisões'], ['hours', 'Só horas', 'Só registra tempo (Faculdade, Inglês, GameDev…)']] as const).map(([id, label, hint]) => (
+              <button key={id} role="radio" aria-checked={newKind === id} title={hint} onClick={() => setNewKind(id)}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${newKind === id ? (isLight ? 'bg-white shadow text-zinc-900' : 'bg-zinc-700 text-white') : muted}`}>{label}</button>
+            ))}
+          </div>
+          <button onClick={submitSubject} disabled={!newName.trim()} className={`px-5 py-2.5 rounded-xl text-xs font-bold disabled:opacity-40 ${accent}`}>Adicionar</button>
         </div>
+        {addErr && <p role="alert" className="text-xs text-rose-500 mt-2">{addErr}</p>}
+        <p className={`text-xs mt-3 ${muted}`}><b>Estudo</b>: tem edital, questões e revisões. <b>Só horas</b>: só registra tempo, sem questões nem edital (ótimo para Faculdade, Inglês, GameDev).</p>
+      </div>
+
+      {state.subjects.length > 0 && (
+        <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border ${isLight ? 'bg-white border-zinc-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
+          <Search size={16} className="text-zinc-500 shrink-0" />
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar matéria ou tópico…" aria-label="Buscar matéria ou tópico" className={`flex-1 min-w-0 bg-transparent outline-none text-sm font-medium ${isLight ? 'text-zinc-800 placeholder-zinc-400' : 'text-zinc-100 placeholder-zinc-600'}`} />
+          {query && <button onClick={() => setQuery('')} aria-label="Limpar busca" className="text-zinc-500 hover:text-zinc-300"><X size={15} /></button>}
+        </div>
+      )}
+
+      {study.length > 0 && (
+        <div className="space-y-4">
+          <h2 className={`text-xs font-bold px-1 ${muted}`}>MATÉRIAS DE ESTUDO ({study.length})</h2>
+          {renderedStudy.length > 0 ? renderedStudy : <p className={`text-sm px-1 ${muted}`}>Nenhuma matéria ou tópico encontrado para "{query}".</p>}
+        </div>
+      )}
+
+      {hoursOnly.length > 0 && (
+        <div className="space-y-3">
+          <div className="px-1">
+            <h2 className={`text-xs font-bold ${muted}`}>SÓ HORAS ({hoursOnly.length})</h2>
+            <p className={`text-xs mt-1 ${muted}`}>Aparecem no timer, no cronograma e nas estatísticas de tempo, mas ficam fora de edital, questões e revisões.</p>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">{renderedHours}</div>
+        </div>
+      )}
+
+      {state.subjects.length === 0 && (
+        <div className={`${card} p-10 text-center`}>
+          <BookOpen size={36} className={`mx-auto mb-3 ${muted}`} />
+          <p className={`font-display text-xl font-bold ${strong}`}>Comece criando sua primeira matéria</p>
+          <p className={`text-sm mt-1 ${muted}`}>Depois, cole o conteúdo do edital e marque o que você já estudou.</p>
+        </div>
+      )}
+
+      {qModal && (
+        <QuestionEntryModal
+          subject={qModal.subject} topic={qModal.topic} topics={state.topics[qModal.subject] || []} isLight={isLight} accentClass={accent}
+          onClose={() => setQModal(null)}
+          onSave={(topic, c, e, reasons) => { updateState(s => recordQuestions(s, qModal.subject, topic, c, e, reasons)); setQModal(null); }}
+        />
+      )}
+      {importFor && (
+        <EditalImportModal
+          subject={importFor} existing={state.topics[importFor] || []} isLight={isLight} accentClass={accent}
+          onClose={() => setImportFor(null)}
+          onImport={names => { updateState(s => addTopics(s, importFor, names)); setExpanded(x => ({ ...x, [importFor]: true })); setImportFor(null); }}
+        />
+      )}
+      {detail && (state.topics[detail.subject] || []).includes(detail.topic) && (
+        <TopicDetailModal
+          key={`${detail.subject}::${detail.topic}`}
+          subject={detail.subject} topic={detail.topic} meta={state.topicMetadata?.[detail.subject]?.[detail.topic] || { notes: '' }} isLight={isLight} accentClass={accent}
+          onClose={() => setDetail(null)}
+          onMeta={patch => updateState(s => setTopicMeta(s, detail.subject, detail.topic, patch))}
+          onRename={newName => {
+            const s0 = state;
+            const clash = (s0.topics[detail.subject] || []).some(x => x !== detail.topic && foldText(x) === foldText(newName));
+            if (clash) return null;
+            const finalName = newName.trim().replace(/\s+/g, ' ');
+            updateState(s => renameTopic(s, detail.subject, detail.topic, finalName));
+            setDetail({ subject: detail.subject, topic: finalName });
+            return finalName;
+          }}
+          onCreateNote={() => { const d = detail; setDetail(null); onCreateNote(d.subject, d.topic); }}
+          onDelete={() => { updateState(s => deleteTopic(s, detail.subject, detail.topic)); setDetail(null); }}
+        />
       )}
     </div>
   );
 };
 
-export default ManageSubjectsView;
+export default React.memo(ManageSubjectsView);

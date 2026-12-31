@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { AppState, QuestionLog } from '../types';
 import { logDay, toLocalISO } from '../utils';
+import { studySubjects } from '../services/edital';
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   ScatterChart, Scatter, ZAxis, ReferenceLine, Cell
@@ -29,10 +30,10 @@ const QuestionsView: React.FC<QuestionsViewProps> = ({ state, theme, t }) => {
 
   // Resetar seleção se a matéria for excluída
   useEffect(() => {
-    if (selectedSubject && !state.subjects.includes(selectedSubject)) {
+    if (selectedSubject && !studySubjects(state).includes(selectedSubject)) {
         setSelectedSubject(null);
     }
-  }, [state.subjects, selectedSubject]);
+  }, [state.subjects, state.hiddenSubjects, selectedSubject]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- FILTRAGEM DE DADOS (DATA E EXISTÊNCIA) ---
   const filteredLogs = useMemo(() => {
@@ -52,10 +53,10 @@ const QuestionsView: React.FC<QuestionsViewProps> = ({ state, theme, t }) => {
 
     return state.questionLogs.filter(log => {
         const matchesDate = new Date(log.date) >= startDate;
-        const subjectExists = state.subjects.includes(log.subject);
+        const subjectExists = studySubjects(state).includes(log.subject);
         return matchesDate && subjectExists;
     });
-  }, [state.questionLogs, timeRange, state.subjects]);
+  }, [state.questionLogs, timeRange, state.subjects, state.hiddenSubjects]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- FILTRAGEM DE DADOS (SUJEITO) ---
   const subjectLogs = useMemo(() => {

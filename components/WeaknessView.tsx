@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Play, Plus, Check, TrendingUp, TrendingDown, Minus, Crosshair } from 'lucide-react';
+import { Play, Plus, Check, TrendingUp, TrendingDown, Minus, Crosshair, NotebookPen } from 'lucide-react';
 import { AppState, Tab } from '../types';
 import { analyzeWeaknesses, LEVEL_LABEL, MIN_SAMPLES, TopicStat, WeaknessLevel } from '../services/weakness';
+import { ERROR_REASONS, ERROR_REASON_BY_ID } from '../constants/errorReasons';
 
 interface WeaknessViewProps {
   state: AppState;
@@ -12,6 +13,7 @@ interface WeaknessViewProps {
   onNavigate: (tab: Tab) => void;
   onStartStudy: (subject: string, topic?: string) => void;
   onAddRevision: (subject: string, topic: string) => void;
+  onCreateNote?: (subject: string, topic: string) => void;
 }
 
 const LEVEL_BAR: Record<WeaknessLevel, string> = {
@@ -38,15 +40,15 @@ const sinceLabel = (days: number | null) => {
 };
 
 const WeaknessView: React.FC<WeaknessViewProps> = ({
-  state, theme, primaryColor, isMinimalist, onNavigate, onStartStudy, onAddRevision,
+  state, theme, primaryColor, isMinimalist, onNavigate, onStartStudy, onAddRevision, onCreateNote,
 }) => {
   const isLight = theme === 'light';
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
   const [showOthers, setShowOthers] = useState(false);
 
   const report = useMemo(
-    () => analyzeWeaknesses({ questionLogs: state.questionLogs || [], subjects: state.subjects }),
-    [state.questionLogs, state.subjects]
+    () => analyzeWeaknesses({ questionLogs: state.questionLogs || [], subjects: state.subjects, hiddenSubjects: state.hiddenSubjects }),
+    [state.questionLogs, state.subjects, state.hiddenSubjects]
   );
 
   const card = isMinimalist
@@ -62,6 +64,18 @@ const WeaknessView: React.FC<WeaknessViewProps> = ({
   const rowBg = isLight ? 'bg-zinc-50' : 'bg-white/5';
 
   const matches = (t: TopicStat) => subjectFilter === 'all' || t.subject === subjectFilter;
+
+  const reasonAgg = useMemo(() => {
+    const totals: Record<string, number> = {};
+    let errors = 0, classified = 0;
+    for (const tp of report.topics) {
+      if (subjectFilter !== 'all' && tp.subject !== subjectFilter) continue;
+      errors += tp.incorrect;
+      for (const [k, v] of Object.entries(tp.reasons)) { totals[k] = (totals[k] || 0) + (v || 0); classified += v || 0; }
+    }
+    const rows = ERROR_REASONS.map(r => ({ r, n: totals[r.id] || 0 })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+    return { rows, errors, classified };
+  }, [report, subjectFilter]);
   const weak = report.weak.filter(matches);
   const others = report.topics.filter(t => t.hasTopic && !weak.includes(t) && matches(t));
   const subjectsWithData = report.subjects.map(s => s.subject);
@@ -118,6 +132,7 @@ const WeaknessView: React.FC<WeaknessViewProps> = ({
           <span>{tp.correct} certas, {tp.incorrect} erradas</span>
           {tp.recentAccuracy !== null && <span>últimos 30 dias: {Math.round(tp.recentAccuracy)}% em {tp.recentTotal}</span>}
           {tp.daysSince !== null && <span>{sinceLabel(tp.daysSince)}</span>}
+          {tp.topReason && <span style={{ color: ERROR_REASON_BY_ID[tp.topReason].color }} className="font-semibold">erra mais por: {ERROR_REASON_BY_ID[tp.topReason].short.toLowerCase()}</span>}
           <TrendIcon trend={tp.trend} />
         </p>
 
@@ -127,6 +142,7 @@ const WeaknessView: React.FC<WeaknessViewProps> = ({
             {rev
               ? <span className={`inline-flex items-center gap-1.5 text-xs ${muted}`}><Check size={13} className="text-emerald-500" />Em revisão, próxima em {rev.dataProxima.split('-').reverse().join('/')}</span>
               : btn('Adicionar às revisões', () => onAddRevision(tp.subject, tp.topic), false, <Plus size={13} />)}
+            {onCreateNote && btn('Anotar erro', () => onCreateNote(tp.subject, tp.topic), false, <NotebookPen size={13} />)}
           </div>
         )}
       </li>
@@ -193,6 +209,38 @@ const WeaknessView: React.FC<WeaknessViewProps> = ({
             <p className={`text-sm ${muted}`}>
               Nenhum tópico com {MIN_SAMPLES}+ questões está abaixo de 70% de acerto{subjectFilter !== 'all' ? ' nesta matéria' : ''}. Continue registrando questões por tópico para manter o mapa atualizado.
             </p>
+          )}
+        </section>
+      )}
+
+      {hasAnyData && reasonAgg.errors > 0 && (
+        <section className={card} aria-labelledby="why-title">
+          <h2 id="why-title" className={`font-display text-lg font-bold ${strong}`}>Por que você erra</h2>
+          {reasonAgg.rows.length > 0 ? (
+            <>
+              <p className={`text-xs mt-1 mb-4 ${muted}`}>{reasonAgg.classified} de {reasonAgg.errors} {reasonAgg.errors === 1 ? 'erro tem' : 'erros têm'} motivo registrado.</p>
+              <ul className="space-y-3">
+                {reasonAgg.rows.map(({ r, n }) => (
+                  <li key={r.id}>
+                    <div className="flex items-baseline justify-between gap-3 mb-1.5">
+                      <span className={`text-sm font-semibold ${strong}`}>{r.label}</span>
+                      <span className={`text-xs ${muted}`}>{n} {n === 1 ? 'erro' : 'erros'} · {Math.round((n / reasonAgg.classified) * 100)}%</span>
+                    </div>
+                    <div className={`h-2 w-full overflow-hidden ${isMinimalist ? '' : 'rounded-full'} ${track}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((n / reasonAgg.classified) * 100)} aria-label={r.label}>
+                      <div className={`h-full ${isMinimalist ? '' : 'rounded-full'}`} style={{ width: `${Math.max(3, (n / reasonAgg.classified) * 100)}%`, background: r.color }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className={`text-sm mt-5 p-4 ${isMinimalist ? '' : 'rounded-2xl'} ${rowBg} ${strong}`}>
+                <span className="font-bold">Seu maior vilão: {reasonAgg.rows[0].r.label.toLowerCase()}.</span> <span className={muted}>{reasonAgg.rows[0].r.tip}</span>
+              </p>
+              {reasonAgg.classified < reasonAgg.errors * 0.5 && (
+                <p className={`text-xs mt-3 ${muted}`}>Menos da metade dos erros foi classificada. Em Matérias, ao registrar questões, marque por que errou para o quadro ficar mais fiel.</p>
+              )}
+            </>
+          ) : (
+            <p className={`text-sm mt-2 ${muted}`}>Ainda não há motivos registrados. Em <b>Matérias</b>, ao registrar questões, escolha por que errou (atenção, pegadinha, lacuna…) e o padrão aparece aqui.</p>
           )}
         </section>
       )}

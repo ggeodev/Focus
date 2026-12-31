@@ -1,7 +1,9 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
-import { Clock, Activity, Flame, Calendar, TrendingUp, CheckCircle2, Sprout, Trees, Flower2, Leaf, ArrowRight, Zap, ListTodo, CheckSquare, Cloud, Sun, Moon, Star, Trophy, Trash2 } from 'lucide-react';
-import { StudyLog, QuestionData, QuestionLog, ScheduleEvent, WeeklyLesson, RevisaoItem, Tab } from '../types';
+import { Clock, Activity, Flame, Calendar, TrendingUp, CheckCircle2, Sprout, Trees, Flower2, Leaf, ArrowRight, Zap, ListTodo, CheckSquare, Cloud, Sun, Moon, Star, Trophy, Trash2, Target } from 'lucide-react';
+import { StudyLog, QuestionData, QuestionLog, ScheduleEvent, WeeklyLesson, RevisaoItem, Tab, StudyGoalSetting } from '../types';
+import Avatar from './Avatar';
+import { daysUntil } from '../services/appearance';
 import { formatTimeShort, getTodayISO, toLocalISO, calculateStreak, logDay } from '../utils';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
@@ -17,6 +19,8 @@ interface DashboardProps {
   onNavigate?: (tab: Tab) => void;
   onDeleteRevision?: (id: string) => void;
   username?: string;
+  avatar?: string;
+  goal?: StudyGoalSetting;
   theme?: 'dark' | 'light';
   t: any;
   primaryColor?: string;
@@ -174,6 +178,8 @@ const Dashboard: React.FC<DashboardProps> = ({
   onNavigate,
   onDeleteRevision,
   username = 'Usuário', 
+  avatar,
+  goal,
   theme = 'dark', 
   t, 
   primaryColor = 'indigo', 
@@ -331,6 +337,8 @@ const Dashboard: React.FC<DashboardProps> = ({
             />
             
             <div className="relative z-10 flex justify-between items-start">
+                <div className="flex items-start gap-4">
+                <Avatar src={avatar} name={username} size={isMinimalist ? 56 : 64} ring className="mt-1" />
                 <div className="flex flex-col gap-2">
                     <h1 className={`font-display text-3xl md:text-5xl font-black tracking-tighter ${
                         isMinimalist 
@@ -346,6 +354,21 @@ const Dashboard: React.FC<DashboardProps> = ({
                     }`}>
                         {isAllDone && !isMinimalist ? "Missão cumprida. Hora de descansar." : growth.message}
                     </p>
+                    {goal?.text && (() => {
+                        const left = daysUntil(goal.date);
+                        return (
+                            <p className={`text-sm font-bold flex items-center gap-2 ${isLight ? 'text-slate-600' : 'text-zinc-300'}`}>
+                                <Target size={14} className="shrink-0" />
+                                <span className="truncate">{goal.text}</span>
+                                {left !== null && (
+                                    <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] ${isLight ? 'bg-slate-900/10' : 'bg-white/15'}`}>
+                                        {left > 0 ? `faltam ${left} ${left === 1 ? 'dia' : 'dias'}` : left === 0 ? 'é hoje' : `há ${-left} dias`}
+                                    </span>
+                                )}
+                            </p>
+                        );
+                    })()}
+                </div>
                 </div>
                 
                 {/* Date Badge */}

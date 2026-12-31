@@ -272,29 +272,29 @@ const SummaryView: React.FC<SummaryViewProps> = ({ state, theme, t }) => {
 
         {/* METRICS ROW (5 small cards) */}
         <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
-           <CheckCircle2 size={24} className="text-emerald-500" mb-1 />
+           <CheckCircle2 size={24} className="text-emerald-500 mb-1" />
            <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{insights.totalQuestions}</div>
            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Questões</div>
         </div>
         <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
-           <Target size={24} className={insights.hitRate >= 70 ? "text-emerald-500" : "text-amber-500"} mb-1 />
+           <Target size={24} className={`${insights.hitRate >= 70 ? "text-emerald-500" : "text-amber-500"} mb-1`} />
            <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{insights.hitRate.toFixed(0)}%</div>
            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Acerto Geral</div>
         </div>
         <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
-           <Zap size={24} className="text-yellow-500" mb-1 />
+           <Zap size={24} className="text-yellow-500 mb-1" />
            <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{insights.totalSessions}</div>
            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Sessões</div>
         </div>
         <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
-           <Flame size={24} className="text-orange-500" mb-1 />
+           <Flame size={24} className="text-orange-500 mb-1" />
            <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{insights.maxStreak}</div>
            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Recorde Seq.</div>
         </div>
         
         {/* NEW CARD: BEST WEEK */}
         <div className={`col-span-1 md:col-span-1 p-6 rounded-[2rem] border shadow-md flex flex-col items-center justify-center text-center gap-2 ${isLight ? 'bg-white border-zinc-100' : 'bg-zinc-900/30 border-zinc-800'}`}>
-           <CalendarDays size={24} className="text-purple-500" mb-1 />
+           <CalendarDays size={24} className="text-purple-500 mb-1" />
            <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>{formatTimeShort(insights.bestWeek.seconds)}</div>
            <div className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Melhor Semana</div>
            {insights.bestWeek.startDate && (

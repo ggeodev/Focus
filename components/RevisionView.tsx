@@ -4,6 +4,7 @@ import { BookCheck, Calendar, AlertCircle, CheckCircle2, History, TrendingUp, In
 import { AppState, RevisaoItem, QuestionData, QuestionLog } from '../types';
 import { addDaysISO, getTodayISO } from '../utils';
 import { analyzeWeaknesses, maxIntervalForTopic } from '../services/weakness';
+import { studySubjects } from '../services/edital';
 
 interface RevisionViewProps {
   state: AppState;
@@ -37,8 +38,8 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
 
   // Mapa de fraquezas: tópicos com baixo acerto voltam mais cedo (limite no intervalo)
   const weaknessReport = useMemo(
-    () => analyzeWeaknesses({ questionLogs: state.questionLogs || [], subjects: state.subjects }),
-    [state.questionLogs, state.subjects]
+    () => analyzeWeaknesses({ questionLogs: state.questionLogs || [], subjects: state.subjects, hiddenSubjects: state.hiddenSubjects }),
+    [state.questionLogs, state.subjects, state.hiddenSubjects]
   );
 
   const filteredRevisions = useMemo(() => {
@@ -299,7 +300,7 @@ const RevisionView: React.FC<RevisionViewProps> = ({ state, updateState, theme, 
           >
             Geral
           </button>
-          {state.subjects.map(sub => (
+          {studySubjects(state).map(sub => (
             <button
               key={sub}
               onClick={() => setSubjectFilter(sub)}

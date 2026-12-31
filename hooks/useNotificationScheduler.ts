@@ -3,6 +3,7 @@ import { AppState } from '../types';
 import { buildTodayPlan, planSummaryText } from '../services/dailyPlan';
 import { getNotificationPermission, markSent, notify, unmarkSent, wasSent } from '../services/notifications';
 import { toLocalISO } from '../utils';
+import { backupReminderStatus } from '../services/backup';
 
 const CHECK_EVERY_MS = 30_000;
 
@@ -36,6 +37,22 @@ export const runNotificationChecks = (state: AppState) => {
           tab: 'hoje',
         }).then(ok => { if (!ok) unmarkSent(today, key); }); // falhou (ex.: service worker ainda inativo): tenta no próximo ciclo
       }
+    }
+  }
+
+  // 1b) Backup semanal pendente: no máximo uma notificação por dia, a partir do mesmo horário do lembrete diário.
+  {
+    const rem = backupReminderStatus(state, now);
+    const at = toMin(cfg.reminderTime);
+    const key = 'backup';
+    if (rem.due && at !== null && nowMin >= at && !wasSent(today, key)) {
+      markSent(today, key);
+      notify({
+        title: 'Hora de fazer backup',
+        body: rem.neverExported ? 'Você ainda não exportou um backup dos seus dados.' : `Faz ${rem.days} ${rem.days === 1 ? 'dia' : 'dias'} desde o último backup.`,
+        tag: 'focus-backup',
+        tab: 'settings',
+      }).then(ok => { if (!ok) unmarkSent(today, key); });
     }
   }
 

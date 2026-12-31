@@ -4,6 +4,9 @@ import { User, Moon, Sun, Monitor, Shield, Database, Download, Upload, Trophy, C
 import { UserSettings, AppState, QuestionData, Language } from '../types';
 import { formatTimeShort, calculateStreak } from '../utils';
 import NotificationSettingsCard from './NotificationSettingsCard';
+import PersonalizationCard from './PersonalizationCard';
+import BackupCard from './BackupCard';
+import FeaturesCard from './FeaturesCard';
 
 interface SettingsProps {
   settings: UserSettings;
@@ -12,6 +15,8 @@ interface SettingsProps {
   appState: AppState;
   onExport: () => void;
   onImport: (data: AppState) => boolean | void; // devolver false cancela a mensagem de sucesso
+  undoInfo?: string | null;     // quando há uma versão anterior guardada (antes de importar/resetar)
+  onUndoImport?: () => void;
   onReset: () => void;
   onResetStudyLogs: () => void;
   onUnlockAll?: () => void;
@@ -32,7 +37,7 @@ const COLOR_PALETTE = [
   'indigo', 'emerald', 'rose', 'amber', 'orange', 'red', 'blue', 'violet', 'cyan'
 ];
 
-const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState, onExport, onImport, onReset, onResetStudyLogs, onUnlockAll, onGenerateTestData, onAddSuggestion, onDeleteSuggestion, t, driveUser, onDriveLogin, onDriveLogout, onDriveRestore }) => {
+const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState, onExport, onImport, undoInfo, onUndoImport, onReset, onResetStudyLogs, onUnlockAll, onGenerateTestData, onAddSuggestion, onDeleteSuggestion, t, driveUser, onDriveLogin, onDriveLogout, onDriveRestore }) => {
   const isLight = theme === 'light';
   const isMinimalist = settings.isMinimalistMode;
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
@@ -225,6 +230,31 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
             </div>
           </div>
         )}
+
+        {/* --- BACKUP EM ARQUIVO --- */}
+        <BackupCard
+          state={appState}
+          theme={theme}
+          primaryColor={primaryColor}
+          isMinimalist={isMinimalist}
+          onExport={onExport}
+          onFileChange={handleFileUpload}
+          onUpdate={onUpdate}
+          undoInfo={undoInfo}
+          onUndo={onUndoImport}
+        />
+
+        {/* --- PERSONALIZAÇÃO --- */}
+        <PersonalizationCard
+          settings={settings}
+          onUpdate={onUpdate}
+          theme={theme}
+          primaryColor={primaryColor}
+          isMinimalist={isMinimalist}
+        />
+
+        {/* --- RECURSOS OPCIONAIS --- */}
+        <FeaturesCard settings={settings} onUpdate={onUpdate} theme={theme} primaryColor={primaryColor} />
 
         {/* --- NOTIFICATIONS --- */}
         <NotificationSettingsCard
@@ -457,18 +487,6 @@ const Settings: React.FC<SettingsProps> = ({ settings, onUpdate, theme, appState
               </div>
             </div>
             <div className="flex gap-2 flex-wrap">
-              <button 
-                onClick={onExport}
-                className={`flex items-center gap-2 px-4 py-2 text-white font-bold rounded-xl text-sm transition-all shadow-md active:scale-95 ${accentClass}`}
-              >
-                <Download size={16} /> {t.export}
-              </button>
-              <label className={`flex items-center gap-2 px-4 py-2 cursor-pointer font-bold rounded-xl text-sm transition-all border active:scale-95 ${
-                isLight ? 'bg-zinc-50 border-zinc-200 text-zinc-600 hover:bg-zinc-100' : 'bg-zinc-800/50 border-zinc-700 text-zinc-300 hover:bg-zinc-800'
-              }`}>
-                <Upload size={16} /> {t.import}
-                <input type="file" className="hidden" accept=".json" onChange={handleFileUpload} />
-              </label>
               <button 
                 onClick={onReset}
                 className="flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-sm transition-all shadow-md active:scale-95"

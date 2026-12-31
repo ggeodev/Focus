@@ -5,7 +5,7 @@ export type Tab =
   | 'share' | 'subjects_manage'
   | 'revisoes' | 'cronograma' | 'projetos' | 'biblioteca' | 'roteiros' 
   | 'caderno' | 'aitutor' | 'ultralearning' | 'flashcards' | 'zona_de_fogo'
-  | 'hoje' | 'fraquezas';
+  | 'hoje' | 'fraquezas' | 'ciclo';
 
 export type Language = 'pt-BR' | 'en-US' | 'es-ES' | 'ru-RU';
 
@@ -36,6 +36,8 @@ export interface QuestionData {
   incorrect: number;
 }
 
+export type ErrorReasonCounts = Partial<Record<'attention' | 'gap' | 'trap' | 'confused' | 'guess' | 'time', number>>;
+
 export interface QuestionLog {
   id: number;
   date: string;
@@ -43,10 +45,35 @@ export interface QuestionLog {
   topic?: string;
   correct: number;
   incorrect: number;
+  /** Motivo dos erros deste lote (opcional). A soma pode ser menor que `incorrect` (erros não classificados). */
+  reasons?: ErrorReasonCounts;
 }
+
+/** Situação de um tópico do edital. */
+export type TopicStatus = 'todo' | 'studying' | 'theory' | 'mastered';
 
 export interface TopicMetadata {
   notes: string;
+  status?: TopicStatus;      // padrão: 'todo'
+  weight?: 1 | 2 | 3;        // peso/importância no edital (padrão: 2)
+}
+
+export interface CycleItem {
+  id: string;
+  subject: string;
+  minutes: number;           // meta de tempo da matéria em cada volta do ciclo
+}
+
+export interface StudyCycle {
+  items: CycleItem[];
+  lapStart: string;          // ISO: o tempo estudado conta a partir daqui
+  laps: number;              // voltas concluídas
+}
+
+export interface BackupSettings {
+  reminderEnabled: boolean;  // lembrete semanal
+  lastExportAt?: string;     // ISO da última exportação
+  snoozeUntil?: string;      // ISO: não lembrar antes disso
 }
 
 // --- NOVOS MÓDULOS ---
@@ -158,10 +185,51 @@ export interface Note {
   id: string;
   subject: string;
   title: string;
+  /** Texto simples (notas antigas) ou HTML limpo quando format === 'html'. */
   content: string;
   createdAt: string;
   updatedAt: string;
   isPinned?: boolean;
+  format?: 'html';
+  /** 'image' = a imagem (cover) é a própria anotação; o texto vira comentário/transcrição. */
+  kind?: 'text' | 'image';
+  cover?: string;        // data URL da imagem principal (kind === 'image')
+  tags?: string[];
+  topic?: string;
+  template?: string;     // id do modelo usado na criação
+}
+
+export interface NoteTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  content: string;       // HTML
+}
+
+export interface NotebookPrefs {
+  fontSize: 'sm' | 'md' | 'lg' | 'xl';
+  font: 'sans' | 'serif' | 'mono' | 'hand';
+  width: 'narrow' | 'wide' | 'full';
+}
+
+export type DecorationType = 'none' | 'sakura' | 'snow' | 'fireflies' | 'rain' | 'leaves';
+
+export interface AppearanceSettings {
+  wallpaper: {
+    type: 'none' | 'preset' | 'image';
+    preset?: string;
+    image?: string;      // data URL (reduzida)
+    blur: number;        // 0-20 px
+    dim: number;         // 0-85 (%)
+  };
+  decoration: { type: DecorationType; density: number }; // density 1-100
+  panelOpacity: number;  // 35-100 (%)
+  fontPair: 'modern' | 'editorial' | 'soft';
+}
+
+export interface StudyGoalSetting {
+  text: string;
+  date?: string;         // YYYY-MM-DD
 }
 
 // --- AI & ULTRA LEARNING TYPES ---
@@ -240,7 +308,8 @@ export interface RewardItem {
 
 export interface AppState {
   subjects: string[];
-  hiddenSubjects?: string[]; // Disciplinas passivas (aparecem no foco/cronograma, mas escondidas no manager)
+  /** Matérias "só horas" (antes chamadas de passivas): registram tempo, mas não têm edital, questões nem revisões. */
+  hiddenSubjects?: string[];
   subjectColors: Record<string, string>;
   topics: Record<string, string[]>;
   topicMetadata?: Record<string, Record<string, TopicMetadata>>;
@@ -271,6 +340,8 @@ export interface AppState {
   roteiros: Roteiro[];
   biblioteca: BibliotecaItem[];
   caderno: Note[];
+  noteTemplates?: NoteTemplate[];
+  studyCycle?: StudyCycle;
   flashcards?: FlashcardItem[];
   pointsLedger?: PointsLedgerEntry[];
   rewards?: RewardItem[];
@@ -302,6 +373,13 @@ export interface UserSettings {
   defaultPomoDuration?: number;
   defaultBreakDuration?: number;
   notifications?: NotificationSettings;
+  avatar?: string;                       // foto de perfil (data URL, quadrada)
+  appearance?: AppearanceSettings;
+  notebook?: NotebookPrefs;
+  goal?: StudyGoalSetting;               // "Meu objetivo" + data da prova
+  todayCollapsed?: Record<string, boolean>; // seções recolhidas na tela Hoje
+  backup?: BackupSettings;
+  cycleEnabled?: boolean;                // mostra a aba "Ciclo de estudos" (padrão: sim)
 }
 
 export type TimerMode = 'pomodoro' | 'stopwatch' | 'animedoro';

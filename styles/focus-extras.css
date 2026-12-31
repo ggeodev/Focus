@@ -1,0 +1,172 @@
+/* =====================================================================
+   Focus – estilos extras: caderno, personalização, tela Hoje
+   ===================================================================== */
+
+/* ---------- Painéis translúcidos (transparência ajustável) ---------- */
+html body .glass-panel {
+  background: rgba(18, 18, 20, var(--panel-alpha, 0.75));
+}
+html body .light-theme .glass-panel {
+  background: rgba(255, 255, 255, var(--panel-alpha-light, 0.85));
+}
+
+/* ---------- Papel de parede e decoração ---------- */
+.app-wallpaper {
+  position: fixed;
+  inset: -28px;               /* sobra para o desfoque não deixar bordas claras */
+  z-index: -1;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transition: filter .4s ease, opacity .4s ease;
+}
+.app-wallpaper-dim {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #000;
+  transition: opacity .3s ease;
+}
+.light-theme .app-wallpaper-dim { background: #fff; }
+
+/* ---------- Blocos pequenos sobre o wallpaper: fundo firme, imagem intacta ---------- */
+.app-has-wallpaper :is(.bg-zinc-900\/30, .bg-zinc-900\/40, .bg-zinc-900\/50, .bg-zinc-800\/30, .bg-white\/5, .wall-chip) {
+  background-color: rgba(18, 18, 20, .86);
+}
+.app-has-wallpaper.light-theme :is(.bg-zinc-100\/50, .bg-zinc-50\/50, .bg-white\/40, .bg-white\/60, .wall-chip) {
+  background-color: rgba(255, 255, 255, .93);
+}
+.app-has-wallpaper .wall-chip { opacity: 1; box-shadow: 0 4px 18px rgba(0, 0, 0, .22); }
+.app-has-wallpaper h2.wall-chip { padding: .25rem .75rem; }
+.app-has-wallpaper .wall-chip .text-zinc-600 { color: #d4d4d8; }
+.app-has-wallpaper.light-theme .wall-chip .text-zinc-400 { color: #52525b; }
+
+.ambient-decor {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 45;
+  pointer-events: none;
+}
+
+/* ---------- Corpo das notas (editor e visualização) ---------- */
+.note-body {
+  outline: none;
+  min-height: 55vh;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  caret-color: currentColor;
+}
+.note-body[data-empty="true"] > p:first-child::before {
+  content: var(--ph, 'Comece a escrever…');
+  opacity: .38;
+  pointer-events: none;
+}
+.note-body > :first-child { margin-top: 0; }
+.note-body p { margin: 0 0 .7em; }
+.note-body h1, .note-body h2, .note-body h3, .note-body h4 {
+  font-family: var(--font-display);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.note-body h1 { font-size: 1.95em; font-weight: 800; margin: 1.1em 0 .45em; }
+.note-body h2 { font-size: 1.4em;  font-weight: 700; margin: 1.05em 0 .4em; }
+.note-body h3 { font-size: 1.15em; font-weight: 700; margin: .9em 0 .35em; }
+.note-body ul, .note-body ol { margin: 0 0 .85em 1.5em; padding: 0; }
+.note-body ul { list-style: disc; }
+.note-body ol { list-style: decimal; }
+.note-body li { margin: .22em 0; padding-left: .2em; }
+.note-body blockquote {
+  margin: .9em 0;
+  padding: .55em 1em;
+  border-left: 4px solid var(--note-accent, #6366f1);
+  background: rgba(127, 127, 127, .1);
+  border-radius: 0 .8rem .8rem 0;
+}
+.note-body blockquote p:last-child { margin-bottom: 0; }
+.note-body mark {
+  background: rgba(250, 204, 21, .45);
+  color: inherit;
+  border-radius: .25em;
+  padding: 0 .15em;
+}
+.note-body hr { border: 0; border-top: 2px dashed rgba(127, 127, 127, .35); margin: 1.5em 0; }
+.note-body a { color: var(--note-accent, #6366f1); text-decoration: underline; text-underline-offset: 3px; }
+.note-body pre, .note-body code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: .9em;
+  background: rgba(127, 127, 127, .16);
+  border-radius: .4rem;
+  padding: .1em .38em;
+}
+.note-body pre { padding: .8em 1em; overflow-x: auto; }
+
+.note-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: .8rem;
+  margin: .7em 0;
+  cursor: pointer;
+}
+.note-body img[data-w="25"]  { width: 25%; }
+.note-body img[data-w="33"]  { width: 33%; }
+.note-body img[data-w="50"]  { width: 50%; }
+.note-body img[data-w="66"]  { width: 66%; }
+.note-body img[data-w="75"]  { width: 75%; }
+.note-body img[data-w="100"] { width: 100%; }
+.note-body img.is-selected { outline: 3px solid var(--note-accent, #6366f1); outline-offset: 3px; }
+
+.note-body table { border-collapse: collapse; width: 100%; margin: .9em 0; table-layout: fixed; }
+.note-body th, .note-body td {
+  border: 1px solid rgba(127, 127, 127, .38);
+  padding: .55em .75em;
+  vertical-align: top;
+}
+.note-body th {
+  background: rgba(127, 127, 127, .13);
+  font-weight: 700;
+  text-align: left;
+  font-size: .82em;
+  letter-spacing: .02em;
+}
+.note-body table p { margin-bottom: .3em; }
+/* Cornell: coluna de pistas estreita, área de notas bem alta */
+.note-body table.cornell tr:nth-child(2) td { height: 26rem; }
+.note-body table.cornell tr:nth-child(2) td:first-child:not([colspan]) { width: 30%; }
+.note-body table.cornell tr:nth-child(4) td { height: 8rem; }
+
+/* Checklist */
+.note-body ul.todo { list-style: none; margin-left: 0; }
+.note-body ul.todo > li { position: relative; padding-left: 2.1em; min-height: 1.6em; }
+.note-body ul.todo > li::before {
+  content: '';
+  position: absolute;
+  left: .15em;
+  top: .42em;
+  width: 1.05em;
+  height: 1.05em;
+  border: 2px solid rgba(127, 127, 127, .75);
+  border-radius: .3em;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.note-body ul.todo > li[data-done="true"]::before {
+  background: #10b981 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 82% no-repeat;
+  border-color: #10b981;
+}
+.note-body ul.todo > li[data-done="true"] { text-decoration: line-through; opacity: .55; }
+
+/* Leitura sem edição (imagens e listas continuam interativas apenas no editor) */
+.note-body[contenteditable="false"] img { cursor: zoom-in; }
+
+/* ---------- Tela Hoje: item concluído ---------- */
+.plan-done .plan-title { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+/* ---------- Respeita quem pediu menos movimento ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .app-wallpaper, .app-wallpaper-dim { transition: none; }
+}

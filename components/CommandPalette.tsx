@@ -1,6 +1,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Command, ArrowRight, Layout, Zap, Calendar, BookOpen, Settings, Flame, Sun, Crosshair } from 'lucide-react';
+import { Search, Command, ArrowRight, Layout, Zap, Calendar, BookOpen, Settings, Flame, Sun, Crosshair, NotebookPen } from 'lucide-react';
+import { Note } from '../types';
+import { matchNote, parseQuery } from '../services/richText';
 import { Tab } from '../types';
 
 interface CommandPaletteProps {
@@ -10,15 +12,20 @@ interface CommandPaletteProps {
   onToggleTheme: () => void;
   theme: 'dark' | 'light';
   t: any;
+  notes?: Note[];
+  onOpenNote?: (id: string) => void;
+  onQuickNote?: () => void;
 }
 
-const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onNavigate, onToggleTheme, theme, t }) => {
+interface Cmd { id: string; label: string; icon: any; type: 'nav' | 'action'; tab?: string; action?: () => void }
+
+const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onNavigate, onToggleTheme, theme, t, notes = [], onOpenNote, onQuickNote }) => {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const isLight = theme === 'light';
 
-  const commands = [
+  const commands: Cmd[] = [
     { id: 'dashboard', label: t.dashboard, icon: Layout, type: 'nav', tab: 'dashboard' },
     { id: 'hoje', label: 'Hoje (plano do dia)', icon: Sun, type: 'nav', tab: 'hoje' },
     { id: 'focus', label: t.focus, icon: Zap, type: 'nav', tab: 'focus' },
@@ -28,12 +35,30 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onNavi
     { id: 'subjects', label: 'Matérias', icon: BookOpen, type: 'nav', tab: 'subjects_manage' },
     { id: 'flashcards', label: 'Flashcards & Lembrança', icon: BookOpen, type: 'nav', tab: 'flashcards' },
     { id: 'settings', label: t.settings, icon: Settings, type: 'nav', tab: 'settings' },
+    { id: 'caderno', label: 'Caderno', icon: NotebookPen, type: 'nav', tab: 'caderno' },
+    { id: 'ciclo', label: 'Ciclo de estudos', icon: Flame, type: 'nav', tab: 'ciclo' },
+    { id: 'materias', label: 'Matérias e edital', icon: BookOpen, type: 'nav', tab: 'subjects_manage' },
+    { id: 'backup', label: 'Backup dos dados', icon: Settings, type: 'nav', tab: 'settings' },
+    ...(onQuickNote ? [{ id: 'quick-note', label: 'Nova nota rápida (Shift+N)', icon: NotebookPen, type: 'action' as const, action: onQuickNote }] : []),
     { id: 'theme', label: 'Alternar Tema Claro/Escuro', icon: isLight ? Command : Command, type: 'action', action: onToggleTheme },
   ];
 
-  const filteredCommands = commands.filter(cmd => 
-    cmd.label.toLowerCase().includes(query.toLowerCase())
-  );
+  // Anotações encontradas por título, matéria ou etiqueta (a busca no texto completo fica no Caderno)
+  const noteCommands: Cmd[] = (() => {
+    if (!onOpenNote || query.trim().length < 2) return [];
+    const q = parseQuery(query);
+    return notes
+      .map(n => ({ n, m: matchNote(n, q, '') }))
+      .filter(r => r.m !== null)
+      .sort((a, b) => b.m!.score - a.m!.score)
+      .slice(0, 6)
+      .map(({ n }) => ({ id: `note-${n.id}`, label: `Anotação: ${n.title || 'Sem título'} · ${n.subject}`, icon: NotebookPen, type: 'action', action: () => onOpenNote(n.id) } as Cmd));
+  })();
+
+  const filteredCommands = [
+    ...commands.filter(cmd => cmd.label.toLowerCase().includes(query.toLowerCase())),
+    ...noteCommands,
+  ];
 
   useEffect(() => {
     if (isOpen) {

@@ -1,4 +1,4 @@
-import { AppState } from '../types';
+import { AppState, AppearanceSettings, NotebookPrefs } from '../types';
 import { DEFAULT_REWARDS } from '../services/pointsEngine';
 
 export const DEFAULT_SUBJECTS: string[] = [
@@ -35,6 +35,15 @@ export const DEFAULT_NOTIFICATION_SETTINGS = {
   pomodoroEnd: true,
 };
 
+export const DEFAULT_APPEARANCE: AppearanceSettings = {
+  wallpaper: { type: 'none', blur: 0, dim: 45 },
+  decoration: { type: 'none', density: 40 },
+  panelOpacity: 75,
+  fontPair: 'modern',
+};
+
+export const DEFAULT_NOTEBOOK_PREFS: NotebookPrefs = { fontSize: 'md', font: 'sans', width: 'wide' };
+
 /**
  * Fábrica do estado inicial. Devolve objetos novos a cada chamada para que nenhuma
  * parte do app mute (sem querer) uma constante compartilhada de módulo.
@@ -59,6 +68,11 @@ export const createInitialState = (): AppState => ({
     defaultPomoDuration: 50,
     defaultBreakDuration: 10,
     notifications: { ...DEFAULT_NOTIFICATION_SETTINGS },
+    appearance: { ...DEFAULT_APPEARANCE, wallpaper: { ...DEFAULT_APPEARANCE.wallpaper }, decoration: { ...DEFAULT_APPEARANCE.decoration } },
+    notebook: { ...DEFAULT_NOTEBOOK_PREFS },
+    todayCollapsed: {},
+    backup: { reminderEnabled: true },
+    cycleEnabled: true,
   },
   metasSemanais: [],
   metasMensais: [],
@@ -72,6 +86,7 @@ export const createInitialState = (): AppState => ({
   roteiros: [],
   biblioteca: [],
   caderno: [],
+  noteTemplates: [],
   flashcards: [],
   pointsLedger: [],
   rewards: DEFAULT_REWARDS.map(r => ({ ...r })),
